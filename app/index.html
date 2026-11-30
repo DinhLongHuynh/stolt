@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>stolt catalog</title>
+<style>
+  * { box-sizing: border-box; border-radius: 0; }
+  body { margin: 0; font: 14px/1.45 Arial, Helvetica, sans-serif; color: #000; background: #fff; }
+  header { padding: 12px 16px; border-bottom: 1px solid #000; }
+  header h1 { margin: 0; font-size: 16px; }
+  header p { margin: 4px 0 0; }
+  main { max-width: 960px; margin: 0 auto; padding: 8px 16px 40px; }
+  h2 { font-size: 15px; margin: 20px 0 8px; }
+  h3 { font-size: 14px; margin: 0 0 4px; }
+  p { margin: 4px 0; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 8px; }
+  .card { display: flex; flex-direction: column; align-items: flex-start; background: #fff; border: 1px solid #000; padding: 10px; cursor: pointer; text-align: left; font: inherit; color: inherit; }
+  .card:hover { background: #f0f0f0; }
+  .card.active { outline: 2px solid #000; outline-offset: -2px; background: #f0f0f0; }
+  .card:disabled { cursor: default; color: #888; border-style: dashed; background: #fff; }
+  .card p { margin: 0; font-size: 13px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .tag { display: inline-block; font-size: 12px; padding: 0 4px; border: 1px solid #000; margin: 0 4px 6px 0; }
+  .tag.off { color: #999; border-color: #999; text-decoration: line-through; }
+  .toolkit { border: 1px solid #000; padding: 10px; margin-top: 12px; }
+  .toolkit h2 { margin: 0 0 4px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .panel { margin-top: 12px; border: 1px solid #000; padding: 12px; }
+  .panel[hidden] { display: none; }
+  .panel > h2 { margin-top: 0; text-transform: none; }
+  .sub { margin-top: 12px; border-top: 1px solid #000; padding-top: 12px; }
+  .row { display: flex; gap: 8px; align-items: center; margin: 12px 0 4px; flex-wrap: wrap; }
+  .row strong { flex: 1; }
+  textarea { width: 100%; min-height: 300px; font: 13px/1.45 Arial, Helvetica, sans-serif; padding: 8px; border: 1px solid #000; background: #fff; resize: vertical; }
+  button.btn { font: inherit; padding: 4px 10px; border: 1px solid #000; background: #fff; color: #000; cursor: pointer; }
+  button.btn:hover, button.btn.active { background: #000; color: #fff; }
+  button.btn:disabled { color: #999; border-color: #999; background: #fff; cursor: default; }
+  ul { margin: 4px 0; padding-left: 20px; }
+  code { font: 13px Arial, Helvetica, sans-serif; }
+  .tools li { margin-bottom: 4px; }
+  .tools small { color: #555; display: block; }
+  .empty { color: #555; }
+  a { color: #00e; }
+</style>
+</head>
+<body>
+<header>
+  <h1>stolt catalog</h1>
+  <p>SciLifeLab data services for AI agents. Each service has a Skill and/or an MCP server. Pick one, copy the prompt, and paste it into your agent to install it.</p>
+</header>
+<main>
+  <section class="toolkit">
+    <h2>Install the whole toolkit</h2>
+    <p>One prompt that installs every item, one after another.</p>
+    <div class="actions" id="bulk"></div>
+  </section>
+  <section class="panel" id="bulk-detail" hidden></section>
+
+  <h2>Services</h2>
+  <div id="services" class="grid"></div>
+  <section class="panel" id="detail" hidden></section>
+</main>
+<script>
+const ORIGIN = location.origin;
+let REPO = null;   // GitHub repo the prompts download from ({owner, name, branch, url}); null = this app
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const firstPara = s => (s || "").split("\n\n")[0].replace(/\s+/g, " ").trim();
+const firstSentence = s => { const p = firstPara(s); const i = p.search(/\.\s/); return i > 0 ? p.slice(0, i + 1) : p; };
+const q = s => /^[\w.\/<>~-]+$/.test(s) ? s : `"${s}"`;  // shell-quote when needed
+const indent = (text, n) => text.split("\n").map(l => l ? " ".repeat(n) + l : l).join("\n");
+const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+const ghTree = path => `${REPO.url}/tree/${REPO.branch}/${path}`;
+
+// ------------------------------------------------------------ prompt pieces
+
+const SKILLS_HOME = `Pick the skills directory, written <SKILLS> below:
+   - Claude Code: ~/.claude/skills (all projects) or .claude/skills (current project only).
+   - Another agent: its skills location. If it has no skills support, use any folder and read each SKILL.md whenever a task matches its description.`;
+
+const UV_CHECK = `The recommended runner is uv (https://docs.astral.sh/uv/), which installs each server's Python dependencies automatically on first run. Check \`uv --version\`; if uv is missing, ask me whether to install it or to use pip instead.`;
+
+const sourceLine = (items, kind) => REPO
+  ? `Source: ${items.length === 1 ? ghTree(items[0].path) : REPO.url} (branch ${REPO.branch})`
+  : `Source: ${ORIGIN}`;
+
+function depsLine(item) {
+  if (!item.dependencies.length) return "none";
+  const where = item.deps_file === "inline" ? "declared in the script header" : `from ${item.deps_file}`;
+  return `${item.dependencies.join(", ")} (${where})`;
+}
+
+// pip/venv install command for an item unpacked at `dir`, or "" if it has no dependencies.
+function pipInstall(item, dir) {
+  if (!item.dependencies.length) return "";
+  const target = item.deps_file === "requirements.txt"
+    ? `-r ${dir}/requirements.txt` : item.dependencies.map(q).join(" ");
+  return `python3 -m venv ${dir}/.venv && ${dir}/.venv/bin/pip install ${target}`;
+}
+
+// Step text that fetches the items' folders into `parent`, creating parent/<id>/ for each.
+function downloadStep(items, kind, parent) {
+  let cmd, files;
+  if (REPO) {
+    const top = `${REPO.name}-${REPO.branch.replace(/\//g, "-")}`;
+    cmd = `mkdir -p ${parent} && cd ${parent} && curl -fsSL https://codeload.github.com/${REPO.owner}/${REPO.name}/tar.gz/${REPO.branch} | tar -xz --strip-components=2 ${items.map(i => `${top}/${i.path}`).join(" ")}`;
+    files = items.flatMap(i => i.files.map(f => `https://raw.githubusercontent.com/${REPO.owner}/${REPO.name}/${REPO.branch}/${i.path}/${f}`));
+  } else {
+    cmd = `mkdir -p ${parent} && cd ${parent} && ` + items.map(i =>
+      `curl -fsSL ${ORIGIN}/download/${kind}/${i.id}.zip -o ${i.id}.zip && unzip -qo ${i.id}.zip && rm ${i.id}.zip`).join(" && ");
+    files = items.flatMap(i => i.files.map(f => `${ORIGIN}/files/${i.path}/${f}`));
+  }
+  const what = items.length === 1 ? `the "${items[0].id}" folder` : `all ${items.length} folders in one go`;
+  return `Download ${what}${REPO ? " from GitHub" : ""} into ${parent}; this creates ${items.map(i => `${parent}/${i.id}/`).join(", ")}:
+       ${cmd}
+   If you cannot run shell commands, download these files instead and keep the folder structure (${parent}/<name>/...):
+${files.map(f => `       - ${f}`).join("\n")}`;
+}
+
+function uvArgs(m, dir) {
+  const entry = `${dir}/${m.entry}`;
+  switch (m.deps_file) {
+    case "requirements.txt": return ["run", "--with-requirements", `${dir}/requirements.txt`, entry];
+    case "pyproject.toml":   return ["run", "--project", dir, entry];
+    default:                 return ["run", entry];  // inline header or no dependencies
+  }
+}
+
+// How to register one MCP server unpacked at `dir` (unindented; callers indent it).
+function mcpRegister(m, dir, port = 8000) {
+  const args = uvArgs(m, dir);
+  const uvCmd = "uv " + args.map(q).join(" ");
+  const pip = pipInstall(m, dir);
+  const python = pip ? `${dir}/.venv/bin/python` : "python3";
+  return `Dependencies: ${depsLine(m)}.${pip ? `
+With pip instead of uv, install them first:
+    ${pip}` : ""}
+Claude Code:
+    claude mcp add ${m.id} -e MCP_TRANSPORT=stdio -- ${uvCmd}
+Any other agent: add this entry under "mcpServers" in its MCP config file:
+    "${m.id}": {
+      "command": "uv",
+      "args": ${JSON.stringify(args)},
+      "env": { "MCP_TRANSPORT": "stdio" }
+    }
+With pip instead of uv: use "${python}" as the command and ["${dir}/${m.entry}"] as the args.
+If the agent only supports remote/HTTP servers: start it with
+    PORT=${port} ${uvCmd}
+and register http://localhost:${port}/mcp with transport "http".`;
+}
+
+const expectTools = m => `${m.id}: ${m.tools.map(t => t.name).join(", ") || "(no tools found)"}`;
+
+// ------------------------------------------------------------ single-item prompts
+
+function skillPrompt(s) {
+  const pip = pipInstall(s, `<SKILLS>/${s.id}`);
+  const steps = [
+    SKILLS_HOME,
+    downloadStep([s], "skill", "<SKILLS>"),
+    ...(pip ? [`Install its Python dependencies: ${depsLine(s)}. Ask me before installing anything. Prefer an isolated environment, for example:
+       ${pip}
+   Use that environment's python when running the skill's commands.`] : []),
+    `Check that <SKILLS>/${s.id}/SKILL.md exists and starts with YAML frontmatter containing "name: ${s.name}".`,
+    `Tell me the path where you installed it, and whether I need to restart you for it to load.`,
+  ];
+  return `Install the Agent Skill "${s.name}" for me.
+
+What it does: ${s.description}
+
+${sourceLine([s])}
+
+Steps:
+${steps.map((t, i) => `${i + 1}. ${t}`).join("\n")}`;
+}
+
+function mcpPrompt(m) {
+  const tools = m.tools.map(t => `- ${t.name}: ${firstPara(t.doc)}`).join("\n");
+  return `Install the MCP server "${m.name}" for me and connect it to yourself.
+
+What it does: ${m.instructions || "(no description)"}
+
+Tools it provides:
+${tools || "- (none found)"}
+
+${sourceLine([m])}
+Entry point: ${m.entry}
+
+Steps:
+1. ${downloadStep([m], "mcp", "~/.mcp-servers")}
+   Below, <DIR> means the absolute path of ~/.mcp-servers/${m.id} (expand ~).
+2. ${UV_CHECK}
+3. Register it as a stdio MCP server.
+${indent(mcpRegister(m, "<DIR>"), 3)}
+4. Verify by listing the server's tools; you should see ${expectTools(m)}. Tell me if I need to restart you first.`;
+}
+
+// ------------------------------------------------------------ whole-toolkit prompts
+
+function allSkillsSteps(skills) {
+  const each = skills.map(s => {
+    const pip = pipInstall(s, `<SKILLS>/${s.id}`);
+    return `- ${s.id}: ${firstSentence(s.description)}
+  Dependencies: ${depsLine(s)}.${pip ? `
+  Install (ask me first): ${pip}` : ""}`;
+  }).join("\n");
+  return `1. ${SKILLS_HOME}
+2. ${downloadStep(skills, "skill", "<SKILLS>")}
+3. Go through the skills one at a time. For each, check that <SKILLS>/<name>/SKILL.md exists and its frontmatter "name" matches the folder, and install its Python dependencies if it lists any (ask me once before installing anything; use one isolated environment per skill).
+${indent(each, 3)}`;
+}
+
+function allMcpSteps(servers) {
+  const each = servers.map((m, i) =>
+    `${String.fromCharCode(97 + i % 26)}) ${m.id}: ${firstSentence(m.instructions) || "(no description)"}
+${indent(mcpRegister(m, `<MCP_HOME>/${m.id}`, 8000 + i), 3)}`).join("\n\n");
+  return `1. ${downloadStep(servers, "mcp", "~/.mcp-servers")}
+   Below, <MCP_HOME> means the absolute path of ~/.mcp-servers (expand ~).
+2. ${UV_CHECK}
+3. Register each server as a stdio MCP server, one at a time. If one fails, note why and continue with the next.
+
+${indent(each, 3)}
+
+4. Verify by listing each server's tools. Expected:
+${servers.map(m => `   - ${expectTools(m)}`).join("\n")}`;
+}
+
+function allSkillsPrompt(skills) {
+  return `Install ${skills.length === 1 ? "the" : "all"} ${plural(skills.length, "Agent Skill")} of the stolt toolkit (SciLifeLab data services) for me: ${skills.map(s => s.id).join(", ")}.
+
+${sourceLine(skills)}
+
+Steps:
+${allSkillsSteps(skills)}
+4. Tell me which skills you installed, where, anything that failed, and whether I need to restart you for them to load.`;
+}
+
+function allMcpPrompt(servers) {
+  return `Install ${servers.length === 1 ? "the" : "all"} ${plural(servers.length, "MCP server")} of the stolt toolkit (SciLifeLab data services) for me and connect ${servers.length === 1 ? "it" : "them"} to yourself: ${servers.map(m => m.id).join(", ")}.
+
+${sourceLine(servers)}
+
+Steps:
+${allMcpSteps(servers)}
+5. Tell me which servers you installed and registered, anything that failed, and whether I need to restart you first.`;
+}
+
+// ------------------------------------------------------------ rendering
+
+function promptBox(el, label, text) {
+  el.insertAdjacentHTML("beforeend", `
+    <div class="row"><strong>${esc(label)}</strong><button class="btn">Copy prompt</button></div>
+    <textarea readonly></textarea>`);
+  const ta = [...el.querySelectorAll("textarea")].pop(), btn = [...el.querySelectorAll(".row .btn")].pop();
+  ta.value = text;
+  btn.onclick = async () => {
+    try { await navigator.clipboard.writeText(text); } catch { ta.select(); document.execCommand("copy"); }
+    btn.textContent = "Copied";
+    setTimeout(() => btn.textContent = "Copy prompt", 1500);
+  };
+}
+
+function itemDetail(el, item, kind) {
+  const links = [
+    REPO ? `<a href="${esc(ghTree(item.path))}" target="_blank">View on GitHub</a>` : "",
+    `<a href="/download/${kind}/${esc(item.id)}.zip">Download zip</a>`,
+  ].filter(Boolean).join(" · ");
+  const tools = kind === "mcp" ? `
+    <div class="row"><strong>Tools (${item.tools.length})</strong></div>
+    <ul class="tools">${item.tools.map(t => `<li><code>${esc(t.signature)}</code><small>${esc(firstPara(t.doc))}</small></li>`).join("")}</ul>` : "";
+  el.innerHTML = `
+    <span class="tag">${kind === "skill" ? "Skill" : "MCP server"}</span>
+    <h3>${esc(item.name)}</h3>
+    <p>${esc(kind === "skill" ? item.description : item.instructions)}</p>
+    ${tools}
+    <div class="row"><strong>Dependencies</strong></div>
+    <p>${item.dependencies.length ? item.dependencies.map(d => `<code>${esc(d)}</code>`).join(", ") : "None"}
+      ${item.deps_file ? `<small>(${item.deps_file === "inline" ? "script header" : `from <code>${esc(item.deps_file)}</code>`})</small>` : ""}</p>
+    <div class="row"><strong>Files in <code>${esc(item.path)}/</code></strong>${links}</div>
+    <ul>${item.files.map(f => `<li><a href="/files/${esc(item.path)}/${esc(f)}" target="_blank"><code>${esc(f)}</code></a></li>`).join("")}</ul>`;
+  promptBox(el, "Install prompt: paste this into your agent", kind === "skill" ? skillPrompt(item) : mcpPrompt(item));
+}
+
+function select(container, el) {
+  container.querySelectorAll(".active").forEach(c => c.classList.remove("active"));
+  el.classList.add("active");
+}
+
+function showService(svc) {
+  const d = document.getElementById("detail");
+  d.hidden = false;
+  d.innerHTML = `<h2>${esc(svc.name)}</h2><p>${esc(svc.description)}</p>
+    <div class="grid" id="kinds"></div><div class="sub" id="item" hidden></div>`;
+  const kinds = d.querySelector("#kinds"), itemEl = d.querySelector("#item");
+  for (const [kind, item, label] of [["skill", svc.skill, "Skill"], ["mcp", svc.mcp, "MCP server"]]) {
+    const b = document.createElement("button");
+    b.className = "card";
+    b.disabled = !item;
+    b.innerHTML = item
+      ? `<span class="tag">${label}</span><h3>${esc(item.name)}</h3>
+         <p>${esc(kind === "skill" ? firstSentence(item.description) : `${item.tools.length} tools: ${item.tools.map(t => t.name).join(", ")}`)}</p>`
+      : `<span class="tag">${label}</span><h3>Not available yet</h3><p>This service has no ${label.toLowerCase()} in the repo.</p>`;
+    if (item) b.onclick = () => { select(kinds, b); itemEl.hidden = false; itemDetail(itemEl, item, kind); };
+    kinds.appendChild(b);
+  }
+  d.scrollIntoView({behavior: "smooth", block: "start"});
+}
+
+function showBulk(btn, title, items, text) {
+  select(document.getElementById("bulk"), btn);
+  const d = document.getElementById("bulk-detail");
+  d.hidden = false;
+  d.innerHTML = `<h2>${esc(title)}</h2><p>Includes: ${items.map(i => `<code>${esc(i)}</code>`).join(", ") || "nothing yet"}</p>`;
+  promptBox(d, "Install prompt: paste this into your agent", text);
+}
+
+function groupServices(data) {
+  const map = new Map();
+  const get = id => map.get(id) || map.set(id, {id}).get(id);
+  data.skills.forEach(s => get(s.id).skill = s);
+  data.mcp.forEach(m => get(m.id).mcp = m);
+  return [...map.values()].map(svc => ({
+    ...svc,
+    name: (svc.skill?.title || "").split(":")[0].trim() || svc.mcp?.name || svc.id,
+    description: firstSentence(svc.skill?.description || svc.mcp?.instructions || ""),
+  })).sort((a, b) => a.name.localeCompare(b.name));
+}
+
+fetch("/api/catalog").then(r => r.json()).then(data => {
+  REPO = data.repo;
+  const services = groupServices(data);
+
+  const grid = document.getElementById("services");
+  if (!services.length) grid.innerHTML = `<p class="empty">No services found.</p>`;
+  for (const svc of services) {
+    const b = document.createElement("button");
+    b.className = "card";
+    b.innerHTML = `<div><span class="tag${svc.skill ? "" : " off"}">Skill</span><span class="tag${svc.mcp ? "" : " off"}">MCP</span></div>
+      <h3>${esc(svc.name)}</h3><p>${esc(svc.description)}</p>`;
+    b.onclick = () => { select(grid, b); showService(svc); };
+    grid.appendChild(b);
+  }
+
+  const {skills, mcp} = data;
+  const bulk = document.getElementById("bulk");
+  for (const [label, title, items, make] of [
+    [`All skills (${skills.length})`, "Install all skills", skills.map(s => s.id), () => allSkillsPrompt(skills)],
+    [`All MCP servers (${mcp.length})`, "Install all MCP servers", mcp.map(m => m.id), () => allMcpPrompt(mcp)],
+  ]) {
+    const b = document.createElement("button");
+    b.className = "btn";
+    b.textContent = label;
+    b.disabled = !items.length;
+    b.onclick = () => showBulk(b, title, items, make());
+    bulk.appendChild(b);
+  }
+}).catch(err => {
+  document.querySelector("main").insertAdjacentHTML("afterbegin", `<p>Could not load catalog: ${esc(err)}</p>`);
+});
+</script>
+</body>
+</html>

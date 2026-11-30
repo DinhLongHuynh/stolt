@@ -1,0 +1,278 @@
+from __future__ import annotations
+
+import ast
+import io
+import json
+import mimetypes
+import os
+import re
+import tomllib
+import zipfile
+from http import HTTPStatus
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import unquote, urlparse
+
+APP_DIR = Path(__file__).resolve().parent
+ROOT = Path(os.getenv("CATALOG_ROOT", APP_DIR.parent)).resolve()
+SKILLS_DIR = ROOT / "skills"
+MCP_DIR = ROOT / "MCP"
+SHOW_EXAMPLES = os.getenv("SHOW_EXAMPLES", "") not in ("", "0", "false")
+# Where install prompts tell agents to download from. Set REPO_URL="" to use this app's own links.
+REPO_URL = os.getenv("REPO_URL", "https://github.com/DinhLongHuynh/stolt")
+REPO_BRANCH = os.getenv("REPO_BRANCH", "main")
+IGNORED = {"__pycache__", ".DS_Store", ".git", ".venv", "node_modules"}
+
+
+# ---------------------------------------------------------------- scanning
+
+
+def _entries(base: Path) -> list[Path]:
+    if not base.is_dir():
+        return []
+    dirs = [d for d in sorted(base.iterdir()) if d.is_dir() and d.name not in IGNORED]
+    if not SHOW_EXAMPLES:
+        dirs = [d for d in dirs if not d.name.startswith("example")]
+    return dirs
+
+
+def _files(folder: Path) -> list[Path]:
+    out = []
+    for p in sorted(folder.rglob("*")):
+        rel = p.relative_to(folder)
+        if p.is_file() and not any(part in IGNORED or part.endswith(".pyc") for part in rel.parts):
+            out.append(p)
+    return out
+
+
+def _frontmatter(text: str) -> tuple[dict, str]:
+    m = re.match(r"^---\s*\n(.*?)\n---\s*\n?", text, re.S)
+    if not m:
+        return {}, text
+    meta = {}
+    for line in m.group(1).splitlines():
+        if ":" in line and not line.startswith((" ", "\t", "#")):
+            key, val = line.split(":", 1)
+            meta[key.strip()] = val.strip().strip("\"'")
+    return meta, text[m.end():]
+
+
+def scan_skills() -> list[dict]:
+    skills = []
+    for d in _entries(SKILLS_DIR):
+        skill_md = d / "SKILL.md"
+        if not skill_md.is_file():
+            continue
+        meta, body = _frontmatter(skill_md.read_text(encoding="utf-8"))
+        title = next((ln[2:].strip() for ln in body.splitlines() if ln.startswith("# ")), "")
+        skills.append({
+            "id": d.name,
+            "name": meta.get("name", d.name),
+            "title": title,
+            "description": meta.get("description", ""),
+            **dependencies(d),
+            "files": [str(p.relative_to(d)) for p in _files(d)],
+            "path": f"skills/{d.name}",
+        })
+    return skills
+
+
+def _pep723_deps(source: str) -> list[str] | None:
+    m = re.search(r"^# /// script\s*$(.*?)^# ///\s*$", source, re.S | re.M)
+    if not m:
+        return None
+    toml = "\n".join(ln[2:] if ln.startswith("# ") else ln.lstrip("#") for ln in m.group(1).splitlines())
+    try:
+        return list(tomllib.loads(toml).get("dependencies", []))
+    except tomllib.TOMLDecodeError:
+        return None
+
+
+def _requirements(path: Path) -> list[str]:
+    deps = []
+    for line in path.read_text(encoding="utf-8").splitlines():
+        line = line.split(" #", 1)[0].strip()
+        if line and not line.startswith(("#", "-")):  # skip comments and pip options like -r / --index-url
+            deps.append(line)
+    return deps
+
+
+def dependencies(folder: Path, source: str = "") -> dict:
+    """Declared Python dependencies of a skill or MCP folder.
+
+    Looks for pyproject.toml ([project].dependencies), then requirements.txt, then a
+    PEP 723 header in `source`. `deps_file` says which one was used (None if none).
+    """
+    pyproject = folder / "pyproject.toml"
+    if pyproject.is_file():
+        try:
+            project = tomllib.loads(pyproject.read_text(encoding="utf-8")).get("project", {})
+            return {"dependencies": list(project.get("dependencies", [])), "deps_file": "pyproject.toml",
+                    "requires_python": project.get("requires-python", "")}
+        except tomllib.TOMLDecodeError:
+            pass
+    req = folder / "requirements.txt"
+    if req.is_file():
+        return {"dependencies": _requirements(req), "deps_file": "requirements.txt", "requires_python": ""}
+    inline = _pep723_deps(source)
+    if inline is not None:
+        return {"dependencies": inline, "deps_file": "inline", "requires_python": ""}
+    return {"dependencies": [], "deps_file": None, "requires_python": ""}
+
+
+def _literal(node: ast.AST) -> str:
+    try:
+        val = ast.literal_eval(node)
+        return val if isinstance(val, str) else ""
+    except ValueError:
+        return ""
+
+
+def _is_tool_decorator(dec: ast.AST) -> bool:
+    target = dec.func if isinstance(dec, ast.Call) else dec
+    return isinstance(target, ast.Attribute) and target.attr == "tool"
+
+
+def _parse_server(path: Path) -> dict | None:
+    """Read a FastMCP server file without executing it."""
+    source = path.read_text(encoding="utf-8")
+    if "FastMCP(" not in source:
+        return None
+    try:
+        tree = ast.parse(source)
+    except SyntaxError:
+        return None
+    info = {"entry": path.name, "server_name": "", "instructions": "", "tools": [],
+            **dependencies(path.parent, source)}
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Call) and getattr(node.func, "id", getattr(node.func, "attr", "")) == "FastMCP":
+            if node.args:
+                info["server_name"] = _literal(node.args[0])
+            for kw in node.keywords:
+                if kw.arg == "name":
+                    info["server_name"] = _literal(kw.value)
+                elif kw.arg == "instructions":
+                    info["instructions"] = _literal(kw.value)
+        elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and any(
+            _is_tool_decorator(d) for d in node.decorator_list
+        ):
+            params = []
+            for a, default in zip(node.args.args, [None] * (len(node.args.args) - len(node.args.defaults)) + node.args.defaults):
+                p = a.arg + (f": {ast.unparse(a.annotation)}" if a.annotation else "")
+                if default is not None:
+                    p += f" = {ast.unparse(default)}"
+                params.append(p)
+            info["tools"].append({
+                "name": node.name,
+                "signature": f"{node.name}({', '.join(params)})",
+                "doc": ast.get_docstring(node) or "",
+            })
+    return info
+
+
+def scan_mcp() -> list[dict]:
+    servers = []
+    for d in _entries(MCP_DIR):
+        candidates = sorted(d.glob("*.py"), key=lambda p: (p.name != "server.py", p.name))
+        info = next((i for i in map(_parse_server, candidates) if i), None)
+        if not info:
+            continue
+        servers.append({
+            "id": d.name,
+            "name": info["server_name"] or d.name,
+            **info,
+            "files": [str(p.relative_to(d)) for p in _files(d)],
+            "path": f"MCP/{d.name}",
+        })
+    return servers
+
+
+# ---------------------------------------------------------------- HTTP
+
+
+def repo_info() -> dict | None:
+    """Parse REPO_URL (https or git@ form) into the pieces the prompts need."""
+    m = re.match(r"^(?:https://github\.com/|git@github\.com:)([\w.-]+)/([\w.-]+?)(?:\.git)?/?$", REPO_URL.strip())
+    if not m:
+        return None
+    owner, name = m.groups()
+    return {"owner": owner, "name": name, "branch": REPO_BRANCH,
+            "url": f"https://github.com/{owner}/{name}"}
+
+
+def _safe_path(rel: str) -> Path | None:
+    """Resolve a repo-relative path; only files under skills/ or MCP/ are served."""
+    p = (ROOT / rel).resolve()
+    for base in (SKILLS_DIR.resolve(), MCP_DIR.resolve()):
+        if p.is_relative_to(base) and p.is_file() and not any(part in IGNORED for part in p.parts):
+            return p
+    return None
+
+
+def _zip_folder(folder: Path) -> bytes:
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
+        for p in _files(folder):
+            zf.write(p, f"{folder.name}/{p.relative_to(folder)}")
+    return buf.getvalue()
+
+
+class Handler(BaseHTTPRequestHandler):
+    server_version = "stolt-catalog/0.1"
+
+    def _send(self, body: bytes, ctype: str, status: int = 200, extra: dict | None = None) -> None:
+        self.send_response(status)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        for k, v in (extra or {}).items():
+            self.send_header(k, v)
+        self.end_headers()
+        if self.command != "HEAD":
+            self.wfile.write(body)
+
+    def _not_found(self) -> None:
+        self._send(b"not found\n", "text/plain; charset=utf-8", HTTPStatus.NOT_FOUND)
+
+    def do_HEAD(self) -> None:
+        self.do_GET()
+
+    def do_GET(self) -> None:
+        path = unquote(urlparse(self.path).path)
+
+        if path in ("/", "/index.html"):
+            self._send((APP_DIR / "index.html").read_bytes(), "text/html; charset=utf-8")
+        elif path == "/api/catalog":
+            data = {"repo": repo_info(), "skills": scan_skills(), "mcp": scan_mcp()}
+            self._send(json.dumps(data, ensure_ascii=False).encode(), "application/json; charset=utf-8")
+        elif path == "/healthz":
+            self._send(b"ok\n", "text/plain")
+        elif path.startswith("/files/"):
+            p = _safe_path(path[len("/files/"):])
+            if not p:
+                return self._not_found()
+            ctype = mimetypes.guess_type(p.name)[0] or "text/plain"
+            if ctype.startswith("text/") or p.suffix in (".md", ".py", ".json", ".toml", ".yaml", ".yml"):
+                ctype = "text/plain; charset=utf-8"
+            self._send(p.read_bytes(), ctype)
+        elif m := re.fullmatch(r"/download/(skill|mcp)/([\w.-]+)\.zip", path):
+            kind, name = m.groups()
+            base = SKILLS_DIR if kind == "skill" else MCP_DIR
+            known = {e["id"] for e in (scan_skills() if kind == "skill" else scan_mcp())}
+            if name not in known:
+                return self._not_found()
+            self._send(_zip_folder(base / name), "application/zip",
+                       extra={"Content-Disposition": f'attachment; filename="{name}.zip"'})
+        else:
+            self._not_found()
+
+
+def main() -> None:
+    host = os.getenv("HOST", "0.0.0.0")
+    port = int(os.getenv("PORT", 8080))
+    print(f"Catalog of {ROOT} on http://{host}:{port}", flush=True)
+    ThreadingHTTPServer((host, port), Handler).serve_forever()
+
+
+if __name__ == "__main__":
+    main()
