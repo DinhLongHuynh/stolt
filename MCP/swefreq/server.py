@@ -1,30 +1,14 @@
-# /// script
-# requires-python = ">=3.10"
-# dependencies = ["mcp>=2.3,<3"]
-# ///
-"""SweFreq MCP server: Swedish population allele frequencies for any MCP agent.
-
-Run:  uv run MCP/swefreq/server.py        (stdio transport)
-
-All coordinates are GRCh37. The tools return cohort, release and build
-with every number so the agent can cite its source.
-"""
-
 from __future__ import annotations
-
 import os
 import sys
 from typing import Any, Literal
-
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-
-from mcp.server.mcpserver import MCPServer  # noqa: E402
-
+from fastmcp import FastMCP  # noqa: E402
 import swefreq_client as sf  # noqa: E402
 
 Dataset = Literal["SweGen", "ACpop"]
 
-mcp = MCPServer(
+mcp = FastMCP(
     "swefreq",
     instructions=(
         "SweFreq (NBIS/SciLifeLab) allele frequencies for Swedish cohorts: SweGen "
@@ -103,4 +87,12 @@ def liftover(chrom: str, pos: int, from_build: Literal["GRCh38", "GRCh37"] = "GR
 
 
 if __name__ == "__main__":
-    mcp.run()
+    transport = os.getenv("MCP_TRANSPORT", "streamable-http")
+    host = os.getenv("HOST", "0.0.0.0")
+    port = int(os.getenv("PORT", 8000))
+
+    run_kwargs: dict[str, Any] = {"transport": transport}
+    if transport in {"http", "streamable-http"}:
+        run_kwargs.update({"host": host, "port": port})
+
+    mcp.run(**run_kwargs)

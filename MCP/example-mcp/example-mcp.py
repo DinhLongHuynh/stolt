@@ -1,25 +1,27 @@
 from __future__ import annotations
 import os
-import sys
-from typing import Any, Literal
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from mcp.server.mcpserver import MCPServer  # noqa: E402
+from typing import Any
+from fastmcp import FastMCP
 
-
-
-mcp = MCPServer(
-    "example MCP server",
-    instructions=(
-        "some-description"
-    ),
+mcp = FastMCP(
+    "example-mcp",
+    instructions="some-description",
 )
 
 
 @mcp.tool()
 def tool_1() -> list[dict] | dict:
     """tool description"""
-    return tool_results
+    return {}
 
 
 if __name__ == "__main__":
-    mcp.run()
+    transport = os.getenv("MCP_TRANSPORT", "streamable-http")
+    host = os.getenv("HOST", "0.0.0.0")
+    port = int(os.getenv("PORT", 8000))
+
+    run_kwargs: dict[str, Any] = {"transport": transport}
+    if transport in {"http", "streamable-http"}:
+        run_kwargs.update({"host": host, "port": port})
+
+    mcp.run(**run_kwargs)
