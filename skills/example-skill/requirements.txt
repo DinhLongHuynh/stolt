@@ -1,0 +1,2 @@
+# Python packages the skill's commands or scripts need, one per line (pip format).
+# Leave only comments if it needs none.
