@@ -1,0 +1,325 @@
+{
+ "resolve-mpox": {
+  "types": {
+   "$": [
+    "dict"
+   ],
+   "$.found": [
+    "bool"
+   ],
+   "$.lineage": [
+    "str"
+   ],
+   "$.query": [
+    "str"
+   ],
+   "$.rank": [
+    "str"
+   ],
+   "$.scientific_name": [
+    "str"
+   ],
+   "$.taxon_id": [
+    "str"
+   ],
+   "$.warnings": [
+    "list"
+   ],
+   "$.warnings[*]": [
+    "str"
+   ]
+  },
+  "nonempty": [
+   "$",
+   "$.lineage",
+   "$.query",
+   "$.rank",
+   "$.scientific_name",
+   "$.taxon_id",
+   "$.warnings",
+   "$.warnings[*]"
+  ]
+ },
+ "ecoli-sample-taxonomy": {
+  "types": {
+   "$": [
+    "dict"
+   ],
+   "$.breakdown": [
+    "dict"
+   ],
+   "$.breakdown.by": [
+    "str"
+   ],
+   "$.breakdown.values": [
+    "list"
+   ],
+   "$.breakdown.values[*]": [
+    "dict"
+   ],
+   "$.breakdown.values[*].count": [
+    "number"
+   ],
+   "$.breakdown.values[*].taxon_id": [
+    "str"
+   ],
+   "$.breakdown.values[*].value": [
+    "str"
+   ],
+   "$.counts": [
+    "dict"
+   ],
+   "$.counts.samples": [
+    "number"
+   ],
+   "$.notes": [
+    "list"
+   ],
+   "$.notes[*]": [
+    "str"
+   ],
+   "$.pathogen": [
+    "dict"
+   ],
+   "$.pathogen.found": [
+    "bool"
+   ],
+   "$.pathogen.lineage": [
+    "str"
+   ],
+   "$.pathogen.query": [
+    "str"
+   ],
+   "$.pathogen.rank": [
+    "str"
+   ],
+   "$.pathogen.scientific_name": [
+    "str"
+   ],
+   "$.pathogen.taxon_id": [
+    "str"
+   ],
+   "$.pathogen.warnings": [
+    "list"
+   ],
+   "$.query": [
+    "str"
+   ],
+   "$.retrieved": [
+    "str"
+   ],
+   "$.source": [
+    "str"
+   ]
+  },
+  "nonempty": [
+   "$",
+   "$.breakdown",
+   "$.breakdown.by",
+   "$.breakdown.values",
+   "$.breakdown.values[*]",
+   "$.breakdown.values[*].taxon_id",
+   "$.breakdown.values[*].value",
+   "$.counts",
+   "$.notes",
+   "$.notes[*]",
+   "$.pathogen",
+   "$.pathogen.lineage",
+   "$.pathogen.query",
+   "$.pathogen.rank",
+   "$.pathogen.scientific_name",
+   "$.pathogen.taxon_id",
+   "$.query",
+   "$.retrieved",
+   "$.source"
+  ]
+ },
+ "uppsala-rsv-wastewater": {
+  "types": {
+   "$": [
+    "dict"
+   ],
+   "$.dataset": [
+    "str"
+   ],
+   "$.doi": [
+    "str"
+   ],
+   "$.latest_by_site": [
+    "dict"
+   ],
+   "$.latest_by_site.Uppsala": [
+    "dict"
+   ],
+   "$.latest_by_site.Uppsala.pmmov_normalised": [
+    "number"
+   ],
+   "$.latest_by_site.Uppsala.week_of": [
+    "str"
+   ],
+   "$.median_across_sites": [
+    "dict"
+   ],
+   "$.median_across_sites.of_sites": [
+    "number"
+   ],
+   "$.median_across_sites.pmmov_normalised": [
+    "number"
+   ],
+   "$.median_across_sites.sites": [
+    "number"
+   ],
+   "$.median_across_sites.week_of": [
+    "str"
+   ],
+   "$.notes": [
+    "list"
+   ],
+   "$.notes[*]": [
+    "str"
+   ],
+   "$.retrieved": [
+    "str"
+   ],
+   "$.series": [
+    "dict"
+   ],
+   "$.series.Uppsala": [
+    "dict"
+   ],
+   "$.series.Uppsala.RSV": [
+    "list"
+   ],
+   "$.series.Uppsala.RSV[*]": [
+    "dict"
+   ],
+   "$.series.Uppsala.RSV[*].category": [
+    "str"
+   ],
+   "$.series.Uppsala.RSV[*].copies_per_day_per_inhabitant": [
+    "number"
+   ],
+   "$.series.Uppsala.RSV[*].pmmov_normalised": [
+    "null",
+    "number"
+   ],
+   "$.series.Uppsala.RSV[*].week_of": [
+    "str"
+   ],
+   "$.source": [
+    "str"
+   ],
+   "$.target": [
+    "str"
+   ],
+   "$.weeks": [
+    "list"
+   ],
+   "$.weeks[*]": [
+    "str"
+   ]
+  },
+  "nonempty": [
+   "$",
+   "$.dataset",
+   "$.doi",
+   "$.latest_by_site",
+   "$.latest_by_site.Uppsala",
+   "$.latest_by_site.Uppsala.week_of",
+   "$.median_across_sites",
+   "$.median_across_sites.week_of",
+   "$.notes",
+   "$.notes[*]",
+   "$.retrieved",
+   "$.series",
+   "$.series.Uppsala",
+   "$.series.Uppsala.RSV",
+   "$.series.Uppsala.RSV[*]",
+   "$.series.Uppsala.RSV[*].category",
+   "$.series.Uppsala.RSV[*].week_of",
+   "$.source",
+   "$.target",
+   "$.weeks",
+   "$.weeks[*]"
+  ]
+ },
+ "swedish-mpox-publications": {
+  "types": {
+   "$": [
+    "dict"
+   ],
+   "$.notes": [
+    "list"
+   ],
+   "$.notes[*]": [
+    "str"
+   ],
+   "$.publications": [
+    "list"
+   ],
+   "$.publications[*]": [
+    "dict"
+   ],
+   "$.publications[*].authors": [
+    "str"
+   ],
+   "$.publications[*].date": [
+    "str"
+   ],
+   "$.publications[*].doi": [
+    "str"
+   ],
+   "$.publications[*].journal": [
+    "str"
+   ],
+   "$.publications[*].pmid": [
+    "str"
+   ],
+   "$.publications[*].preprint": [
+    "bool"
+   ],
+   "$.publications[*].title": [
+    "str"
+   ],
+   "$.publications[*].url": [
+    "str"
+   ],
+   "$.query": [
+    "str"
+   ],
+   "$.retrieved": [
+    "str"
+   ],
+   "$.returned": [
+    "number"
+   ],
+   "$.source": [
+    "str"
+   ],
+   "$.total": [
+    "number"
+   ],
+   "$.web": [
+    "str"
+   ]
+  },
+  "nonempty": [
+   "$",
+   "$.notes",
+   "$.notes[*]",
+   "$.publications",
+   "$.publications[*]",
+   "$.publications[*].authors",
+   "$.publications[*].date",
+   "$.publications[*].doi",
+   "$.publications[*].journal",
+   "$.publications[*].pmid",
+   "$.publications[*].title",
+   "$.publications[*].url",
+   "$.query",
+   "$.retrieved",
+   "$.source",
+   "$.web"
+  ]
+ }
+}

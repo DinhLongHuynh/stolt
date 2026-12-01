@@ -5,11 +5,11 @@
  "status": 200,
  "headers": {
   "server": "nginx/1.14.0 (Ubuntu)",
-  "date": "Tue, 01 Dec 2026 11:38:15 GMT",
+  "date": "Tue, 01 Dec 2026 11:44:32 GMT",
   "content-type": "application/json; charset=UTF-8",
   "content-length": "537",
   "etag": "\"97dec285e4347861bc6405cf7df50348f6fc01c3\"",
-  "set-cookie": "_xsrf=2|4b8bdacb|2105d06eb580486767e9bcab1b770d4d|1796125095; Path=/",
+  "set-cookie": "_xsrf=2|c2c05d5c|425a55f9d00e34e5d535e17fdcb902b4|1796125472; Path=/",
   "connection": "close"
  },
  "data": "eyJkYXRhIjogW3sibmFtZSI6ICIyMDE2MTIyMyIsICJhdmFpbGFibGVGcm9tIjogIjIwMTctMDktMjUiLCAiY3VycmVudCI6IGZhbHNlLCAiZnV0dXJlIjogZmFsc2V9LCB7Im5hbWUiOiAiMjAxNzA4MjMiLCAiYXZhaWxhYmxlRnJvbSI6ICIyMDE3LTA5LTI1IiwgImN1cnJlbnQiOiBmYWxzZSwgImZ1dHVyZSI6IGZhbHNlfSwgeyJuYW1lIjogIjIwMTcxMDI1IiwgImF2YWlsYWJsZUZyb20iOiAiMjAxNy0xMC0yNCIsICJjdXJyZW50IjogZmFsc2UsICJmdXR1cmUiOiBmYWxzZX0sIHsibmFtZSI6ICIyMDE4MDQwOSIsICJhdmFpbGFibGVGcm9tIjogIjIwMTgtMDQtMDkiLCAiY3VycmVudCI6IGZhbHNlLCAiZnV0dXJlIjogZmFsc2V9LCB7Im5hbWUiOiAiMjAyNDA2MjciLCAiYXZhaWxhYmxlRnJvbSI6ICIyMDE4LTA0LTA5IiwgImN1cnJlbnQiOiBmYWxzZSwgImZ1dHVyZSI6IGZhbHNlfSwgeyJuYW1lIjogIjIwMjUxMjAxIiwgImF2YWlsYWJsZUZyb20iOiAiMjAyNS0xMi0wMSIsICJjdXJyZW50IjogdHJ1ZSwgImZ1dHVyZSI6IGZhbHNlfV19"

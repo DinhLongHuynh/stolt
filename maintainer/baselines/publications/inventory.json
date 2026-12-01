@@ -1,0 +1,314 @@
+{
+ "service": "publications",
+ "tools": [
+  {
+   "name": "list_labels",
+   "description": "List the facility labels with all-time publication counts and active years.\n\nquery is case/accent-insensitive: matches word starts ('proteom', 'umea'), text ignoring\npunctuation ('cryo em', 'single-cell') and common names ('NGI', 'NBIS'). Use it to find the exact label before counting a facility's output. Other tools also\naccept common names ('NGI', 'NBIS', 'cryo electron microscopy').",
+   "input_schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "query": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    }
+   }
+  },
+  {
+   "name": "search_publications",
+   "description": "Keyword search over title words, author names, journal, DOI, PMID, label words or ORCID.\n\nall_words=True (default) sends only the longest word to the server and keeps hits that\ncontain every word (word-start match); all_words=False ORs the words. Quotes are stripped\n(the server can't search phrases). label and year filter the hits locally (they don't make\nthe search faster; use longer, rarer words if it times out). Returns matched_count (after filtering) and the newest `limit` records.",
+   "input_schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "terms": {
+      "type": "string"
+     },
+     "label": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "year": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "limit": {
+      "default": 20,
+      "type": "integer"
+     },
+     "all_words": {
+      "default": true,
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "terms"
+    ]
+   }
+  },
+  {
+   "name": "publications_by_label",
+   "description": "Papers credited to one facility label, optionally in one year, newest first.\n\nmatched_count is the total for label (and year). Big labels (>500 papers, e.g. National\nGenomics Infrastructure, NBIS) are served from the fast per-year listings, without authors.",
+   "input_schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "label": {
+      "type": "string"
+     },
+     "year": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "limit": {
+      "default": 20,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "label"
+    ]
+   }
+  },
+  {
+   "name": "publications_by_year",
+   "description": "Papers published in one year, optionally for one facility label, newest first.\n\nUses the fast compact listing without authors; with_authors=True fetches the full\nlisting (~3.5 MB, can time out on a bad day).",
+   "input_schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "year": {
+      "type": "integer"
+     },
+     "label": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "limit": {
+      "default": 20,
+      "type": "integer"
+     },
+     "with_authors": {
+      "default": false,
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "year"
+    ]
+   }
+  },
+  {
+   "name": "get_publication",
+   "description": "One paper by DOI (10.xxxx/..., doi.org URL or 'doi:'), PMID ('43039860', 'PMID 43039860') or DB IUID.\n\nReturns the facility labels with their qualifier (Service / Collaborative / ...), authors,\njournal and abstract. found=False means the paper is not in this DB.",
+   "input_schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "identifier": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "integer"
+       }
+      ]
+     }
+    },
+    "required": [
+     "identifier"
+    ]
+   }
+  },
+  {
+   "name": "publication_counts",
+   "description": "Publication counts per year or per facility label.\n\nby='year': all papers per year, or one label's papers per year (label=...); year=... keeps one row.\nby='label': all-time counts per label, or counts within one year (year=...); top=N keeps the\nN largest (top >= 1). Label counts overlap because a paper can have several labels. For big\nlabels a slow site may leave incomplete_years: report the count as partial.",
+   "input_schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "by": {
+      "default": "year",
+      "enum": [
+       "year",
+       "label"
+      ],
+      "type": "string"
+     },
+     "year": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "label": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "top": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    }
+   }
+  },
+  {
+   "name": "researcher_publications",
+   "description": "Papers in the DB linked to a researcher by ORCID (0000-0002-9383-3209, orcid.org URL or 16 digits).\n\nOnly authors whose ORCID the DB knows are linked; otherwise search by family name.",
+   "input_schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "orcid": {
+      "type": "string"
+     },
+     "label": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "year": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "limit": {
+      "default": 20,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "orcid"
+    ]
+   }
+  }
+ ],
+ "eval_csv": "eval/publications.csv",
+ "eval_rows": [
+  {
+   "id": "publications-1",
+   "service": "publications",
+   "question": "How many papers in the SciLifeLab Publications DB carry the Cryo-EM facility label and were published in 2024?",
+   "reference_answer": "As of 2026-12-01: 45 papers (label 'Cryo-EM', year of the published date = 2024). Tolerance: \u00b12 % (44\u201346).",
+   "source_url": "https://publications.scilifelab.se/label/Cryo-EM.json",
+   "checked_on": "2026-12-01"
+  },
+  {
+   "id": "publications-2",
+   "service": "publications",
+   "question": "How many infrastructure-assisted papers does the SciLifeLab Publications DB list for publication year 2020?",
+   "reference_answer": "As of 2026-12-01: 640 papers in 2020 (per /publications/years.json). Only papers that used SciLifeLab infrastructure; affiliated-researcher papers are in publications-affiliated.scilifelab.se. Tolerance: \u00b12 % (627\u2013653).",
+   "source_url": "https://publications.scilifelab.se/publications/years.json",
+   "checked_on": "2026-12-01"
+  },
+  {
+   "id": "publications-3",
+   "service": "publications",
+   "question": "Which facility label appears on the most SciLifeLab Publications DB papers published in 2023, and on how many?",
+   "reference_answer": "As of 2026-12-01: National Genomics Infrastructure, on 254 of the 883 papers from 2023 (next: Bioinformatics Support for Computational Resources, 231). Labels overlap: a paper can carry several. Tolerance: same top label; counts \u00b12 %.",
+   "source_url": "https://publications.scilifelab.se/publications/2023.json?full=false",
+   "checked_on": "2026-12-01"
+  },
+  {
+   "id": "publications-4",
+   "service": "publications",
+   "question": "How many 2022 papers used the 'Swedish NMR Center'?",
+   "reference_answer": "As of 2026-12-01: tricky, there is no label 'Swedish NMR Center'; the exact label is 'Swedish NMR Centre' (British spelling). It has 51 papers published in 2022. Querying the misspelt label directly redirects to the HTML home page. Tolerance: exact label must be named; count \u00b12 % (50\u201352).",
+   "source_url": "https://publications.scilifelab.se/publications/2022.json?full=false",
+   "checked_on": "2026-12-01"
+  },
+  {
+   "id": "publications-5",
+   "service": "publications",
+   "question": "Which SciLifeLab facility is credited on the paper with DOI 10.1093/femsec/fiae121, in what role, and what is its PMID?",
+   "reference_answer": "As of 2026-12-01: Cryo-EM, as Collaborative (its only label; one DB entry). PMID 39264060 (FEMS Microbiology Ecology, 2024-10-25, 'Prokaryotic morphological features and maintenance activities governed by seasonal productivity conditions'). Tolerance: exact facility, role and PMID.",
+   "source_url": "https://publications.scilifelab.se/publication/6972171e4f1e416da5df1e6cbf030b36.json",
+   "checked_on": "2026-12-01"
+  }
+ ],
+ "client": "MCP/publications/publications_client.py",
+ "hash": "d9a25ccb2ce2804893d45017d2ecf47819f9b4a337e673ed3661e5f607e8873c",
+ "skill": {
+  "path": "skills/publications/SKILL.md",
+  "frontmatter": {
+   "name": "publications",
+   "description": "Find and count papers that used SciLifeLab infrastructure, using the SciLifeLab Publications DB (publications.scilifelab.se), where each paper is labelled with the facilities/platforms involved. Use when asked about SciLifeLab papers or publications, a facility's or platform's scientific output (e.g. Cryo-EM, National Genomics Infrastructure/NGI, NBIS, Swedish NMR Centre), which facility published on a topic, which facilities a DOI/PMID credits, publication counts per year or facility, or SciLifeLab bibliometrics."
+  },
+  "code_blocks": [
+   {
+    "lang": "bash",
+    "code": "if J=$(curl -sf --retry 1 --retry-delay 3 --max-time 30 \\\n        \"https://publications.scilifelab.se/publications/2024.json?full=false\"); then\n  echo \"$J\" | python3 -c '\nimport json, sys\npubs = json.load(sys.stdin)[\"publications\"]\nhits = [p for p in pubs if \"Cryo-EM\" in (p.get(\"labels\") or {})]\nprint(len(hits), \"of\", len(pubs))\nfor p in hits[:3]: print(p[\"published\"], p[\"doi\"], p[\"title\"][:80])'\nelse\n  echo \"Publications DB unavailable (timeout or server error); try again in a minute.\"\nfi\n"
+   }
+  ],
+  "mentioned_tools": []
+ },
+ "learned_at": "2026-12-01T11:38:30Z"
+}

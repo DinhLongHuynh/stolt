@@ -1,0 +1,323 @@
+{
+ "service": "pathogens",
+ "tools": [
+  {
+   "name": "resolve_pathogen",
+   "description": "Match a pathogen name to NCBI/ENA taxonomy: scientific names, common names ('mpox',\n'SARS-CoV-2', 'HIV', 'RSV') and clinical shorthand ('MRSA', 'TB', 'hepatitis C'), or an\nNCBI taxon ID. Read 'warnings': MRSA/EHEC/ESBL are phenotypes and map to the whole species.",
+   "input_schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "name": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "name"
+    ]
+   }
+  },
+  {
+   "name": "count_genomic_data",
+   "description": "Count public ENA records of pathogens from Sweden (as on the portal's Genomic data page).\n\npathogen: name or NCBI taxon ID. A name includes strains/serovars and, for a genus, all its\nspecies; a numeric ID matches only that exact taxon. Omit it for all pathogens.\ndata_type: sequences, analyses, raw_reads, samples or assemblies; omit to count all five.\nDo not add the types together (one isolate appears in several).\nbreakdown (needs one data_type, default samples): taxon, collection_year, first_public_year,\nhost, region, center, platform, library_strategy, analysis_type, classification.\nyear_from/year_to filter on collection date (inclusive).",
+   "input_schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "pathogen": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "data_type": {
+      "anyOf": [
+       {
+        "enum": [
+         "sequences",
+         "analyses",
+         "raw_reads",
+         "samples",
+         "assemblies"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "breakdown": {
+      "anyOf": [
+       {
+        "enum": [
+         "taxon",
+         "collection_year",
+         "first_public_year",
+         "host",
+         "region",
+         "center",
+         "platform",
+         "library_strategy",
+         "analysis_type",
+         "classification"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "year_from": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "year_to": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "limit": {
+      "default": 20,
+      "type": "integer"
+     }
+    }
+   }
+  },
+  {
+   "name": "search_genomic_records",
+   "description": "Individual ENA records (max 100) of Swedish pathogen data: accession, organism, dates, host,\nregion/centre and a link to the ENA browser. newest_public works for raw_reads and samples.",
+   "input_schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "pathogen": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "data_type": {
+      "default": "samples",
+      "enum": [
+       "sequences",
+       "analyses",
+       "raw_reads",
+       "samples",
+       "assemblies"
+      ],
+      "type": "string"
+     },
+     "year_from": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "year_to": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "sort": {
+      "default": "newest_collected",
+      "enum": [
+       "newest_collected",
+       "oldest_collected",
+       "newest_public"
+      ],
+      "type": "string"
+     },
+     "limit": {
+      "default": 10,
+      "type": "integer"
+     }
+    }
+   }
+  },
+  {
+   "name": "wastewater",
+   "description": "Weekly virus levels in Swedish wastewater (SLU-SEEC surveillance, 19 treatment plants,\nsince Sept 2023): SARS-CoV-2, influenza A, influenza B, RSV, norovirus GII.\n\ntarget: 'sars-cov-2', 'influenza-a', 'influenza-b', 'rsv' or 'norovirus'. city: a plant or town\n('Uppsala', 'G\u00f6teborg'; 'Stockholm' gives its four plants). Without target and city: list sites,\ntargets and the date range. Returns per-site weekly series (PMMoV-normalised level and copies per\nday per inhabitant), the latest value per site and the median across sites for the same week.\nCompare a site with itself over time; data are preliminary.",
+   "input_schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "target": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "city": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "weeks": {
+      "default": 8,
+      "type": "integer"
+     }
+    }
+   }
+  },
+  {
+   "name": "list_datasets",
+   "description": "All dashboards on pathogens.se with description, last change, downloadable files and DOIs.\nMost are historic COVID-19 data (vaccination, serology, symptom study, variants in Uppsala,\nhistoric wastewater from Uppsala, Gothenburg and Stockholm).",
+   "input_schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {}
+   }
+  },
+  {
+   "name": "read_dataset",
+   "description": "Read a dashboard's CSV (id or name from list_datasets): column summary (missing values,\nrange or example values) and up to `limit` rows, optionally only rows where filter_column\nequals filter_value (case and \u00e5/\u00e4/\u00f6 insensitive). from_end returns the last rows.",
+   "input_schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "dashboard": {
+      "type": "string"
+     },
+     "file_index": {
+      "default": 0,
+      "type": "integer"
+     },
+     "filter_column": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "filter_value": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "limit": {
+      "default": 20,
+      "type": "integer"
+     },
+     "from_end": {
+      "default": false,
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "dashboard"
+    ]
+   }
+  },
+  {
+   "name": "search_publications",
+   "description": "Recent publications with at least one Swedish-affiliated author whose abstract mentions the\nterms (Europe PMC), newest first. Give synonyms comma-separated, e.g.\n'mpox, monkeypox' or 'RSV, respiratory syncytial virus'.",
+   "input_schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "terms": {
+      "type": "string"
+     },
+     "limit": {
+      "default": 10,
+      "type": "integer"
+     },
+     "since_year": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    },
+    "required": [
+     "terms"
+    ]
+   }
+  }
+ ],
+ "eval_csv": null,
+ "eval_rows": [],
+ "client": "MCP/pathogens/pathogens_client.py",
+ "hash": "55f8473137ec435b1f297cee15a28a43fe1f3f477bcf319e226fbc47be204129",
+ "skill": {
+  "path": "skills/pathogens/SKILL.md",
+  "frontmatter": {
+   "name": "pathogens",
+   "description": "Find Swedish pathogen data behind the Swedish Pathogens Portal (pathogens.se, SciLifeLab) - public genomic data (ENA sequences, reads, samples, assemblies) of pathogens from Sweden, weekly SARS-CoV-2, influenza, RSV and norovirus levels in Swedish wastewater (SLU), the portal's dashboard datasets (COVID-19 vaccination, serology, variants, symptom study), and Swedish-affiliated publications. Use when asked what sequencing data exist for a pathogen in Sweden, how much virus is in wastewater in a Swedish city now, or for pathogen research data from Sweden. Not for official case counts."
+  },
+  "code_blocks": [
+   {
+    "lang": "bash",
+    "code": "curl -s -G https://www.ebi.ac.uk/ebisearch/ws/rest/sra-sample \\\n  --data-urlencode 'query=(country:\"Sweden\") AND tag:pathogen AND scientific_name:\"Campylobacter\"' \\\n  --data-urlencode 'size=0' --data-urlencode 'format=JSON' \\\n  --data-urlencode 'facetfields=TAXON' --data-urlencode 'facetcount=10' | python3 -c '\nimport json, sys\nd = json.load(sys.stdin); print(\"samples:\", d[\"hitCount\"])\nfor v in d[\"facets\"][0][\"facetValues\"]: print(\" \", v[\"label\"], v[\"count\"], \"taxid\", v[\"value\"])'\n"
+   }
+  ],
+  "mentioned_tools": [
+   "wastewater"
+  ]
+ },
+ "learned_at": "2026-12-01T11:42:41Z"
+}

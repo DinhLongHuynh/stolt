@@ -1,0 +1,69 @@
+[
+  {
+    "id": "publications-1",
+    "tool": "publications_by_year",
+    "args": {
+      "year": 2024,
+      "label": "Cryo-EM",
+      "limit": 3
+    },
+    "path": "matched_count",
+    "op": "approx",
+    "expected": 45,
+    "tolerance": 0.02,
+    "note": "Checks the 2024 Cryo-EM paper count."
+  },
+  {
+    "id": "publications-2",
+    "tool": "publication_counts",
+    "args": {
+      "by": "year",
+      "year": 2020
+    },
+    "path": "counts[0].count",
+    "op": "approx",
+    "expected": 640,
+    "tolerance": 0.02,
+    "note": "Checks the count of infrastructure-assisted papers published in 2020."
+  },
+  {
+    "id": "publications-3",
+    "tool": "publication_counts",
+    "args": {
+      "by": "label",
+      "year": 2023,
+      "top": 3
+    },
+    "path": "counts[0].label",
+    "op": "eq",
+    "expected": "National Genomics Infrastructure",
+    "tolerance": null,
+    "note": "Confirms National Genomics Infrastructure is the leading facility label for 2023."
+  },
+  {
+    "id": "publications-4",
+    "tool": "publications_by_year",
+    "args": {
+      "year": 2022,
+      "label": "Swedish NMR Center",
+      "limit": 3
+    },
+    "path": "matched_count",
+    "op": "approx",
+    "expected": 51,
+    "tolerance": 0.02,
+    "note": "Checks the count after resolving the misspelling to Swedish NMR Centre."
+  },
+  {
+    "id": "publications-5",
+    "tool": "get_publication",
+    "args": {
+      "identifier": "10.1093/femsec/fiae121"
+    },
+    "path": "publication.labels.Cryo-EM",
+    "op": "eq",
+    "expected": "Collaborative",
+    "tolerance": null,
+    "note": "Checks the Cryo-EM facility's Collaborative qualifier for the DOI record."
+  }
+]

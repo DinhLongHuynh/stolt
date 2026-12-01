@@ -1,0 +1,48 @@
+[
+  {
+    "id": "resolve-lynx",
+    "tool": "resolve_name",
+    "args": {
+      "name": "lodjur"
+    },
+    "why": "Resolve a stable Swedish common name and exercise taxon matching with classification."
+  },
+  {
+    "id": "lynx-count-by-county",
+    "tool": "count_occurrences",
+    "args": {
+      "taxon": "2435240",
+      "breakdown": "county",
+      "limit": 3
+    },
+    "why": "Exercise Sweden-filtered occurrence counting, county breakdowns, and source summaries."
+  },
+  {
+    "id": "lynx-latest-records",
+    "tool": "search_occurrences",
+    "args": {
+      "taxon": "2435240",
+      "sort": "newest",
+      "limit": 3
+    },
+    "why": "Fetch a small set of recent occurrence records with dates, locations, and source metadata."
+  },
+  {
+    "id": "lynx-status",
+    "tool": "species_status",
+    "args": {
+      "taxon": "2435240"
+    },
+    "why": "Check red-list membership and restricted-access status for a stable GBIF taxon ID."
+  },
+  {
+    "id": "ottenby-reserve",
+    "tool": "find_area",
+    "args": {
+      "kind": "nature_reserve",
+      "contains": "Ottenby",
+      "limit": 3
+    },
+    "why": "Look up valid nature-reserve names for area-filter workflows."
+  }
+]

@@ -1,0 +1,49 @@
+[
+  {
+    "id": "cryo-em-2024",
+    "tool": "publications_by_year",
+    "args": {
+      "year": 2024,
+      "label": "Cryo-EM",
+      "limit": 3
+    },
+    "why": "Count a facility's papers in one year using the compact year listing."
+  },
+  {
+    "id": "papers-2020",
+    "tool": "publication_counts",
+    "args": {
+      "by": "year",
+      "year": 2020
+    },
+    "why": "Exercise the all-facility publication count for a single year."
+  },
+  {
+    "id": "top-labels-2023",
+    "tool": "publication_counts",
+    "args": {
+      "by": "label",
+      "year": 2023,
+      "top": 3
+    },
+    "why": "Compare the leading facility labels in a year's compact listing."
+  },
+  {
+    "id": "nmr-center-2022",
+    "tool": "publications_by_year",
+    "args": {
+      "year": 2022,
+      "label": "Swedish NMR Center",
+      "limit": 3
+    },
+    "why": "Resolve a common spelling variant and count papers for the canonical label."
+  },
+  {
+    "id": "femsec-doi",
+    "tool": "get_publication",
+    "args": {
+      "identifier": "10.1093/femsec/fiae121"
+    },
+    "why": "Fetch one stable DOI record with its facility qualifiers and PMID."
+  }
+]

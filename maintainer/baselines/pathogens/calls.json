@@ -1,0 +1,41 @@
+[
+ {
+  "id": "resolve-mpox",
+  "tool": "resolve_pathogen",
+  "args": {
+   "name": "mpox"
+  },
+  "why": "Resolve a stable common pathogen name to its NCBI taxon and synonym match."
+ },
+ {
+  "id": "ecoli-sample-taxonomy",
+  "tool": "count_genomic_data",
+  "args": {
+   "pathogen": "Escherichia coli",
+   "data_type": "samples",
+   "breakdown": "taxon",
+   "limit": 3
+  },
+  "why": "Exercise Swedish ENA sample counts with a compact species and strain breakdown."
+ },
+ {
+  "id": "uppsala-rsv-wastewater",
+  "tool": "wastewater",
+  "args": {
+   "target": "rsv",
+   "city": "Uppsala",
+   "weeks": 3
+  },
+  "why": "Fetch a small recent RSV time series with site, latest-value, and median structure."
+ },
+ {
+  "id": "swedish-mpox-publications",
+  "tool": "search_publications",
+  "args": {
+   "terms": "mpox, monkeypox",
+   "limit": 3,
+   "since_year": 2020
+  },
+  "why": "Search a small set of recent Swedish-affiliated publications using pathogen synonyms."
+ }
+]
