@@ -1,0 +1,20 @@
+{
+ "method": "GET",
+ "url": "https://species.biodiversitydata.se/ws/search?q=zzzzqqq&fq=idxtype%3ATAXON&pageSize=5",
+ "body": null,
+ "status": 200,
+ "headers": {
+  "server": "nginx/1.30.8",
+  "date": "Tue, 01 Dec 2026 11:38:14 GMT",
+  "content-type": "application/json;charset=UTF-8",
+  "transfer-encoding": "chunked",
+  "vary": "Access-Control-Request-Headers",
+  "referrer-policy": "strict-origin-when-cross-origin",
+  "x-frame-options": "SAMEORIGIN",
+  "x-content-type-options": "nosniff",
+  "content-security-policy": "upgrade-insecure-requests",
+  "strict-transport-security": "max-age=31536000",
+  "connection": "close"
+ },
+ "data": "eyJzZWFyY2hSZXN1bHRzIjp7InRvdGFsUmVjb3JkcyI6MCwiZmFjZXRSZXN1bHRzIjpbXSwicmVzdWx0cyI6W10sInF1ZXJ5VGl0bGUiOiJ6enp6cXFxIn19"
+}

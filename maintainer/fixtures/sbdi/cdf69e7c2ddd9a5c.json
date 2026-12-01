@@ -1,0 +1,20 @@
+{
+ "method": "GET",
+ "url": "https://namematching.biodiversitydata.se/api/search?q=lodjur",
+ "body": null,
+ "status": 200,
+ "headers": {
+  "server": "nginx/1.30.8",
+  "date": "Tue, 01 Dec 2026 11:38:14 GMT",
+  "content-type": "application/json",
+  "content-length": "612",
+  "vary": "Accept-Encoding",
+  "referrer-policy": "strict-origin-when-cross-origin",
+  "x-frame-options": "SAMEORIGIN",
+  "x-content-type-options": "nosniff",
+  "content-security-policy": "upgrade-insecure-requests",
+  "strict-transport-security": "max-age=31536000",
+  "connection": "close"
+ },
+ "data": "eyJzdWNjZXNzIjp0cnVlLCJzY2llbnRpZmljTmFtZSI6Ikx5bnggbHlueCIsInNjaWVudGlmaWNOYW1lQXV0aG9yc2hpcCI6IihMaW5uYWV1cywgMTc1OCkiLCJ0YXhvbkNvbmNlcHRJRCI6IjI0MzUyNDAiLCJyYW5rIjoic3BlY2llcyIsInJhbmtJRCI6NzAwMCwibGZ0Ijo2NTg5OTQsInJndCI6NjU5MDEyLCJtYXRjaFR5cGUiOiJ2ZXJuYWN1bGFyTWF0Y2giLCJuYW1lVHlwZSI6IklORk9STUFMIiwia2luZ2RvbSI6IkFuaW1hbGlhIiwia2luZ2RvbUlEIjoiMSIsInBoeWx1bSI6IkNob3JkYXRhIiwicGh5bHVtSUQiOiI0NCIsImNsYXNzcyI6Ik1hbW1hbGlhIiwiY2xhc3NJRCI6IjM1OSIsIm9yZGVyIjoiQ2Fybml2b3JhIiwib3JkZXJJRCI6IjczMiIsImZhbWlseSI6IkZlbGlkYWUiLCJmYW1pbHlJRCI6Ijk3MDMiLCJnZW51cyI6Ikx5bngiLCJnZW51c0lEIjoiMjQzNTIzOSIsInNwZWNpZXMiOiJMeW54IGx5bngiLCJzcGVjaWVzSUQiOiIyNDM1MjQwIiwidmVybmFjdWxhck5hbWUiOiJFdXJhc2lhbiBseW54Iiwic3BlY2llc0dyb3VwIjpbIkFuaW1hbHMiLCJNYW1tYWxzIl0sInNwZWNpZXNTdWJncm91cCI6WyJDYXJuaXZvcmVzIl0sImlzc3VlcyI6WyJub0lzc3VlIl19"
+}
