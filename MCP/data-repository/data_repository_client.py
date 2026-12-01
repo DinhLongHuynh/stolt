@@ -1,7 +1,9 @@
 """Small client for the SciLifeLab Data Repository (https://figshare.scilifelab.se).
 
 The repository runs on Figshare. Its public REST API (https://api.figshare.com/v2) needs
-no login. SciLifeLab items are Figshare group 26201 and have DOIs 10.17044/scilifelab.<id>.
+no login. The repository is Figshare institution 803: a main group (26201) plus many
+subgroups (facilities, projects), all published on figshare.scilifelab.se. Most items have
+DOIs 10.17044/scilifelab.<id>; some older ones have NBIS/BILS or figshare DOIs.
 
 Standard library only. Used by server.py; also runs as a CLI:
 
@@ -39,12 +41,19 @@ from html.parser import HTMLParser
 from typing import Any, Dict, List, Optional, Tuple
 
 API = "https://api.figshare.com/v2"
-GROUP_ID = 26201
+# Verified 2026-12-01: OAI-PMH puts SciLifeLab items in set portal_803, and
+# /articles?institution=803 returns exactly the items whose page is on figshare.scilifelab.se
+# (main group 26201 plus dozens of subgroups such as 27020, 27041, 36135, 52950).
+INSTITUTION_ID = 803
+HOST = "figshare.scilifelab.se"
 DOI_PREFIX = "10.17044/scilifelab."
 SOURCE = "SciLifeLab Data Repository (Figshare, figshare.scilifelab.se)"
 USER_AGENT = "stolt-agent-toolkit/0.1"
 TIMEOUT = 15  # per request
 DEADLINE = 25  # per call, including the one retry
+VERSIONS_DEADLINE = 45  # list_versions fetches one URL per version
+MAX_VERSION_FETCHES = 11  # newest 10 + v1
+MAX_SEARCH_PAGES = 5
 MAX_PAGE_SIZE = 1000  # Figshare rejects page_size > 1000
 DESCRIPTION_CHARS = 1500
 SEARCH_FIELDS = ("title", "description", "author", "keyword", "category")
@@ -60,6 +69,15 @@ ITEM_TYPES = (
 )
 
 
+# Cheap live checks for drift monitoring: (description, function, args, check).
+PROBES = (
+    ("institution listing works", "overview", (), lambda r: r["total_items"] >= 500),
+    ("subgroup item in scope", "item", (35142250,), lambda r: r["url"].startswith(f"https://{HOST}/")),
+    ("single-word title search", "search", ("protein", 50, None, "title"), lambda r: r["total_matches"] > 0),
+    ("largest metaJAM file", "files", (35038009, 1), lambda r: r["files"][0]["name"] == "gtdb_226.tar.gz"),
+)
+
+
 class DataRepositoryError(Exception):
     pass
 
@@ -67,12 +85,14 @@ class DataRepositoryError(Exception):
 # --------------------------------------------------------------------------- HTTP
 
 _CACHE: Dict[str, Tuple[float, Any]] = {}
-_LOCKS: Dict[str, threading.Lock] = {}
+# Striped locks: same key -> same lock, so concurrent calls for one URL fetch once.
+_LOCKS = [threading.Lock() for _ in range(64)]
 _LOCKS_GUARD = threading.Lock()
 CACHE_SECONDS = 600
 
 
-def _request(url: str, body: Optional[Dict[str, Any]] = None, timeout: float = TIMEOUT) -> Optional[Any]:
+def _request(url: str, body: Optional[Dict[str, Any]] = None, timeout: float = TIMEOUT,
+             deadline: float = DEADLINE) -> Optional[Any]:
     """GET (or POST JSON when body is given). Returns None on 404.
 
     Successful responses (and 404s) are cached in memory for 10 minutes, keyed by method, URL
@@ -82,14 +102,12 @@ def _request(url: str, body: Optional[Dict[str, Any]] = None, timeout: float = T
     """
     data = json.dumps(body, sort_keys=True).encode("utf-8") if body is not None else None
     key = f"{'POST' if data else 'GET'} {url} {data.decode('utf-8') if data else ''}"
-    with _LOCKS_GUARD:
-        lock = _LOCKS.setdefault(key, threading.Lock())
-    with lock:
+    with _LOCKS[hash(key) % len(_LOCKS)]:
         hit = _CACHE.get(key)
         now = time.monotonic()
         if hit and now - hit[0] < CACHE_SECONDS:
             return copy.deepcopy(hit[1])
-        result = _fetch(url, data, timeout)
+        result = _fetch(url, data, timeout, deadline)
         now = time.monotonic()
         with _LOCKS_GUARD:
             for k in [k for k, (t, _) in _CACHE.items() if now - t >= CACHE_SECONDS]:
@@ -98,16 +116,16 @@ def _request(url: str, body: Optional[Dict[str, Any]] = None, timeout: float = T
         return copy.deepcopy(result)
 
 
-def _fetch(url: str, data: Optional[bytes], timeout: float) -> Optional[Any]:
+def _fetch(url: str, data: Optional[bytes], timeout: float, deadline: float = DEADLINE) -> Optional[Any]:
     """One HTTP call, with one retry on a timeout or connection error (and on 5xx for GET only:
-    a search POST that fails with 5xx fails the same way again). Total time <= DEADLINE s."""
+    a search POST that fails with 5xx fails the same way again). Total time <= deadline s."""
     headers = {"User-Agent": USER_AGENT, "Accept": "application/json"}
     if data is not None:
         headers["Content-Type"] = "application/json"
     start = time.monotonic()
     last: Optional[Exception] = None
     for attempt in range(2):
-        remaining = DEADLINE - (time.monotonic() - start)
+        remaining = deadline - (time.monotonic() - start)
         if attempt and remaining < 3:
             break
         req = urllib.request.Request(url, data=data, headers=headers, method="POST" if data else "GET")
@@ -140,7 +158,7 @@ def _fetch(url: str, data: Optional[bytes], timeout: float) -> Optional[Any]:
                 continue
     host = urllib.parse.urlparse(url).hostname
     raise DataRepositoryError(
-        f"Could not get {url} (one retry, {DEADLINE} s limit): {last}. Check that {host} is "
+        f"Could not get {url} (one retry, {deadline:.0f} s limit): {last}. Check that {host} is "
         "reachable (in a sandbox with an egress allowlist, allow api.figshare.com)."
     )
 
@@ -259,8 +277,9 @@ def parse_reference(ref: Any) -> Tuple[int, Optional[int]]:
         return _checked(int(m.group(1)), int(m.group(2)) if m.group(2) else None)
     if re.search(r"\b10\.\d{4,9}/", text):
         raise DataRepositoryError(
-            f"'{text}' is not a SciLifeLab Data Repository DOI (those start with {DOI_PREFIX}). "
-            f"This tool only covers SciLifeLab items (Figshare group {GROUP_ID})."
+            f"'{text}' is not a {DOI_PREFIX}<id> DOI, so the item id cannot be read from it. "
+            "Some older SciLifeLab items have other DOIs (e.g. 10.17044/NBIS/...): find them with "
+            "search_items (':doi: <DOI>') or give the item's numeric id or figshare.scilifelab.se URL."
         )
     if "figshare" in text.lower():
         url = text if re.match(r"https?://", text, re.I) else "https://" + text
@@ -334,13 +353,18 @@ def _fetch_item(article_id: int, version: Optional[int]) -> Tuple[Dict[str, Any]
                 have = ", ".join(f"v{v['version']}" for v in vs)
                 raise DataRepositoryError(f"Item {article_id} has no version {version}. Versions: {have}.")
         raise DataRepositoryError(f"No public Figshare item with id {article_id} (HTTP 404).")
-    if d.get("group_id") != GROUP_ID:
+    if not _in_scope(d):
         raise DataRepositoryError(
             f"Item {article_id} ('{strip_html(d.get('title'))[:80]}', DOI {d.get('doi')}) is not a "
-            f"SciLifeLab Data Repository item (Figshare group {d.get('group_id')}, not {GROUP_ID}). "
+            f"SciLifeLab Data Repository item (its page is {d.get('url_public_html')}, not on {HOST}). "
             "This tool only covers figshare.scilifelab.se."
         )
     return d, url
+
+
+def _in_scope(a: Dict[str, Any]) -> bool:
+    host = urllib.parse.urlparse(a.get("url_public_html") or "").netloc.lower()
+    return host == HOST or (a.get("doi") or "").lower().startswith(DOI_PREFIX)
 
 
 def _licence(d: Dict[str, Any]) -> Optional[Dict[str, Any]]:
@@ -370,8 +394,9 @@ def _access_notes(d: Dict[str, Any]) -> List[str]:
     return notes
 
 
-def _all_group_items(order: bool = False) -> Tuple[List[Dict[str, Any]], str]:
-    url = f"{API}/articles?group={GROUP_ID}&page_size={MAX_PAGE_SIZE}"
+def _all_items(order: bool = False) -> Tuple[List[Dict[str, Any]], str]:
+    """Every public item of the SciLifeLab institution (all groups), paginated."""
+    url = f"{API}/articles?institution={INSTITUTION_ID}&page_size={MAX_PAGE_SIZE}"
     if order:
         url += "&order=published_date&order_direction=desc"
     items: List[Dict[str, Any]] = []
@@ -389,15 +414,18 @@ def _all_group_items(order: bool = False) -> Tuple[List[Dict[str, Any]], str]:
 
 def overview() -> Dict[str, Any]:
     """Size of the repository: number of public items, by item type."""
-    items, url = _all_group_items()
+    items, url = _all_items()
     dates = sorted(a["published_date"] for a in items if a.get("published_date"))
     return {
         "total_items": len(items),
         "by_type": dict(Counter(a.get("defined_type_name") for a in items).most_common()),
+        "groups": len({a.get("group_id") for a in items}),
         "oldest_published": dates[0][:10] if dates else None,
         "newest_published": dates[-1][:10] if dates else None,
-        "notes": [f"Public, published items in Figshare group {GROUP_ID}. Not all items are datasets "
-                  "(also presentations, educational resources, software, posters, ...)."],
+        "notes": [f"Public, published items of the SciLifeLab Data Repository (Figshare institution "
+                  f"{INSTITUTION_ID}: the main group 26201 and its subgroups). Counts change as items "
+                  "are published. Not all items are datasets (also presentations, educational "
+                  "resources, software, posters, ...)."],
         "provenance": _provenance(url),
     }
 
@@ -466,6 +494,10 @@ def _prepare_query(query: str, field: Optional[str], notes: List[str]) -> Tuple[
             q = terms[0] if len(terms) == 1 else " OR ".join(f'"{t}"' if " " in t else t for t in terms)
             notes.append("Title phrase search: searched the words in all metadata, then kept items "
                          "whose title contains the phrase.")
+        elif field == "title":
+            # Single words: ':title: protein' works, but ':title: "protein"' matches nothing
+            # (a quoted value after :title: must equal the whole title).
+            q = " OR ".join(f":title: {t}" for t in terms)
         else:
             # Unquoted words after a selector match ANY word ('Emma Lundberg' would also find
             # 'Emma Torell'); quoted, the phrase is matched. Verified for author, keyword,
@@ -478,7 +510,8 @@ def _prepare_query(query: str, field: Optional[str], notes: List[str]) -> Tuple[
 
 def search(query: str, limit: int = 10, item_type: Optional[str] = None,
            field: Optional[str] = None) -> Dict[str, Any]:
-    """Search item metadata (title, description, keywords, categories, authors) in group 26201.
+    """Search item metadata (title, description, keywords, categories, authors) in the whole
+    SciLifeLab Data Repository (institution 803: main group and subgroups).
 
     item_type (e.g. 'dataset', 'software', 'presentation'; plurals are fine) is applied before
     the limit. field ('title', 'description', 'author', 'keyword', 'category') restricts the
@@ -490,9 +523,20 @@ def search(query: str, limit: int = 10, item_type: Optional[str] = None,
     notes: List[str] = []
     q, phrases = _prepare_query(query, field, notes)
 
-    body = {"search_for": q, "group": GROUP_ID, "page_size": MAX_PAGE_SIZE}
+    body = {"search_for": q, "institution": INSTITUTION_ID, "page_size": MAX_PAGE_SIZE}
     url = f"{API}/articles/search"
-    rows = [a for a in (_request(url, body) or []) if a.get("group_id") == GROUP_ID]
+    raw: List[Dict[str, Any]] = []
+    lower_bound = False
+    for page in range(1, MAX_SEARCH_PAGES + 1):
+        chunk = _request(url, {**body, "page": page}) or []
+        raw += chunk
+        if len(chunk) < MAX_PAGE_SIZE:
+            break
+    else:
+        lower_bound = True
+        notes.append(f"Stopped after {len(raw)} hits ({MAX_SEARCH_PAGES} pages): total_matches is a "
+                     "lower bound. Narrow the query.")
+    rows = [a for a in raw if _in_scope(a)]
     rows = _drop_unpublished(rows, notes)
     if phrases:
         rows = [a for a in rows if any(p in _norm_title(a.get("title") or "") for p in phrases)]
@@ -512,11 +556,12 @@ def search(query: str, limit: int = 10, item_type: Optional[str] = None,
         "query": q,
         "item_type": item_type,
         "total_matches": len(rows),
+        "total_is_lower_bound": lower_bound,
         "matches_of_type": len(matched) if item_type else None,
         "shown": min(limit, len(matched)),
         "items": [_summary(a) for a in matched[:limit]],
         "notes": notes,
-        "provenance": _provenance(url, body),
+        "provenance": _provenance(url, {**body, "page": 1}),
     }
 
 
@@ -530,11 +575,11 @@ def recent(limit: int = 10, item_type: Optional[str] = None) -> Dict[str, Any]:
     item_type = normalise_type(item_type)
     if item_type:
         # Same cached listing as overview(), sorted here.
-        rows, url = _all_group_items()
+        rows, url = _all_items()
         rows = sorted((a for a in rows if a.get("published_date")),
                       key=lambda a: a["published_date"], reverse=True)
     else:
-        url = (f"{API}/articles?group={GROUP_ID}&page_size={limit}&page=1"
+        url = (f"{API}/articles?institution={INSTITUTION_ID}&page_size={limit}&page=1"
                "&order=published_date&order_direction=desc")
         rows = _request(url) or []
     rows = _filter_type(rows, item_type)
@@ -554,7 +599,8 @@ def item(ref: Any, description_chars: int = DESCRIPTION_CHARS) -> Dict[str, Any]
     """Cleaned metadata for one item. A DOI ending in .vN (or URL ending in /N) pins that version.
 
     published_date is the date of the returned version (for the latest version, not the first
-    publication; list_versions has every version's date).
+    publication); first_online_date is when the item first went online (any version).
+    description_chars <= 0 leaves the description out.
     """
     article_id, version = parse_reference(ref)
     d, url = _fetch_item(article_id, version)
@@ -563,7 +609,10 @@ def item(ref: Any, description_chars: int = DESCRIPTION_CHARS) -> Dict[str, Any]
         latest = max((v["version"] for v in vlist), default=d.get("version"))
     else:
         latest = d.get("version")
-    desc, truncated = _truncate(strip_html(d.get("description")), description_chars)
+    if description_chars > 0:
+        desc, truncated = _truncate(strip_html(d.get("description")), description_chars)
+    else:
+        desc, truncated = None, False
     file_rows = d.get("files") or []
     biggest = max(file_rows, key=lambda f: f.get("size") or 0) if file_rows else None
     notes = _access_notes(d)
@@ -588,6 +637,7 @@ def item(ref: Any, description_chars: int = DESCRIPTION_CHARS) -> Dict[str, Any]
         "version": d.get("version"),
         "latest_version": latest,
         "published_date": (d.get("published_date") or "")[:10] or None,
+        "first_online_date": _first_online(d),
         "modified_date": (d.get("modified_date") or "")[:10] or None,
         "url": d.get("url_public_html"),
         "license": lic,
@@ -617,6 +667,13 @@ def item(ref: Any, description_chars: int = DESCRIPTION_CHARS) -> Dict[str, Any]
         "notes": notes,
         "provenance": _provenance(url, licence=lic),
     }
+
+
+def _first_online(d: Dict[str, Any]) -> Optional[str]:
+    """timeline.firstOnline (set when an item has several versions; verified: 28351367 ->
+    2025-06-11 = v1 date), else timeline.posted for single-version items."""
+    t = d.get("timeline") or {}
+    return (t.get("firstOnline") or t.get("posted") or "")[:10] or None
 
 
 def files(ref: Any, limit: int = 50, sort: str = "size") -> Dict[str, Any]:
@@ -686,14 +743,37 @@ def files(ref: Any, limit: int = 50, sort: str = "size") -> Dict[str, Any]:
 
 
 def versions(ref: Any) -> Dict[str, Any]:
-    """All versions of an item, each with its DOI, date, licence and size."""
+    """All versions of an item, each with its DOI, date, licence and size.
+
+    Details are fetched for at most the newest 10 versions plus v1, within VERSIONS_DEADLINE s;
+    other versions are listed by number and DOI only.
+    """
     article_id, _ = parse_reference(ref)
     d, _ = _fetch_item(article_id, None)  # also the scope check
     url = f"{API}/articles/{article_id}/versions"
-    rows, urls = [], [url]
-    for v in _request(url) or []:
-        vd = _request(v["url"]) or {}
-        urls.append(v["url"])
+    listed = sorted(_request(url) or [], key=lambda v: v["version"])
+    wanted = {v["version"] for v in listed[-(MAX_VERSION_FETCHES - 1):]} | {1}
+    rows, urls, skipped, failed = [], [url], [], []
+    start = time.monotonic()
+    m = re.fullmatch(r"(.+)\.v\d+", d.get("doi") or "")
+    base = m.group(1) if m else None
+    for v in listed:
+        remaining = VERSIONS_DEADLINE - (time.monotonic() - start)
+        vd = None
+        if v["version"] not in wanted or remaining < 3:
+            skipped.append(v["version"])
+        elif failed:  # after one failure (often a 403 block), don't hammer the API
+            failed.append(v["version"])
+        else:
+            try:
+                vd = _request(v["url"], deadline=min(DEADLINE, remaining))
+                urls.append(v["url"])
+            except DataRepositoryError:
+                failed.append(v["version"])
+        if vd is None:
+            rows.append({"version": v["version"], "doi": f"{base}.v{v['version']}" if base else None,
+                         "details_fetched": False})
+            continue
         rows.append({
             "version": v["version"],
             "doi": vd.get("doi"),
@@ -701,16 +781,26 @@ def versions(ref: Any) -> Dict[str, Any]:
             "license": (vd.get("license") or {}).get("name"),
             "file_count": len(vd.get("files") or []),
             "total_size": human_size(vd.get("size")),
+            "details_fetched": True,
         })
+    notes = ["Cite the version used (DOI suffix .vN). A DOI without .vN resolves to the latest version."]
+    if skipped:
+        notes.append(f"Details not fetched for versions {skipped} (at most the newest "
+                     f"{MAX_VERSION_FETCHES - 1} and v1, within {VERSIONS_DEADLINE} s per call); "
+                     "use get_item with the .vN DOI for one of them.")
+    if failed:
+        notes.append(f"Details not fetched for versions {failed}: a request failed (timeout or HTTP "
+                     "error), so the rest were not tried. Use get_item with the .vN DOI later.")
     prov = _provenance(url, licence=_licence(d))
     prov["api_urls"] = urls
     return {
         "id": article_id,
         "title": strip_html(d.get("title")),
         "latest_version": d.get("version"),
-        "first_published": min((r["published_date"] for r in rows if r["published_date"]), default=None),
+        "first_published": _first_online(d) if len(listed) > 1 else
+        min((r["published_date"] for r in rows if r.get("published_date")), default=None),
         "versions": rows,
-        "notes": ["Cite the version used (DOI suffix .vN). A DOI without .vN resolves to the latest version."],
+        "notes": notes,
         "provenance": prov,
     }
 
@@ -718,7 +808,7 @@ def versions(ref: Any) -> Dict[str, Any]:
 # --------------------------------------------------------------------------- CLI
 
 def main(argv: Optional[List[str]] = None) -> int:
-    p = argparse.ArgumentParser(description="Query the SciLifeLab Data Repository (Figshare group 26201).")
+    p = argparse.ArgumentParser(description="Query the SciLifeLab Data Repository (figshare.scilifelab.se).")
     sub = p.add_subparsers(dest="cmd", required=True)
 
     sub.add_parser("overview", help="number of items, by type")
@@ -735,7 +825,8 @@ def main(argv: Optional[List[str]] = None) -> int:
 
     i = sub.add_parser("item", help="metadata for an id, DOI (.vN pins a version) or URL")
     i.add_argument("ref")
-    i.add_argument("--description-chars", type=int, default=DESCRIPTION_CHARS)
+    i.add_argument("--description-chars", type=int, default=DESCRIPTION_CHARS,
+                   help="0 leaves the description out")
 
     f = sub.add_parser("files", help="file names, sizes and links (never downloads)")
     f.add_argument("ref")

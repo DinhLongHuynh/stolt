@@ -21,9 +21,10 @@ SearchField = Literal["title", "description", "author", "keyword", "category"]
 mcp = FastMCP(
     "data-repository",
     instructions=(
-        "SciLifeLab Data Repository (figshare.scilifelab.se, Figshare group 26201): metadata of "
-        "about 260 public items from Swedish life-science research. Only SciLifeLab items are "
-        "covered (DOIs 10.17044/scilifelab.<id>). Not every item is a dataset: there are also "
+        "SciLifeLab Data Repository (figshare.scilifelab.se; Figshare institution 803, i.e. the "
+        "main group and all facility/project subgroups): metadata of public items from Swedish "
+        "life-science research. Only items on figshare.scilifelab.se are covered (most have "
+        "DOIs 10.17044/scilifelab.<id>). Not every item is a dataset: there are also "
         "presentations, educational resources, software, posters, so say 'items' unless you "
         "filtered with item_type='dataset'. Search covers metadata (titles, descriptions, "
         "keywords, categories, authors), not file contents: no hit does not mean no data; report "
@@ -49,7 +50,8 @@ def _safe(fn, *args, **kwargs) -> Any:
 @mcp.tool()
 def repository_overview() -> dict:
     """How many public items the SciLifeLab Data Repository holds, broken down by item type
-    (dataset, presentation, software, ...), with the oldest and newest publication dates."""
+    (dataset, presentation, software, ...), the number of Figshare groups, and the oldest and
+    newest publication dates. Counts are live and change as items are published."""
     return _safe(dr.overview)
 
 
@@ -60,7 +62,7 @@ def search_items(
     item_type: Optional[str] = None,
     field: Optional[SearchField] = None,
 ) -> dict:
-    """Search SciLifeLab Data Repository items by metadata.
+    """Search SciLifeLab Data Repository items (all groups) by metadata.
 
     Space-separated words must all match (implicit AND); 'OR' works; quotes make a phrase
     ("single cell"); matching is loose (word stems, so 'proteom' also finds proteomics).
@@ -68,6 +70,7 @@ def search_items(
     at least 3 characters. field restricts to one field: title, description, author (full
     name e.g. 'Emma Lundberg', or surname), keyword (the item's tags) or category; several
     words are matched as one phrase and 'A OR B' matches either. Confirm authors with get_item.
+    Older items with non-SciLifeLab DOIs can be found with query=':doi: <DOI>'.
     item_type (e.g. 'dataset', 'software', 'presentation'; plurals ok) is applied before limit.
     published_date is the date of the latest version, not of first publication.
     Zero hits means no metadata match, not proof that no data exist: try synonyms.
@@ -87,12 +90,13 @@ def recent_items(limit: int = 10, item_type: Optional[str] = None) -> dict:
 def get_item(id_or_doi: IdOrDoi, description_chars: int = 1500) -> dict:
     """Metadata of one item: title, type, DOI, version, licence, authors (ORCID), keywords,
     categories, description (HTML stripped, truncated), citation, funding, embargo and
-    metadata-only status, file count, total size and largest file.
+    metadata-only status, file count, total size and largest file. description_chars <= 0
+    leaves the description out.
 
     Accepts an id (35038009), a DOI (10.17044/scilifelab.35038009) or a figshare.scilifelab.se
     URL. A DOI ending in .vN returns that version (its licence and files); otherwise the latest.
-    published_date is the returned version's date (first publication: list_versions).
-    Items outside SciLifeLab (Figshare group 26201) return an error.
+    published_date is the returned version's date; first_online_date is when the item first
+    went online. Items not on figshare.scilifelab.se return an error.
     """
     return _safe(dr.item, id_or_doi, description_chars)
 
@@ -111,7 +115,8 @@ def list_files(id_or_doi: IdOrDoi, limit: int = 50, sort: Literal["size", "name"
 def list_versions(id_or_doi: IdOrDoi) -> dict:
     """All versions of an item with each version's DOI (.vN), publication date, licence,
     file count and size, plus first_published. Use when asked when an item was first
-    published, what changed, or which version to cite."""
+    published, what changed, or which version to cite. Details are fetched for the newest 10
+    versions and v1; others are listed by DOI only (with a note)."""
     return _safe(dr.versions, id_or_doi)
 
 
