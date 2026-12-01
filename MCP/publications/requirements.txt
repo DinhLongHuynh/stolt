@@ -1,0 +1,5 @@
+# Python packages for the Publications MCP server (publications_client.py itself is standard library only).
+# Run: uv run --with-requirements requirements.txt server.py
+# >=3.0: first release that runs sync tools in a threadpool (PR #2865); older 2.x runs them on the
+# event loop, so one slow call would block every other session on the HTTP transport.
+fastmcp>=3.0
