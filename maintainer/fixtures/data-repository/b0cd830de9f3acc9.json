@@ -1,0 +1,19 @@
+{
+ "method": "GET",
+ "url": "https://api.figshare.com/v2/articles/28351367/versions",
+ "body": null,
+ "status": 200,
+ "headers": {
+  "Date": "Tue, 01 Dec 2026 11:36:35 GMT",
+  "Content-Type": "application/json",
+  "Content-Length": "249",
+  "Connection": "close",
+  "Server": "nginx",
+  "Vary": "Origin",
+  "Access-Control-Allow-Credentials": "true",
+  "Access-Control-Allow-Methods": "GET, POST, OPTIONS, DELETE, PUT, PATCH",
+  "Access-Control-Allow-Headers": "Keep-Alive,User-Agent,X-Requested-With,If-Modified-Since,Cache-Control,Content-Type,Authorization,X-API-Revision",
+  "Access-Control-Expose-Headers": "Location"
+ },
+ "data": "W3sidmVyc2lvbiI6IDEsICJ1cmwiOiAiaHR0cHM6Ly9hcGkuZmlnc2hhcmUuY29tL3YyL2FydGljbGVzLzI4MzUxMzY3L3ZlcnNpb25zLzEifSwgeyJ2ZXJzaW9uIjogMiwgInVybCI6ICJodHRwczovL2FwaS5maWdzaGFyZS5jb20vdjIvYXJ0aWNsZXMvMjgzNTEzNjcvdmVyc2lvbnMvMiJ9LCB7InZlcnNpb24iOiAzLCAidXJsIjogImh0dHBzOi8vYXBpLmZpZ3NoYXJlLmNvbS92Mi9hcnRpY2xlcy8yODM1MTM2Ny92ZXJzaW9ucy8zIn1d"
+}

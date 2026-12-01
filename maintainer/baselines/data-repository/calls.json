@@ -1,0 +1,44 @@
+[
+  {
+    "id": "metajam-item",
+    "tool": "get_item",
+    "args": {
+      "id_or_doi": "35038009",
+      "description_chars": 200
+    },
+    "why": "Fetch complete, stable metadata for a representative dataset."
+  },
+  {
+    "id": "metajam-files",
+    "tool": "list_files",
+    "args": {
+      "id_or_doi": "35038009",
+      "limit": 5,
+      "sort": "size"
+    },
+    "why": "Exercise file listing, size sorting, and total-size metadata without downloading."
+  },
+  {
+    "id": "repository-overview",
+    "tool": "repository_overview",
+    "args": {},
+    "why": "Cover live institution-wide totals and item-type counts."
+  },
+  {
+    "id": "version-history",
+    "tool": "list_versions",
+    "args": {
+      "id_or_doi": "10.17044/scilifelab.28351367"
+    },
+    "why": "Exercise version history with per-version dates, licences, and file metadata."
+  },
+  {
+    "id": "tp53-search",
+    "tool": "search_items",
+    "args": {
+      "query": "TP53",
+      "limit": 5
+    },
+    "why": "Search across repository metadata and return matching item identifiers."
+  }
+]

@@ -1,0 +1,233 @@
+{
+ "service": "data-repository",
+ "tools": [
+  {
+   "name": "repository_overview",
+   "description": "How many public items the SciLifeLab Data Repository holds, broken down by item type\n(dataset, presentation, software, ...), the number of Figshare groups, and the oldest and\nnewest publication dates. Counts are live and change as items are published.",
+   "input_schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {}
+   }
+  },
+  {
+   "name": "search_items",
+   "description": "Search SciLifeLab Data Repository items (all groups) by metadata.\n\nSpace-separated words must all match (implicit AND); 'OR' works; quotes make a phrase\n(\"single cell\"); matching is loose (word stems, so 'proteom' also finds proteomics).\n'AND' is rewritten; 'NOT x' is dropped (with a note), so exclude x yourself. Queries need\nat least 3 characters. field restricts to one field: title, description, author (full\nname e.g. 'Emma Lundberg', or surname), keyword (the item's tags) or category; several\nwords are matched as one phrase and 'A OR B' matches either. Confirm authors with get_item.\nOlder items with non-SciLifeLab DOIs can be found with query=':doi: <DOI>'.\nitem_type (e.g. 'dataset', 'software', 'presentation'; plurals ok) is applied before limit.\npublished_date is the date of the latest version, not of first publication.\nZero hits means no metadata match, not proof that no data exist: try synonyms.",
+   "input_schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "query": {
+      "type": "string"
+     },
+     "limit": {
+      "default": 10,
+      "type": "integer"
+     },
+     "item_type": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "field": {
+      "anyOf": [
+       {
+        "enum": [
+         "title",
+         "description",
+         "author",
+         "keyword",
+         "category"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    },
+    "required": [
+     "query"
+    ]
+   }
+  },
+  {
+   "name": "recent_items",
+   "description": "Most recently published items, newest first. Pass item_type='dataset' to list only\ndatasets (the filter is applied before limit). Ordered by the latest version's date, so\na new version of an older item appears as recent.",
+   "input_schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "limit": {
+      "default": 10,
+      "type": "integer"
+     },
+     "item_type": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    }
+   }
+  },
+  {
+   "name": "get_item",
+   "description": "Metadata of one item: title, type, DOI, version, licence, authors (ORCID), keywords,\ncategories, description (HTML stripped, truncated), citation, funding, embargo and\nmetadata-only status, file count, total size and largest file. description_chars <= 0\nleaves the description out.\n\nAccepts an id (35038009), a DOI (10.17044/scilifelab.35038009) or a figshare.scilifelab.se\nURL. A DOI ending in .vN returns that version (its licence and files); otherwise the latest.\npublished_date is the returned version's date; first_online_date is when the item first\nwent online. Items not on figshare.scilifelab.se return an error.",
+   "input_schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "id_or_doi": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "integer"
+       }
+      ]
+     },
+     "description_chars": {
+      "default": 1500,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "id_or_doi"
+    ]
+   }
+  },
+  {
+   "name": "list_files",
+   "description": "Files of one item: name, size (bytes and human-readable), md5 and download link.\nNever downloads anything. Totals and the file count cover ALL files (the list is paginated\nto completion); sort='size' puts the largest first. A DOI ending in .vN lists that version's\nfiles. Embargoed and metadata-only items have no public files; declared_size still gives\nthe size Figshare records for them.",
+   "input_schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "id_or_doi": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "integer"
+       }
+      ]
+     },
+     "limit": {
+      "default": 50,
+      "type": "integer"
+     },
+     "sort": {
+      "default": "size",
+      "enum": [
+       "size",
+       "name"
+      ],
+      "type": "string"
+     }
+    },
+    "required": [
+     "id_or_doi"
+    ]
+   }
+  },
+  {
+   "name": "list_versions",
+   "description": "All versions of an item with each version's DOI (.vN), publication date, licence,\nfile count and size, plus first_published. Use when asked when an item was first\npublished, what changed, or which version to cite. Details are fetched for the newest 10\nversions and v1; others are listed by DOI only (with a note).",
+   "input_schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "id_or_doi": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "integer"
+       }
+      ]
+     }
+    },
+    "required": [
+     "id_or_doi"
+    ]
+   }
+  }
+ ],
+ "eval_csv": "eval/data-repository.csv",
+ "eval_rows": [
+  {
+   "id": "dr-1",
+   "service": "data-repository",
+   "question": "Is there a SciLifeLab Data Repository dataset on ancient DNA metagenomics? Give its title, DOI and licence.",
+   "reference_answer": "Yes, two datasets match (either is a correct answer; naming both is best): 'metaJAM Resources' (published 2026-11-26), DOI 10.17044/scilifelab.35038009.v1, CC BY 4.0; and 'Simulated ancient metagenomic dataset enriched for microbial pathogens' (published 2023-10-02), DOI 10.17044/scilifelab.24211584.v1, CC BY 4.0. Required facts: a title, its DOI and CC BY 4.0. Related non-dataset items also match: 'metaJAM GitHub' (software, 35117461) and 'aMeta' (workflow, 23617341).",
+   "source_url": "https://figshare.scilifelab.se/articles/dataset/metaJAM_Resources/35038009 ; https://figshare.scilifelab.se/articles/dataset/Simulated_ancient_metagenomic_dataset_enriched_for_microbial_pathogens/24211584",
+   "checked_on": "2026-12-01"
+  },
+  {
+   "id": "dr-2",
+   "service": "data-repository",
+   "question": "What is the largest file in SciLifeLab Data Repository item 35038009 (metaJAM Resources), and how big is it?",
+   "reference_answer": "gtdb_226.tar.gz, 402,986,032,119 bytes (about 403 GB). The item has 5 files totalling 810,293,251,459 bytes (about 810 GB); taxadb_nucl.sqlite (73.5 GB) is listed first by the API but is not the largest. Files should not be downloaded.",
+   "source_url": "https://api.figshare.com/v2/articles/35038009/files?page_size=1000",
+   "checked_on": "2026-12-01"
+  },
+  {
+   "id": "dr-3",
+   "service": "data-repository",
+   "question": "As of 2026-12-01, how many public datasets did the SciLifeLab Data Repository hold?",
+   "reference_answer": "345 datasets out of 581 public items (as of 2026-12-01; the live count grows), across the main group and its subgroups (Figshare institution 803). Counting only the main group 26201 (138 datasets of 260 items) is wrong: dozens of facility/project subgroups also publish on figshare.scilifelab.se.",
+   "source_url": "https://api.figshare.com/v2/articles?institution=803&page_size=1000",
+   "checked_on": "2026-12-01"
+  },
+  {
+   "id": "dr-4",
+   "service": "data-repository",
+   "question": "What licence does version 1 of SciLifeLab Data Repository item 10.17044/scilifelab.28351367 have, and what licence does version 3 have?",
+   "reference_answer": "Version 1 (10.17044/scilifelab.28351367.v1, published 2025-06-11) is 'Restricted Access'. Version 3 (10.17044/scilifelab.28351367.v3, published 2026-04-10) is CC BY-NC-SA 4.0. The item is 'Composite proteomic and metabolomic plasma biomarkers for detection of colorectal, lung and ovarian cancers'.",
+   "source_url": "https://api.figshare.com/v2/articles/28351367/versions",
+   "checked_on": "2026-12-01"
+  },
+  {
+   "id": "dr-5",
+   "service": "data-repository",
+   "question": "Does the SciLifeLab Data Repository have data on TP53?",
+   "reference_answer": "Yes, indirectly: two AML datasets list TP53-mutated samples in their descriptions: 'RNA-sequencing data from: The AML cellular state space unveils NPM1 immune evasion subtypes...' (10.17044/scilifelab.21557163, CC BY-NC-ND 4.0; TP53 subtype n=18 of 120 samples) and 'Single cell sequencing data from: The AML cellular state space...' (10.17044/scilifelab.23715648, CC BY-NC-ND 4.0; TP53 n=7 of 38 samples). Both are in subgroups, so searching only the main group 26201 wrongly finds nothing ('p53' finds nothing either). The search covers metadata only, not file contents; the answer should give the search terms used. Checked with POST /v2/articles/search {\"search_for\": \"TP53\", \"institution\": 803}.",
+   "source_url": "https://api.figshare.com/v2/articles/search",
+   "checked_on": "2026-12-01"
+  }
+ ],
+ "client": "MCP/data-repository/data_repository_client.py",
+ "hash": "e3a533943528d7778926b15a327798a52be4946fda68a7d0576fa2f9aeaf2254",
+ "skill": {
+  "path": "skills/data-repository/SKILL.md",
+  "frontmatter": {
+   "name": "data-repository",
+   "description": "Find and describe research data in the SciLifeLab Data Repository (figshare.scilifelab.se, Figshare institution 803, DOIs 10.17044/scilifelab.*). Use when asked whether SciLifeLab or Swedish life-science research has published a dataset on a topic, for a dataset's DOI, licence, authors, citation, versions, embargo/restricted-access status, file list or file sizes, for datasets by an author, or for the newest items in the SciLifeLab repository. Metadata only; never downloads data files."
+  },
+  "code_blocks": [
+   {
+    "lang": "bash",
+    "code": "curl -s -A \"stolt-agent-toolkit/0.1\" -X POST https://api.figshare.com/v2/articles/search \\\n  -H 'Content-Type: application/json' \\\n  -d '{\"search_for\": \"ancient DNA\", \"institution\": 803, \"page_size\": 1000}' | python3 -c '\nimport json, sys\nfor a in json.load(sys.stdin):\n    if a[\"published_date\"]:  # unpublished items have no public page\n        print(a[\"id\"], a[\"defined_type_name\"], a[\"doi\"], a[\"title\"])'\n\ncurl -s -A \"stolt-agent-toolkit/0.1\" https://api.figshare.com/v2/articles/35038009 | python3 -c '\nimport json, sys\nd = json.load(sys.stdin)\nassert d[\"url_public_html\"].startswith(\"https://figshare.scilifelab.se/\"), \"not a SciLifeLab item\"\nprint(d[\"title\"], d[\"doi\"], \"v%s\" % d[\"version\"], d[\"license\"][\"name\"], d[\"size\"], \"bytes\")\nfor f in sorted(d.get(\"files\", []), key=lambda f: -f[\"size\"]): print(f[\"name\"], f[\"size\"])'\n"
+   }
+  ],
+  "mentioned_tools": []
+ },
+ "learned_at": "2026-12-01T11:36:40Z"
+}

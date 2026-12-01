@@ -1,0 +1,64 @@
+[
+  {
+    "id": "dr-1",
+    "tool": "get_item",
+    "args": {
+      "id_or_doi": "35038009",
+      "description_chars": 200
+    },
+    "path": "license.name",
+    "op": "eq",
+    "expected": "CC BY 4.0",
+    "tolerance": null,
+    "note": "Confirms the licence of the stable metaJAM Resources ancient-DNA dataset."
+  },
+  {
+    "id": "dr-2",
+    "tool": "list_files",
+    "args": {
+      "id_or_doi": "35038009",
+      "limit": 5,
+      "sort": "size"
+    },
+    "path": "files[0].size_bytes",
+    "op": "eq",
+    "expected": 402986032119,
+    "tolerance": null,
+    "note": "Checks the largest file's reported byte size with largest-first ordering."
+  },
+  {
+    "id": "dr-3",
+    "tool": "repository_overview",
+    "args": {},
+    "path": "by_type.dataset",
+    "op": "approx",
+    "expected": 345,
+    "tolerance": 0.02,
+    "note": "Checks the live public dataset count across the full institution."
+  },
+  {
+    "id": "dr-4",
+    "tool": "list_versions",
+    "args": {
+      "id_or_doi": "10.17044/scilifelab.28351367"
+    },
+    "path": "versions[2].license",
+    "op": "eq",
+    "expected": "CC BY-NC-SA 4.0",
+    "tolerance": null,
+    "note": "Checks version 3's stable licence in the item's version history."
+  },
+  {
+    "id": "dr-5",
+    "tool": "search_items",
+    "args": {
+      "query": "TP53",
+      "limit": 5
+    },
+    "path": "items[*].doi",
+    "op": "contains",
+    "expected": "10.17044/scilifelab.21557163",
+    "tolerance": null,
+    "note": "Confirms TP53 metadata search finds one of the AML dataset DOI records."
+  }
+]
