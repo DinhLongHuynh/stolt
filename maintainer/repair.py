@@ -342,7 +342,11 @@ def open_pr(branch: str, title: str, body: str, repo: str = PR_REPO) -> str:
     _assert_fork(repo)
     remote = fork_remote()
     git("push", "-u", remote, branch)
-    return sh(["gh", "pr", "create", "--draft", "-R", repo, "--base", "main", "--head", branch,
+    # the fix branch starts from the checkout's HEAD, so the PR targets that branch
+    base = git("rev-parse", "--abbrev-ref", "HEAD", check=False)
+    if not base or base == "HEAD" or base.startswith("maintainer-fix/"):
+        base = "main"
+    return sh(["gh", "pr", "create", "--draft", "-R", repo, "--base", base, "--head", branch,
                "--title", title, "--body", body]).stdout.strip()
 
 
