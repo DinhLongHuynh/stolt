@@ -87,7 +87,7 @@ The button connects to the local MCP server, lists tools and looks up Human-GEM 
 APIs change, and skills and servers break quietly. `agents/maintainer/` checks the whole toolkit and helps fix it:
 
 - **check** (deterministic, offline in replay mode): MCP contract, skill code blocks, response shapes, eval answers, built-in probes. Each service gets GREEN, STALE or BROKEN.
-- **learn** and **repair** use `copilot -p`. A repair only counts if the gate passes: no new failures anywhere, and no edits to fixtures or the checker itself. It then opens a draft PR.
+- **learn** and **repair** use `copilot -p` by default, or any CLI agent via `MT_AGENT_CMD`. A repair only counts if the gate passes: no new failures anywhere, and no edits to fixtures or the checker itself. It then opens a draft PR.
 - A GitHub Action runs the check every night, and the app shows the result as a health table.
 
 ```bash
