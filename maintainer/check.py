@@ -4,7 +4,7 @@
     python -m maintainer.check -s data-repository --mode replay --drift rename-published-date
     python -m maintainer.check --layers contract --json maintainer/report/latest.json
 
-Exit code: 0 all green, 1 something stale/unreachable, 2 something broken.
+Exit code: 0 all green, 1 something stale/unreachable, 2 something broken, 3 usage error.
 Layers (each module exposes `run(service: str, ctx: dict) -> list[finding]`):
   contract  server/skill/eval conventions                       (layers/contract.py)
   skill     SKILL.md tool names exist + code blocks run           (layers/skill.py)
@@ -68,8 +68,14 @@ def table(rep: Dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
+class _Parser(argparse.ArgumentParser):
+    def error(self, message):  # exit 3: usage errors must not look like 2 = BROKEN
+        self.print_usage(sys.stderr)
+        self.exit(3, f"{self.prog}: error: {message}\n")
+
+
 def main(argv=None) -> int:
-    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p = _Parser(prog="python -m maintainer.check", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("-s", "--service", action="append", help="service folder name (repeatable); default all")
     p.add_argument("--layers", default=",".join(LAYERS))
     p.add_argument("--mode", choices=["live", "record", "replay"], default="live")
@@ -80,6 +86,24 @@ def main(argv=None) -> int:
         p.error("--drift needs --mode replay")
     ctx = {"mode": a.mode, "drift": a.drift}
     layers = [l.strip() for l in a.layers.split(",") if l.strip()]
+    if not layers:
+        p.error(f"--layers is empty (choose from {','.join(LAYERS)})")
+    unknown = [l for l in layers if l not in LAYERS]
+    if unknown:
+        p.error(f"unknown layer(s) {', '.join(unknown)} (choose from {','.join(LAYERS)})")
+    known_svcs = services()
+    bad = [s for s in (a.service or []) if s not in known_svcs]
+    if bad:
+        p.error(f"unknown service(s) {', '.join(bad)} (have: {', '.join(known_svcs)})")
+    if a.drift:
+        try:
+            from . import drift
+            cases = drift.all_cases()
+        except Exception as e:
+            p.error(f"--drift unavailable: {type(e).__name__}: {e}")
+        if not any(a.drift in cs for cs in cases.values()):
+            have = "; ".join(f"{s}: {', '.join(cs)}" for s, cs in cases.items()) or "none"
+            p.error(f"unknown drift case {a.drift!r} (known: {have})")
     findings: List[Dict[str, Any]] = []
     for s in a.service or services():
         findings.extend(run_service(s, layers, ctx))

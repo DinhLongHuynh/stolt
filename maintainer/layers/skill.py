@@ -9,6 +9,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 import re
 import shutil
@@ -18,8 +19,8 @@ import traceback
 from typing import Any, Dict, List, Optional, Tuple
 
 from .. import mcp
-from ..core import (BROKEN, HERE, MCP_DIR, OK, ROOT, SKILLS_DIR, SKIPPED, UNREACHABLE, Timer, client_path,
-                    finding)
+from ..core import (BROKEN, HERE, MCP_DIR, OK, ROOT, SKILLS_DIR, SKIPPED, STALE, UNREACHABLE, Timer,
+                    client_path, finding, now)
 
 LAYER = "skill"
 SITECUSTOM = os.path.join(HERE, "sitecustom")
@@ -38,6 +39,42 @@ _INSTALL = re.compile(r"\b(pip3?\s+install|uv\s+(add|pip|sync|tool\s+install)|np
 _SERVER = re.compile(r"server\.py|uvicorn|fastmcp\s+run|MCP_TRANSPORT")
 _SKILL_HOME = re.compile(r"(~|\$HOME|\$\{HOME\})/\.[A-Za-z0-9_-]+/skills/")
 _MISS = re.compile(r"MT_REPLAY_MISS|ReplayMiss|no fixture for")
+_MISS_URL = re.compile(r"(?:MT_REPLAY_MISS|no fixture for) ([A-Z]+ \S+)")
+MANIFEST = "skill_blocks.json"  # maintainer/baselines/<svc>/: which blocks ran fully recorded
+
+
+def manifest_path(service: str) -> str:
+    return os.path.join(HERE, "baselines", service, MANIFEST)
+
+
+def block_sha(b: Dict[str, Any]) -> str:
+    return hashlib.sha1(f"{b['lang']}\n{b['code']}".encode()).hexdigest()[:16]
+
+
+def load_manifest(service: str) -> List[Dict[str, Any]]:
+    try:
+        with open(manifest_path(service)) as f:
+            return list(json.load(f).get("blocks") or [])
+    except (OSError, ValueError):
+        return []
+
+
+def match_baseline(runnable: List[Dict[str, Any]], manifest: List[Dict[str, Any]]):
+    """Pair current runnable blocks with manifest entries: same hash, else same position (edited block).
+    Returns ({id(block): (entry, edited)}, [manifest entries no current block claims])."""
+    pairs, claimed = {}, set()
+    by_sha = {e["sha1"]: e for e in manifest}
+    for b in runnable:
+        e = by_sha.get(block_sha(b))
+        if e and e["sha1"] not in claimed:
+            pairs[id(b)] = (e, False)
+            claimed.add(e["sha1"])
+    for i, b in enumerate(runnable):
+        if id(b) not in pairs and i < len(manifest) and manifest[i]["sha1"] not in claimed \
+                and manifest[i]["sha1"] not in {block_sha(x) for x in runnable}:
+            pairs[id(b)] = (manifest[i], True)
+            claimed.add(manifest[i]["sha1"])
+    return pairs, [e for e in manifest if e["sha1"] not in claimed]
 _OUTAGE = re.compile(r"MT_CURL (network error|timeout|HTTP (5\d\d|403|429))|URLError|timed out|"
                      r"HTTP Error (5\d\d|403|429)|Temporary failure in name resolution|Connection (refused|reset)")
 
@@ -128,7 +165,8 @@ def _workdir(service: str) -> str:
     return d
 
 
-def run_block(service: str, b: Dict[str, Any], ctx: Dict[str, Any]) -> Tuple[str, str, Dict[str, Any]]:
+def run_block(service: str, b: Dict[str, Any], ctx: Dict[str, Any],
+              baseline: Optional[Tuple[Dict[str, Any], bool]] = None) -> Tuple[str, str, Dict[str, Any]]:
     code = _SKILL_HOME.sub(SKILLS_DIR.rstrip("/") + "/", b["code"])
     if b["lang"].startswith("py"):
         argv = [sys.executable, "-c", code]
@@ -160,13 +198,21 @@ def run_block(service: str, b: Dict[str, Any], ctx: Dict[str, Any]) -> Tuple[str
     if "MT_SITECUSTOMIZE_FAILED" in err:
         return BROKEN, "maintainer sitecustomize failed inside the subprocess (maintainer bug)", ev
     if mode == "replay" and _MISS.search(err):
-        return SKIPPED, "not recorded (run --mode record once)", ev
+        m = _MISS_URL.search(err)
+        url = m.group(1) if m else "?"
+        ev["unrecorded_url"] = url
+        if baseline and baseline[0].get("recorded"):
+            ev.update(baseline_block=baseline[0], block_edited=baseline[1])
+            return BROKEN, f"block now requests unrecorded URL {url} (changed request?)"[:300], ev
+        return SKIPPED, "not recorded: new block, never ran in --mode record", ev
     failed = p.returncode != 0 or "Traceback (most recent call last)" in err
     if failed and mode != "replay" and _OUTAGE.search(err):
         return UNREACHABLE, f"upstream unreachable: {_OUTAGE.search(err).group(0)}", ev
     if failed:
         last = next((ln for ln in reversed(err.strip().splitlines()) if ln.strip()), f"exit {p.returncode}")
-        return BROKEN, f"exit {p.returncode}: {last}"[:200], ev
+        what = f"traceback (exit {p.returncode})" if "Traceback (most recent call last)" in err \
+            else f"exit {p.returncode}"
+        return BROKEN, f"{what}: {last}"[:200], ev
     if not out.strip():
         return OK, "ran (exit 0) but printed nothing", ev
     return OK, f"ran (exit 0), {ev['stdout_lines']} lines of output", ev
@@ -215,11 +261,29 @@ def _run(service: str, ctx: Dict[str, Any], out: List[Dict[str, Any]]) -> None:
     for b in blocks:
         why = _skip_reason(b)
         (skipped if why else runnable).append((b, why))
+    mode = ctx.get("mode", "live")
+    manifest = load_manifest(service)
+    pairs, removed = match_baseline([b for b, _ in runnable], manifest)
+    entries = []
     for b, _ in runnable[:MAX_BLOCKS]:
+        base = pairs.get(id(b))
         with Timer() as t:
-            status, detail, ev = run_block(service, b, ctx)
+            status, detail, ev = run_block(service, b, ctx, base)
         ev["path"] = skill_md
         out.append(finding(service, LAYER, f"code block L{b['start']}-{b['end']}", status, detail, ev, t.seconds))
+        was = bool(base and base[0].get("recorded") and not base[1])
+        entries.append({"lines": f"{b['start']}-{b['end']}", "lang": b["lang"], "sha1": block_sha(b),
+                        "recorded": status == OK or (status == UNREACHABLE and was)})
+    for e in removed:
+        out.append(finding(service, LAYER, f"code block L{e.get('lines')} (baseline)",
+                           OK if mode == "record" else STALE,
+                           ("re-baselined: " if mode == "record" else "")
+                           + f"runnable example removed (was L{e.get('lines')} {e.get('lang')}, now gone or not runnable)",
+                           {"baseline_block": e, "path": skill_md, "manifest": manifest_path(service)}))
+    if mode == "record":
+        os.makedirs(os.path.dirname(manifest_path(service)), exist_ok=True)
+        with open(manifest_path(service), "w") as f:
+            json.dump({"recorded_at": now(), "max_blocks": MAX_BLOCKS, "blocks": entries}, f, indent=1)
     if not runnable:
         out.append(finding(service, LAYER, "code blocks", SKIPPED,
                            f"no runnable code blocks ({len(blocks)} block(s): "
