@@ -11,7 +11,7 @@ Steps
   2. failing findings of <svc>: none -> "nothing to repair"; only UNREACHABLE -> "outage, not repairing".
   3. target from findings: shape/builtin BROKEN -> code; skill or SKILL.md contract -> skill;
      eval STALE -> eval; inventory STALE -> baseline (override with --target).
-  4. git worktree on a new branch maintainer/fix-<svc>-<ts> (uncommitted maintainer/ state, e.g.
+  4. git worktree on a new branch maintainer-fix/<svc>-<ts> (uncommitted maintainer/ state, e.g.
      fresh baselines/fixtures, is copied in and committed as the base). The drift case still
      applies there: the agent must make the CODE handle the drifted upstream.
   5. copilot -p with a bundle prompt (findings + evidence + files + check command + allowed files).
@@ -42,6 +42,8 @@ from . import agent, gate as gatemod
 from .core import BROKEN, HERE, ROOT, STALE, UNREACHABLE, client_path, services
 
 PR_REPO = "squliyev/stolt"  # the ONLY repo the maintainer may open PRs on
+# not "maintainer/fix-...": a branch named `maintainer` exists, and git can't have both refs
+BRANCH_PREFIX = "maintainer-fix/"
 REPORT_DIR = os.path.join(HERE, "report")
 PRIORITY = ("code", "skill", "eval", "baseline")
 EXCLUDE = (":(exclude)*__pycache__*", ":(exclude)*.pyc", ":(exclude)maintainer/report/*")
@@ -153,7 +155,7 @@ def sync_maintainer_state(wt: str) -> List[str]:
 
 
 def make_worktree(service: str, ts: str) -> Tuple[str, str, str, List[str]]:
-    branch = f"maintainer/fix-{service}-{ts}"
+    branch = f"{BRANCH_PREFIX}{service}-{ts}"
     parent = os.environ.get("MT_WORKTREE_DIR") or os.path.join(os.path.dirname(ROOT), ".stolt-maintainer-wt")
     wt = os.path.join(parent, f"fix-{service}-{ts}")
     os.makedirs(parent, exist_ok=True)
@@ -222,8 +224,10 @@ def build_prompt(service: str, target: str, findings: List[Dict[str, Any]], mode
               f"Recorded upstream responses (read-only) are in maintainer/fixtures/{service}/ (base64 `data`)."]
     lines += ["", "Re-run the check (must pass for the failing findings above, and nothing else may start failing):",
               "```", check, "```", "", "Rules:",
-              f"- You may ONLY change files matching: {', '.join(allowed)}. Anything else is rejected.",
-              "- Minimal patch. Keep the existing style and the tool's output format."]
+              "- You may ONLY change files matching: " + ", ".join(a.replace("/*", "/**") for a in allowed)
+              + ". Anything else is rejected.",
+              "- Minimal patch: edit existing files, don't add new ones (no new test files). Keep the existing "
+              "style and the tool's output format."]
     if target == "code":
         lines += ["- Fix the client/server so it handles the upstream as it is NOW, and stay backward compatible "
                   "with the old upstream format (e.g. read the new field name and fall back to the old one).",
@@ -251,7 +255,7 @@ def build_prompt(service: str, target: str, findings: List[Dict[str, Any]], mode
 def summary_line(agent_res: Dict[str, Any], target: str, findings: List[Dict[str, Any]]) -> str:
     m = re.findall(r"SUMMARY:\s*(.+)", agent_res.get("stdout_tail") or "")
     s = m[-1].strip().strip("`") if m else f"fix {', '.join(f['layer'] + '/' + f['check'] for f in findings[:2])}"
-    return s[:100]
+    return s if len(s) <= 72 else s[:72].rsplit(" ", 1)[0].rstrip(",;:") + " ..."
 
 
 # --------------------------------------------------------------------------- PR (fork only)

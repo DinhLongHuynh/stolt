@@ -61,6 +61,13 @@ class GateTest(unittest.TestCase):
         r = gate(BEFORE, rep(*FIXED["findings"], drift=None), "code", CODE, "h1", "h1")
         self.assertEqual(r["verdict"], "refuse")
 
+    def test_targeted_only_other_failures_may_persist(self):
+        before = rep(*BEFORE["findings"], f("data-repository", "eval", "dr-5", "stale"))
+        after = rep(*FIXED["findings"], f("data-repository", "eval", "dr-5", "stale"))
+        r = gate(before, after, "code", CODE, "h1", "h1", targeted=[("data-repository", "shape", "search")])
+        self.assertEqual(r["verdict"], "accept", r["reasons"])
+        self.assertEqual(gate(before, after, "code", CODE, "h1", "h1")["verdict"], "reject")
+
 
 if __name__ == "__main__":
     unittest.main()
