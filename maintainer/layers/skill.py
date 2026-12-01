@@ -18,7 +18,7 @@ import traceback
 from typing import Any, Dict, List, Optional, Tuple
 
 from .. import mcp
-from ..core import (BROKEN, HERE, MCP_DIR, OK, ROOT, SKILLS_DIR, SKIPPED, UNREACHABLE, Timer, client_path,
+from ..core import (BROKEN, HERE, MCP_DIR, OK, REFEREE_ROOT, ROOT, SKILLS_DIR, SKIPPED, UNREACHABLE, Timer, client_path,
                     finding)
 
 LAYER = "skill"
@@ -105,7 +105,7 @@ def _env(service: str, ctx: Dict[str, Any]) -> Dict[str, str]:
     env = dict(os.environ)
     env.update({
         "MT_MODE": ctx.get("mode", "live"), "MT_SERVICE": service, "MT_DRIFT": ctx.get("drift") or "",
-        "MT_ROOT": ROOT, "MT_PYTHON": sys.executable, "PYTHONDONTWRITEBYTECODE": "1",
+        "MT_ROOT": REFEREE_ROOT, "MT_PYTHON": sys.executable, "PYTHONDONTWRITEBYTECODE": "1",
         "PATH": os.path.join(SITECUSTOM, "bin") + os.pathsep + env.get("PATH", ""),
         "PYTHONPATH": os.pathsep.join([SITECUSTOM] + ([env["PYTHONPATH"]] if env.get("PYTHONPATH") else [])),
         "SKILL_DIR": os.path.join(SKILLS_DIR, service),

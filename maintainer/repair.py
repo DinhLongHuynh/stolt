@@ -42,14 +42,14 @@ import time
 from typing import Any, Dict, List, Optional, Tuple
 
 from . import agent, gate as gatemod
-from .core import BROKEN, HERE, ROOT, STALE, UNREACHABLE, client_path, services
+from .core import BROKEN, HERE, REFEREE_ROOT, ROOT, STALE, UNREACHABLE, client_path, services
 
 PR_REPO = "squliyev/stolt"  # the ONLY repo the maintainer may open PRs on
 # not "maintainer/fix-...": a branch named `maintainer` exists, and git can't have both refs
 BRANCH_PREFIX = "maintainer-fix/"
 REPORT_DIR = os.path.join(HERE, "report")
 PRIORITY = ("code", "skill", "eval", "baseline")
-EXCLUDE = (":(exclude)*__pycache__*", ":(exclude)*.pyc", ":(exclude)maintainer/report/*")
+EXCLUDE = (":(exclude)maintainer/report/*",)
 
 
 def sh(cmd: List[str], cwd: str = ROOT, check: bool = True, **kw) -> subprocess.CompletedProcess:
@@ -76,7 +76,7 @@ def scope(service: str, mode: str, root: str = ROOT) -> List[str]:
 def check_cmd(svcs: List[str], mode: str, drift: Optional[str], out: Optional[str] = None,
               python: Optional[str] = None) -> List[str]:
     fake = os.environ.get("MT_FAKE_CHECK")
-    base = shlex.split(fake) if fake else [python or sys.executable, "-m", "maintainer.check"]
+    base = shlex.split(fake) if fake else [python or sys.executable, "-B", "-m", "maintainer.check"]
     cmd = base + [x for s in svcs for x in ("-s", s)] + ["--mode", mode]
     if drift:
         cmd += ["--drift", drift]
@@ -93,10 +93,15 @@ def agent_check_cmd(svcs: List[str], mode: str, drift: Optional[str]) -> str:
     return shlex.join(py + check_cmd(svcs, mode, drift)[1:])
 
 
-def run_check(cwd: str, svcs: List[str], mode: str, drift: Optional[str], out: str) -> Dict[str, Any]:
+def run_check(toolkit: str, svcs: List[str], mode: str, drift: Optional[str], out: str) -> Dict[str, Any]:
+    """Check the toolkit at `toolkit` (repo or worktree) with the REFEREE's maintainer code: cwd and
+    PYTHONPATH are the original checkout, so a worktree's maintainer/ (or planted .pyc) never judges."""
     if os.path.exists(out):
         os.remove(out)
-    p = sh(check_cmd(svcs, mode, drift, out), cwd=cwd, check=False, timeout=1800)
+    env = dict(os.environ, MT_TOOLKIT_ROOT=toolkit, PYTHONDONTWRITEBYTECODE="1",
+               PYTHONPATH=os.pathsep.join([REFEREE_ROOT] + ([os.environ["PYTHONPATH"]]
+                                                           if os.environ.get("PYTHONPATH") else [])))
+    p = sh(check_cmd(svcs, mode, drift, out), cwd=REFEREE_ROOT, check=False, timeout=1800, env=env)
     if not os.path.exists(out):
         raise RuntimeError(f"check wrote no report (exit {p.returncode}): {(p.stderr or p.stdout)[-1500:]}")
     with open(out) as f:
@@ -197,12 +202,31 @@ def remove_worktree(wt: str, branch: Optional[str] = None) -> None:
         git("branch", "-D", branch, check=False)
 
 
-def restore_protected(wt: str, base: str) -> None:
-    """Undo any edits to fixtures/drift before a retry (they're never part of a valid patch)."""
-    for d in ("maintainer/fixtures", "maintainer/drift"):
+def restore_protected(wt: str, base: str, changed: Optional[List[str]] = None,
+                      allowed: Optional[List[str]] = None) -> None:
+    """Before a retry undo edits that are never part of a valid patch: fixtures/drift, and every
+    changed file outside the targets' allowed set (e.g. the agent edited maintainer/ code)."""
+    paths = ["maintainer/fixtures", "maintainer/drift"]
+    paths += [c for c in changed or [] if gatemod.norm_path(c) and allowed is not None
+              and not any(gatemod.path_match(gatemod.norm_path(c), a) for a in allowed)]
+    for d in paths:
         git("reset", "-q", base, "--", d, cwd=wt, check=False)
         git("checkout", base, "--", d, cwd=wt, check=False)
         git("clean", "-fdq", "--", d, cwd=wt, check=False)
+
+
+def scrub(wt: str) -> None:
+    """Drop git-ignored files and all bytecode from the worktree before it is judged/diffed."""
+    git("clean", "-fdqX", cwd=wt, check=False)
+    for d, dirs, files in os.walk(wt):
+        if ".git" in dirs:
+            dirs.remove(".git")
+        for x in [x for x in dirs if x == "__pycache__"]:
+            shutil.rmtree(os.path.join(d, x), ignore_errors=True)
+            dirs.remove(x)
+        for fn in files:
+            if fn.endswith((".pyc", ".pyo")):
+                os.remove(os.path.join(d, fn))
 
 
 def changes(wt: str, base: str) -> Tuple[List[str], str]:
@@ -377,11 +401,12 @@ def repair(service: str, mode: str = "replay", drift: Optional[str] = None, max_
                 print(f"[repair]   agent returncode={ar['returncode']}")
                 summaries[t] = summary_line(ar, t, groups[t])
                 runs.append({"target": t, "prompt": prompt, "agent": ar})
+            scrub(wt)
+            changed, diff = changes(wt, base)
             after = run_check(wt, svcs, mode, drift, f"{stem}-after{n}.json")
             after.pop("_table", None)
-            changed, diff = changes(wt, base)
             verdict = gatemod.gate(before, after, targets, changed, hash_before, gatemod.tree_hash(wt),
-                                   service=service, targeted=keys)
+                                   service=service, targeted=keys, diff=diff)
             failed = [r for r in runs if not r["agent"]["ok"]]
             for r in failed:
                 verdict["reasons"].insert(0, f"agent [{r['target']}] failed: {r['agent']['stdout_tail'][-300:]}")
@@ -393,7 +418,7 @@ def repair(service: str, mode: str = "replay", drift: Optional[str] = None, max_
             if verdict["verdict"] != "reject":
                 break
             prior = verdict["reasons"]
-            restore_protected(wt, base)
+            restore_protected(wt, base, changed, gatemod.allowed_patterns(targets, service))
             fail_after = gatemod.failing(after)
             todo = [t for t in targets if any(gatemod.key(f) in fail_after for f in groups[t])] or targets
         res.update(verdict=verdict["verdict"], reasons=verdict["reasons"], diff=diff, changed_files=changed,
