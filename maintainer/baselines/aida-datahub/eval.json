@@ -1,0 +1,60 @@
+[
+  {
+    "id": "aida-1",
+    "tool": "summary",
+    "args": {},
+    "path": "datasets",
+    "op": "approx",
+    "expected": 77,
+    "tolerance": 0.02,
+    "note": "Checks the approximate total number of datasets in the catalogue."
+  },
+  {
+    "id": "aida-2",
+    "tool": "get_dataset",
+    "args": {
+      "dataset": "AFFAI"
+    },
+    "path": "counts.scans",
+    "op": "eq",
+    "expected": 981,
+    "tolerance": null,
+    "note": "Confirms AFFAI reports 981 scans."
+  },
+  {
+    "id": "aida-3",
+    "tool": "list_datasets",
+    "args": {
+      "modality": "SM",
+      "organ": "Breast",
+      "limit": 5
+    },
+    "path": "datasets[*].doi",
+    "op": "contains",
+    "expected": "10.23698/aida/brln",
+    "tolerance": null,
+    "note": "Checks the breast whole-slide results include the BRLN DOI."
+  },
+  {
+    "id": "aida-4",
+    "tool": "get_dataset",
+    "args": {
+      "dataset": "BRGANDI"
+    },
+    "path": "counts.scans",
+    "op": "eq",
+    "expected": "100000 4-channel MR images per generative model",
+    "tolerance": null,
+    "note": "Ensures BRGANDI's text-valued scan count is kept as text."
+  },
+  {
+    "id": "aida-5",
+    "tool": "summary",
+    "args": {},
+    "path": "scans.sum_of_numeric_values",
+    "op": "approx",
+    "expected": 162786,
+    "tolerance": 0.02,
+    "note": "Checks the numeric scan lower bound summed across datasets that report a count."
+  }
+]

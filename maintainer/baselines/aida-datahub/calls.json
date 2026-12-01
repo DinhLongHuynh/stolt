@@ -1,0 +1,43 @@
+[
+  {
+    "id": "catalogue-summary",
+    "tool": "summary",
+    "args": {},
+    "why": "Exercises catalogue-wide counts, scan coverage, licences, and access-route totals."
+  },
+  {
+    "id": "breast-whole-slide",
+    "tool": "list_datasets",
+    "args": {
+      "modality": "SM",
+      "organ": "Breast",
+      "limit": 5
+    },
+    "why": "Checks the modality-and-organ filter and returns all breast whole-slide datasets."
+  },
+  {
+    "id": "search-femoral-fractures",
+    "tool": "search_datasets",
+    "args": {
+      "query": "atypical femoral fractures",
+      "limit": 3
+    },
+    "why": "Exercises stable free-text search for the well-known AFFAI dataset."
+  },
+  {
+    "id": "affai-details",
+    "tool": "get_dataset",
+    "args": {
+      "dataset": "AFFAI"
+    },
+    "why": "Checks detailed metadata, licence terms, counts, and email access instructions."
+  },
+  {
+    "id": "brgandi-details",
+    "tool": "get_dataset",
+    "args": {
+      "dataset": "BRGANDI"
+    },
+    "why": "Exercises detail handling of synthetic data and a text-valued scan count."
+  }
+]

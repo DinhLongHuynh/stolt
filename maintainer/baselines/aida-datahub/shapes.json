@@ -1,0 +1,1339 @@
+{
+ "catalogue-summary": {
+  "types": {
+   "$": [
+    "dict"
+   ],
+   "$.annotations": [
+    "dict"
+   ],
+   "$.annotations.coverage": [
+    "str"
+   ],
+   "$.annotations.not_reported": [
+    "number"
+   ],
+   "$.annotations.note": [
+    "str"
+   ],
+   "$.annotations.reported_as_text": [
+    "list"
+   ],
+   "$.annotations.reported_as_zero": [
+    "list"
+   ],
+   "$.annotations.reported_as_zero[*]": [
+    "str"
+   ],
+   "$.annotations.sum_excluding_synthetic": [
+    "number"
+   ],
+   "$.annotations.sum_of_numeric_values": [
+    "number"
+   ],
+   "$.annotations.synthetic_included": [
+    "list"
+   ],
+   "$.annotations.synthetic_included[*]": [
+    "dict"
+   ],
+   "$.annotations.synthetic_included[*].short_name": [
+    "str"
+   ],
+   "$.annotations.synthetic_included[*].value": [
+    "number"
+   ],
+   "$.by_access_route": [
+    "dict"
+   ],
+   "$.by_access_route.email": [
+    "number"
+   ],
+   "$.by_access_route.rems": [
+    "number"
+   ],
+   "$.by_access_route.scapis": [
+    "number"
+   ],
+   "$.by_area": [
+    "dict"
+   ],
+   "$.by_area.Pathology": [
+    "number"
+   ],
+   "$.by_area.Radiology": [
+    "number"
+   ],
+   "$.by_area.Radiology/Radiotherapy": [
+    "number"
+   ],
+   "$.by_licence": [
+    "dict"
+   ],
+   "$.by_licence.AIDA BY CA license": [
+    "number"
+   ],
+   "$.by_licence.AIDA BY license": [
+    "number"
+   ],
+   "$.by_licence.AIDA license": [
+    "number"
+   ],
+   "$.by_licence.Controlled access": [
+    "number"
+   ],
+   "$.by_modality": [
+    "dict"
+   ],
+   "$.by_modality.CR": [
+    "number"
+   ],
+   "$.by_modality.CT": [
+    "number"
+   ],
+   "$.by_modality.MG": [
+    "number"
+   ],
+   "$.by_modality.MR": [
+    "number"
+   ],
+   "$.by_modality.SM": [
+    "number"
+   ],
+   "$.by_modality.Synthetic CT": [
+    "number"
+   ],
+   "$.by_organ": [
+    "dict"
+   ],
+   "$.by_organ.Ankle": [
+    "number"
+   ],
+   "$.by_organ.Bladder": [
+    "number"
+   ],
+   "$.by_organ.Body": [
+    "number"
+   ],
+   "$.by_organ.Brain": [
+    "number"
+   ],
+   "$.by_organ.Breast": [
+    "number"
+   ],
+   "$.by_organ.CTV": [
+    "number"
+   ],
+   "$.by_organ.Colon": [
+    "number"
+   ],
+   "$.by_organ.Elbow": [
+    "number"
+   ],
+   "$.by_organ.Femoral Heads": [
+    "number"
+   ],
+   "$.by_organ.Femur": [
+    "number"
+   ],
+   "$.by_organ.Fiducials": [
+    "number"
+   ],
+   "$.by_organ.Genitalia": [
+    "number"
+   ],
+   "$.by_organ.Heart": [
+    "number"
+   ],
+   "$.by_organ.Knee": [
+    "number"
+   ],
+   "$.by_organ.Liver": [
+    "number"
+   ],
+   "$.by_organ.Lung": [
+    "number"
+   ],
+   "$.by_organ.Ovary": [
+    "number"
+   ],
+   "$.by_organ.PTV": [
+    "number"
+   ],
+   "$.by_organ.Pelvis": [
+    "number"
+   ],
+   "$.by_organ.Penile Bulb": [
+    "number"
+   ],
+   "$.by_organ.Prostate": [
+    "number"
+   ],
+   "$.by_organ.Rectum": [
+    "number"
+   ],
+   "$.by_organ.Shoulder": [
+    "number"
+   ],
+   "$.by_organ.Skeleton": [
+    "number"
+   ],
+   "$.by_organ.Skin": [
+    "number"
+   ],
+   "$.by_organ.Skull": [
+    "number"
+   ],
+   "$.by_origin": [
+    "dict"
+   ],
+   "$.by_origin.Clinical": [
+    "number"
+   ],
+   "$.by_origin.Synthetic": [
+    "number"
+   ],
+   "$.by_status": [
+    "dict"
+   ],
+   "$.by_status.Completed": [
+    "number"
+   ],
+   "$.by_status.Ongoing": [
+    "number"
+   ],
+   "$.datasets": [
+    "number"
+   ],
+   "$.modality_codes": [
+    "dict"
+   ],
+   "$.modality_codes.CR": [
+    "str"
+   ],
+   "$.modality_codes.CT": [
+    "str"
+   ],
+   "$.modality_codes.MG": [
+    "str"
+   ],
+   "$.modality_codes.MR": [
+    "str"
+   ],
+   "$.modality_codes.SM": [
+    "str"
+   ],
+   "$.modality_codes.Synthetic CT": [
+    "str"
+   ],
+   "$.notes": [
+    "list"
+   ],
+   "$.notes[*]": [
+    "str"
+   ],
+   "$.provenance": [
+    "dict"
+   ],
+   "$.provenance.licence": [
+    "str"
+   ],
+   "$.provenance.retrieved_at": [
+    "str"
+   ],
+   "$.provenance.served_from": [
+    "str"
+   ],
+   "$.provenance.source": [
+    "str"
+   ],
+   "$.provenance.url": [
+    "str"
+   ],
+   "$.scans": [
+    "dict"
+   ],
+   "$.scans.coverage": [
+    "str"
+   ],
+   "$.scans.not_reported": [
+    "number"
+   ],
+   "$.scans.note": [
+    "str"
+   ],
+   "$.scans.reported_as_text": [
+    "list"
+   ],
+   "$.scans.reported_as_text[*]": [
+    "dict"
+   ],
+   "$.scans.reported_as_text[*].short_name": [
+    "str"
+   ],
+   "$.scans.reported_as_text[*].value": [
+    "str"
+   ],
+   "$.scans.reported_as_zero": [
+    "list"
+   ],
+   "$.scans.sum_excluding_synthetic": [
+    "number"
+   ],
+   "$.scans.sum_of_numeric_values": [
+    "number"
+   ],
+   "$.scans.synthetic_included": [
+    "list"
+   ],
+   "$.scans.synthetic_included[*]": [
+    "dict"
+   ],
+   "$.scans.synthetic_included[*].short_name": [
+    "str"
+   ],
+   "$.scans.synthetic_included[*].value": [
+    "number"
+   ],
+   "$.scapis_datasets": [
+    "number"
+   ],
+   "$.size_coverage": [
+    "str"
+   ],
+   "$.total_size": [
+    "str"
+   ],
+   "$.total_size_bytes": [
+    "number"
+   ]
+  },
+  "nonempty": [
+   "$",
+   "$.annotations",
+   "$.annotations.coverage",
+   "$.annotations.note",
+   "$.annotations.reported_as_zero",
+   "$.annotations.reported_as_zero[*]",
+   "$.annotations.synthetic_included",
+   "$.annotations.synthetic_included[*]",
+   "$.annotations.synthetic_included[*].short_name",
+   "$.by_access_route",
+   "$.by_area",
+   "$.by_licence",
+   "$.by_modality",
+   "$.by_organ",
+   "$.by_origin",
+   "$.by_status",
+   "$.modality_codes",
+   "$.modality_codes.CR",
+   "$.modality_codes.CT",
+   "$.modality_codes.MG",
+   "$.modality_codes.MR",
+   "$.modality_codes.SM",
+   "$.modality_codes.Synthetic CT",
+   "$.notes",
+   "$.notes[*]",
+   "$.provenance",
+   "$.provenance.licence",
+   "$.provenance.retrieved_at",
+   "$.provenance.served_from",
+   "$.provenance.source",
+   "$.provenance.url",
+   "$.scans",
+   "$.scans.coverage",
+   "$.scans.note",
+   "$.scans.reported_as_text",
+   "$.scans.reported_as_text[*]",
+   "$.scans.reported_as_text[*].short_name",
+   "$.scans.reported_as_text[*].value",
+   "$.scans.synthetic_included",
+   "$.scans.synthetic_included[*]",
+   "$.scans.synthetic_included[*].short_name",
+   "$.size_coverage",
+   "$.total_size"
+  ]
+ },
+ "breast-whole-slide": {
+  "types": {
+   "$": [
+    "dict"
+   ],
+   "$.datasets": [
+    "list"
+   ],
+   "$.datasets[*]": [
+    "dict"
+   ],
+   "$.datasets[*].area": [
+    "str"
+   ],
+   "$.datasets[*].doi": [
+    "str"
+   ],
+   "$.datasets[*].licences": [
+    "list"
+   ],
+   "$.datasets[*].licences[*]": [
+    "str"
+   ],
+   "$.datasets[*].modality": [
+    "list"
+   ],
+   "$.datasets[*].modality[*]": [
+    "str"
+   ],
+   "$.datasets[*].name": [
+    "str"
+   ],
+   "$.datasets[*].organ": [
+    "list"
+   ],
+   "$.datasets[*].organ[*]": [
+    "str"
+   ],
+   "$.datasets[*].page_url": [
+    "str"
+   ],
+   "$.datasets[*].published": [
+    "str"
+   ],
+   "$.datasets[*].scans": [
+    "number"
+   ],
+   "$.datasets[*].short_name": [
+    "str"
+   ],
+   "$.datasets[*].size": [
+    "str"
+   ],
+   "$.datasets[*].size_bytes": [
+    "number"
+   ],
+   "$.datasets[*].status": [
+    "str"
+   ],
+   "$.filters": [
+    "dict"
+   ],
+   "$.filters.modality": [
+    "str"
+   ],
+   "$.filters.organ": [
+    "str"
+   ],
+   "$.modality_codes_used": [
+    "list"
+   ],
+   "$.modality_codes_used[*]": [
+    "str"
+   ],
+   "$.provenance": [
+    "dict"
+   ],
+   "$.provenance.licence": [
+    "str"
+   ],
+   "$.provenance.retrieved_at": [
+    "str"
+   ],
+   "$.provenance.served_from": [
+    "str"
+   ],
+   "$.provenance.source": [
+    "str"
+   ],
+   "$.provenance.url": [
+    "str"
+   ],
+   "$.returned": [
+    "number"
+   ],
+   "$.total_matching": [
+    "number"
+   ]
+  },
+  "nonempty": [
+   "$",
+   "$.datasets",
+   "$.datasets[*]",
+   "$.datasets[*].area",
+   "$.datasets[*].doi",
+   "$.datasets[*].licences",
+   "$.datasets[*].licences[*]",
+   "$.datasets[*].modality",
+   "$.datasets[*].modality[*]",
+   "$.datasets[*].name",
+   "$.datasets[*].organ",
+   "$.datasets[*].organ[*]",
+   "$.datasets[*].page_url",
+   "$.datasets[*].published",
+   "$.datasets[*].short_name",
+   "$.datasets[*].size",
+   "$.datasets[*].status",
+   "$.filters",
+   "$.filters.modality",
+   "$.filters.organ",
+   "$.modality_codes_used",
+   "$.modality_codes_used[*]",
+   "$.provenance",
+   "$.provenance.licence",
+   "$.provenance.retrieved_at",
+   "$.provenance.served_from",
+   "$.provenance.source",
+   "$.provenance.url"
+  ]
+ },
+ "search-femoral-fractures": {
+  "types": {
+   "$": [
+    "dict"
+   ],
+   "$.datasets": [
+    "list"
+   ],
+   "$.datasets[*]": [
+    "dict"
+   ],
+   "$.datasets[*].area": [
+    "str"
+   ],
+   "$.datasets[*].doi": [
+    "str"
+   ],
+   "$.datasets[*].licences": [
+    "list"
+   ],
+   "$.datasets[*].licences[*]": [
+    "str"
+   ],
+   "$.datasets[*].matched_in": [
+    "list"
+   ],
+   "$.datasets[*].matched_in[*]": [
+    "str"
+   ],
+   "$.datasets[*].modality": [
+    "list"
+   ],
+   "$.datasets[*].modality[*]": [
+    "str"
+   ],
+   "$.datasets[*].name": [
+    "str"
+   ],
+   "$.datasets[*].organ": [
+    "list"
+   ],
+   "$.datasets[*].organ[*]": [
+    "str"
+   ],
+   "$.datasets[*].page_url": [
+    "str"
+   ],
+   "$.datasets[*].published": [
+    "str"
+   ],
+   "$.datasets[*].scans": [
+    "number"
+   ],
+   "$.datasets[*].score": [
+    "number"
+   ],
+   "$.datasets[*].short_name": [
+    "str"
+   ],
+   "$.datasets[*].size": [
+    "str"
+   ],
+   "$.datasets[*].size_bytes": [
+    "number"
+   ],
+   "$.datasets[*].status": [
+    "str"
+   ],
+   "$.modality_codes_from_query": [
+    "list"
+   ],
+   "$.provenance": [
+    "dict"
+   ],
+   "$.provenance.licence": [
+    "str"
+   ],
+   "$.provenance.retrieved_at": [
+    "str"
+   ],
+   "$.provenance.served_from": [
+    "str"
+   ],
+   "$.provenance.source": [
+    "str"
+   ],
+   "$.provenance.url": [
+    "str"
+   ],
+   "$.query": [
+    "str"
+   ],
+   "$.terms": [
+    "list"
+   ],
+   "$.terms[*]": [
+    "str"
+   ],
+   "$.total_matching": [
+    "number"
+   ]
+  },
+  "nonempty": [
+   "$",
+   "$.datasets",
+   "$.datasets[*]",
+   "$.datasets[*].area",
+   "$.datasets[*].doi",
+   "$.datasets[*].licences",
+   "$.datasets[*].licences[*]",
+   "$.datasets[*].matched_in",
+   "$.datasets[*].matched_in[*]",
+   "$.datasets[*].modality",
+   "$.datasets[*].modality[*]",
+   "$.datasets[*].name",
+   "$.datasets[*].organ",
+   "$.datasets[*].organ[*]",
+   "$.datasets[*].page_url",
+   "$.datasets[*].published",
+   "$.datasets[*].short_name",
+   "$.datasets[*].size",
+   "$.datasets[*].status",
+   "$.provenance",
+   "$.provenance.licence",
+   "$.provenance.retrieved_at",
+   "$.provenance.served_from",
+   "$.provenance.source",
+   "$.provenance.url",
+   "$.query",
+   "$.terms",
+   "$.terms[*]"
+  ]
+ },
+ "affai-details": {
+  "types": {
+   "$": [
+    "dict"
+   ],
+   "$.access": [
+    "dict"
+   ],
+   "$.access.dataset_page": [
+    "str"
+   ],
+   "$.access.how_to_request": [
+    "str"
+   ],
+   "$.access.instructions": [
+    "str"
+   ],
+   "$.access.links": [
+    "list"
+   ],
+   "$.access.links[*]": [
+    "dict"
+   ],
+   "$.access.links[*].cc": [
+    "list"
+   ],
+   "$.access.links[*].cc[*]": [
+    "str"
+   ],
+   "$.access.links[*].has_prefilled_template": [
+    "bool"
+   ],
+   "$.access.links[*].subject": [
+    "str"
+   ],
+   "$.access.links[*].text": [
+    "str"
+   ],
+   "$.access.links[*].to": [
+    "str"
+   ],
+   "$.access.links[*].type": [
+    "str"
+   ],
+   "$.access.route": [
+    "str"
+   ],
+   "$.age_span": [
+    "str"
+   ],
+   "$.annotation": [
+    "str"
+   ],
+   "$.area": [
+    "str"
+   ],
+   "$.authors": [
+    "list"
+   ],
+   "$.authors[*]": [
+    "dict"
+   ],
+   "$.authors[*].id": [
+    "str"
+   ],
+   "$.authors[*].name": [
+    "str"
+   ],
+   "$.cite_dataset_as": [
+    "str"
+   ],
+   "$.contacts": [
+    "list"
+   ],
+   "$.contacts[*]": [
+    "dict"
+   ],
+   "$.contacts[*].email": [
+    "str"
+   ],
+   "$.contacts[*].id": [
+    "str"
+   ],
+   "$.contacts[*].name": [
+    "str"
+   ],
+   "$.copyright_holders": [
+    "list"
+   ],
+   "$.copyright_holders[*]": [
+    "dict"
+   ],
+   "$.copyright_holders[*].id": [
+    "str"
+   ],
+   "$.copyright_holders[*].name": [
+    "str"
+   ],
+   "$.countries_shared_with": [
+    "list"
+   ],
+   "$.countries_shared_with[*]": [
+    "str"
+   ],
+   "$.counts": [
+    "dict"
+   ],
+   "$.counts.annotations": [
+    "number"
+   ],
+   "$.counts.note": [
+    "str"
+   ],
+   "$.counts.scans": [
+    "number"
+   ],
+   "$.counts.size": [
+    "str"
+   ],
+   "$.counts.size_bytes": [
+    "number"
+   ],
+   "$.dates": [
+    "dict"
+   ],
+   "$.dates.created": [
+    "str"
+   ],
+   "$.dates.modified": [
+    "str"
+   ],
+   "$.dates.published": [
+    "str"
+   ],
+   "$.description": [
+    "str"
+   ],
+   "$.doi": [
+    "str"
+   ],
+   "$.doi_url": [
+    "str"
+   ],
+   "$.example_images": [
+    "list"
+   ],
+   "$.example_images[*]": [
+    "str"
+   ],
+   "$.keywords": [
+    "list"
+   ],
+   "$.keywords[*]": [
+    "str"
+   ],
+   "$.licences": [
+    "list"
+   ],
+   "$.licences[*]": [
+    "dict"
+   ],
+   "$.licences[*].name": [
+    "str"
+   ],
+   "$.licences[*].summary": [
+    "str"
+   ],
+   "$.licences[*].terms": [
+    "str"
+   ],
+   "$.licences[*].url": [
+    "str"
+   ],
+   "$.modality": [
+    "list"
+   ],
+   "$.modality[*]": [
+    "str"
+   ],
+   "$.modality_explained": [
+    "list"
+   ],
+   "$.modality_explained[*]": [
+    "str"
+   ],
+   "$.name": [
+    "str"
+   ],
+   "$.organ": [
+    "list"
+   ],
+   "$.organ[*]": [
+    "str"
+   ],
+   "$.organ_snomed": [
+    "list"
+   ],
+   "$.organ_snomed[*]": [
+    "dict"
+   ],
+   "$.organ_snomed[*].name": [
+    "str"
+   ],
+   "$.organ_snomed[*].sctid": [
+    "number"
+   ],
+   "$.origin": [
+    "str"
+   ],
+   "$.other_notes": [
+    "dict"
+   ],
+   "$.page_url": [
+    "str"
+   ],
+   "$.phase": [
+    "str"
+   ],
+   "$.provenance": [
+    "dict"
+   ],
+   "$.provenance.licence": [
+    "str"
+   ],
+   "$.provenance.retrieved_at": [
+    "str"
+   ],
+   "$.provenance.served_from": [
+    "str"
+   ],
+   "$.provenance.source": [
+    "str"
+   ],
+   "$.provenance.url": [
+    "str"
+   ],
+   "$.published": [
+    "str"
+   ],
+   "$.related_publications": [
+    "list"
+   ],
+   "$.related_publications[*]": [
+    "dict"
+   ],
+   "$.related_publications[*].doi": [
+    "str"
+   ],
+   "$.related_publications[*].reference": [
+    "str"
+   ],
+   "$.resolution": [
+    "str"
+   ],
+   "$.scanner": [
+    "str"
+   ],
+   "$.scans": [
+    "number"
+   ],
+   "$.short_name": [
+    "str"
+   ],
+   "$.size": [
+    "str"
+   ],
+   "$.size_bytes": [
+    "number"
+   ],
+   "$.stain": [
+    "str"
+   ],
+   "$.status": [
+    "str"
+   ],
+   "$.version": [
+    "str"
+   ]
+  },
+  "nonempty": [
+   "$",
+   "$.access",
+   "$.access.dataset_page",
+   "$.access.how_to_request",
+   "$.access.instructions",
+   "$.access.links",
+   "$.access.links[*]",
+   "$.access.links[*].cc",
+   "$.access.links[*].cc[*]",
+   "$.access.links[*].subject",
+   "$.access.links[*].text",
+   "$.access.links[*].to",
+   "$.access.links[*].type",
+   "$.access.route",
+   "$.age_span",
+   "$.annotation",
+   "$.area",
+   "$.authors",
+   "$.authors[*]",
+   "$.authors[*].id",
+   "$.authors[*].name",
+   "$.cite_dataset_as",
+   "$.contacts",
+   "$.contacts[*]",
+   "$.contacts[*].email",
+   "$.contacts[*].id",
+   "$.contacts[*].name",
+   "$.copyright_holders",
+   "$.copyright_holders[*]",
+   "$.copyright_holders[*].id",
+   "$.copyright_holders[*].name",
+   "$.countries_shared_with",
+   "$.countries_shared_with[*]",
+   "$.counts",
+   "$.counts.note",
+   "$.counts.size",
+   "$.dates",
+   "$.dates.created",
+   "$.dates.modified",
+   "$.dates.published",
+   "$.description",
+   "$.doi",
+   "$.doi_url",
+   "$.example_images",
+   "$.example_images[*]",
+   "$.keywords",
+   "$.keywords[*]",
+   "$.licences",
+   "$.licences[*]",
+   "$.licences[*].name",
+   "$.licences[*].summary",
+   "$.licences[*].terms",
+   "$.licences[*].url",
+   "$.modality",
+   "$.modality[*]",
+   "$.modality_explained",
+   "$.modality_explained[*]",
+   "$.name",
+   "$.organ",
+   "$.organ[*]",
+   "$.organ_snomed",
+   "$.organ_snomed[*]",
+   "$.organ_snomed[*].name",
+   "$.origin",
+   "$.page_url",
+   "$.phase",
+   "$.provenance",
+   "$.provenance.licence",
+   "$.provenance.retrieved_at",
+   "$.provenance.served_from",
+   "$.provenance.source",
+   "$.provenance.url",
+   "$.published",
+   "$.related_publications",
+   "$.related_publications[*]",
+   "$.related_publications[*].doi",
+   "$.related_publications[*].reference",
+   "$.resolution",
+   "$.scanner",
+   "$.short_name",
+   "$.size",
+   "$.stain",
+   "$.status",
+   "$.version"
+  ]
+ },
+ "brgandi-details": {
+  "types": {
+   "$": [
+    "dict"
+   ],
+   "$.access": [
+    "dict"
+   ],
+   "$.access.dataset_page": [
+    "str"
+   ],
+   "$.access.how_to_request": [
+    "str"
+   ],
+   "$.access.instructions": [
+    "str"
+   ],
+   "$.access.links": [
+    "list"
+   ],
+   "$.access.links[*]": [
+    "dict"
+   ],
+   "$.access.links[*].text": [
+    "str"
+   ],
+   "$.access.links[*].type": [
+    "str"
+   ],
+   "$.access.links[*].url": [
+    "str"
+   ],
+   "$.access.route": [
+    "str"
+   ],
+   "$.age_span": [
+    "str"
+   ],
+   "$.annotation": [
+    "str"
+   ],
+   "$.area": [
+    "str"
+   ],
+   "$.authors": [
+    "list"
+   ],
+   "$.authors[*]": [
+    "dict"
+   ],
+   "$.authors[*].id": [
+    "str"
+   ],
+   "$.authors[*].name": [
+    "str"
+   ],
+   "$.cite_dataset_as": [
+    "str"
+   ],
+   "$.contacts": [
+    "list"
+   ],
+   "$.contacts[*]": [
+    "dict"
+   ],
+   "$.contacts[*].email": [
+    "str"
+   ],
+   "$.contacts[*].id": [
+    "str"
+   ],
+   "$.contacts[*].name": [
+    "str"
+   ],
+   "$.copyright_holders": [
+    "list"
+   ],
+   "$.copyright_holders[*]": [
+    "dict"
+   ],
+   "$.copyright_holders[*].id": [
+    "str"
+   ],
+   "$.copyright_holders[*].name": [
+    "str"
+   ],
+   "$.countries_shared_with": [
+    "list"
+   ],
+   "$.countries_shared_with[*]": [
+    "str"
+   ],
+   "$.counts": [
+    "dict"
+   ],
+   "$.counts.annotations": [
+    "number"
+   ],
+   "$.counts.note": [
+    "str"
+   ],
+   "$.counts.scans": [
+    "str"
+   ],
+   "$.counts.size": [
+    "str"
+   ],
+   "$.counts.size_bytes": [
+    "number"
+   ],
+   "$.dates": [
+    "dict"
+   ],
+   "$.dates.created": [
+    "str"
+   ],
+   "$.dates.modified": [
+    "str"
+   ],
+   "$.dates.published": [
+    "str"
+   ],
+   "$.description": [
+    "str"
+   ],
+   "$.doi": [
+    "str"
+   ],
+   "$.doi_url": [
+    "str"
+   ],
+   "$.example_images": [
+    "list"
+   ],
+   "$.example_images[*]": [
+    "str"
+   ],
+   "$.keywords": [
+    "list"
+   ],
+   "$.keywords[*]": [
+    "str"
+   ],
+   "$.licences": [
+    "list"
+   ],
+   "$.licences[*]": [
+    "dict"
+   ],
+   "$.licences[*].name": [
+    "str"
+   ],
+   "$.licences[*].summary": [
+    "str"
+   ],
+   "$.licences[*].terms": [
+    "str"
+   ],
+   "$.licences[*].url": [
+    "str"
+   ],
+   "$.modality": [
+    "list"
+   ],
+   "$.modality[*]": [
+    "str"
+   ],
+   "$.modality_explained": [
+    "list"
+   ],
+   "$.modality_explained[*]": [
+    "str"
+   ],
+   "$.name": [
+    "str"
+   ],
+   "$.organ": [
+    "list"
+   ],
+   "$.organ[*]": [
+    "str"
+   ],
+   "$.organ_snomed": [
+    "list"
+   ],
+   "$.organ_snomed[*]": [
+    "dict"
+   ],
+   "$.organ_snomed[*].name": [
+    "str"
+   ],
+   "$.organ_snomed[*].sctid": [
+    "number"
+   ],
+   "$.origin": [
+    "str"
+   ],
+   "$.other_notes": [
+    "dict"
+   ],
+   "$.page_url": [
+    "str"
+   ],
+   "$.phase": [
+    "str"
+   ],
+   "$.provenance": [
+    "dict"
+   ],
+   "$.provenance.licence": [
+    "str"
+   ],
+   "$.provenance.retrieved_at": [
+    "str"
+   ],
+   "$.provenance.served_from": [
+    "str"
+   ],
+   "$.provenance.source": [
+    "str"
+   ],
+   "$.provenance.url": [
+    "str"
+   ],
+   "$.published": [
+    "str"
+   ],
+   "$.related_publications": [
+    "list"
+   ],
+   "$.related_publications[*]": [
+    "dict"
+   ],
+   "$.related_publications[*].doi": [
+    "str"
+   ],
+   "$.related_publications[*].reference": [
+    "str"
+   ],
+   "$.resolution": [
+    "str"
+   ],
+   "$.scanner": [
+    "str"
+   ],
+   "$.scans": [
+    "str"
+   ],
+   "$.short_name": [
+    "str"
+   ],
+   "$.size": [
+    "str"
+   ],
+   "$.size_bytes": [
+    "number"
+   ],
+   "$.stain": [
+    "str"
+   ],
+   "$.status": [
+    "str"
+   ],
+   "$.version": [
+    "str"
+   ]
+  },
+  "nonempty": [
+   "$",
+   "$.access",
+   "$.access.dataset_page",
+   "$.access.how_to_request",
+   "$.access.instructions",
+   "$.access.links",
+   "$.access.links[*]",
+   "$.access.links[*].text",
+   "$.access.links[*].type",
+   "$.access.links[*].url",
+   "$.access.route",
+   "$.age_span",
+   "$.annotation",
+   "$.area",
+   "$.authors",
+   "$.authors[*]",
+   "$.authors[*].id",
+   "$.authors[*].name",
+   "$.cite_dataset_as",
+   "$.contacts",
+   "$.contacts[*]",
+   "$.contacts[*].email",
+   "$.contacts[*].id",
+   "$.contacts[*].name",
+   "$.copyright_holders",
+   "$.copyright_holders[*]",
+   "$.copyright_holders[*].id",
+   "$.copyright_holders[*].name",
+   "$.countries_shared_with",
+   "$.countries_shared_with[*]",
+   "$.counts",
+   "$.counts.note",
+   "$.counts.scans",
+   "$.counts.size",
+   "$.dates",
+   "$.dates.created",
+   "$.dates.modified",
+   "$.dates.published",
+   "$.description",
+   "$.doi",
+   "$.doi_url",
+   "$.example_images",
+   "$.example_images[*]",
+   "$.keywords",
+   "$.keywords[*]",
+   "$.licences",
+   "$.licences[*]",
+   "$.licences[*].name",
+   "$.licences[*].summary",
+   "$.licences[*].terms",
+   "$.licences[*].url",
+   "$.modality",
+   "$.modality[*]",
+   "$.modality_explained",
+   "$.modality_explained[*]",
+   "$.name",
+   "$.organ",
+   "$.organ[*]",
+   "$.organ_snomed",
+   "$.organ_snomed[*]",
+   "$.organ_snomed[*].name",
+   "$.origin",
+   "$.page_url",
+   "$.phase",
+   "$.provenance",
+   "$.provenance.licence",
+   "$.provenance.retrieved_at",
+   "$.provenance.served_from",
+   "$.provenance.source",
+   "$.provenance.url",
+   "$.published",
+   "$.related_publications",
+   "$.related_publications[*]",
+   "$.related_publications[*].doi",
+   "$.related_publications[*].reference",
+   "$.resolution",
+   "$.scanner",
+   "$.scans",
+   "$.short_name",
+   "$.size",
+   "$.stain",
+   "$.status",
+   "$.version"
+  ]
+ }
+}
