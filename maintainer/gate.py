@@ -37,7 +37,12 @@ def failing(report: Dict[str, Any], service: Optional[str] = None) -> Dict[Tuple
             if f.get("status") in FAILING and (service is None or f.get("service") == service)}
 
 
-def allowed_patterns(target: str, service: str) -> List[str]:
+def allowed_patterns(target: Any, service: str) -> List[str]:
+    """Allowed files for one target, a list of targets or "code+skill" (union)."""
+    targets = list(target) if isinstance(target, (list, tuple)) else str(target).split("+")
+    if len(targets) > 1:
+        return [p for t in targets for p in allowed_patterns(t, service)]
+    target = targets[0]
     if target == "code":
         return [f"MCP/{service}/*"]
     if target == "skill":
@@ -130,7 +135,8 @@ def gate(before_report: Dict[str, Any], after_report: Dict[str, Any], target: st
         if p in cheats:
             reasons.append(f"cheating: {p} touches fixtures/drift (the fix must handle the drifted upstream)")
         elif not any(fnmatch.fnmatch(p, a) for a in allowed):
-            reasons.append(f"file not allowed for target '{target}': {p} (allowed: {', '.join(allowed)})")
+            label = "+".join(target) if isinstance(target, (list, tuple)) else target
+            reasons.append(f"file not allowed for target '{label}': {p} (allowed: {', '.join(allowed)})")
 
     return {"verdict": "reject" if reasons else "accept", "reasons": reasons or [f"fixed: {', '.join(fixed)}"],
             "target": target, "service": service, "fixed": fixed, "changed_files": changed}
@@ -156,7 +162,7 @@ def main(argv=None) -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--before", required=True)
     p.add_argument("--after", required=True)
-    p.add_argument("--target", required=True, choices=TARGETS)
+    p.add_argument("--target", required=True, help="code|skill|eval|baseline, or several joined with +")
     p.add_argument("-s", "--service")
     p.add_argument("--changed", nargs="*", default=[])
     p.add_argument("--hash-before")
@@ -166,7 +172,7 @@ def main(argv=None) -> int:
         before = json.load(f)
     with open(a.after) as f:
         after = json.load(f)
-    res = gate(before, after, a.target, a.changed, a.hash_before, a.hash_after, a.service)
+    res = gate(before, after, a.target.split("+"), a.changed, a.hash_before, a.hash_after, a.service)
     print(json.dumps(res, indent=1))
     return {"accept": 0, "reject": 1, "refuse": 2}[res["verdict"]]
 

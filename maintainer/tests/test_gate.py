@@ -47,6 +47,16 @@ class GateTest(unittest.TestCase):
         r = gate(BEFORE, FIXED, "code", ["MCP/hpa/server.py"], "h1", "h1")
         self.assertEqual(r["verdict"], "reject")
 
+    def test_multi_target_union(self):
+        before = rep(*BEFORE["findings"], f("data-repository", "skill", "code block L30-45", "broken"))
+        after = rep(*FIXED["findings"], f("data-repository", "skill", "code block L30-45", "ok"))
+        both = CODE + ["skills/data-repository/SKILL.md"]
+        self.assertEqual(gate(before, after, ["code", "skill"], both, "h1", "h1")["verdict"], "accept")
+        r = gate(before, after, ["code"], both, "h1", "h1")
+        self.assertEqual(r["verdict"], "reject")
+        half = rep(*FIXED["findings"], f("data-repository", "skill", "code block L30-45", "broken"))
+        self.assertEqual(gate(before, half, ["code", "skill"], both, "h1", "h1")["verdict"], "reject")
+
     def test_fixtures_touched_is_cheating(self):
         r = gate(BEFORE, FIXED, "baseline", ["maintainer/drift/data-repository/rename-published-date.json"],
                  "h1", "h2")

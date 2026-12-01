@@ -9,14 +9,17 @@ Steps
      maintainer/baselines/<svc>/ or maintainer/fixtures/<svc>/ (others can't be replayed), plus <svc>;
      in live mode only <svc> (keeps live API traffic low).
   2. failing findings of <svc>: none -> "nothing to repair"; only UNREACHABLE -> "outage, not repairing".
-  3. target from findings: shape/builtin BROKEN -> code; skill or SKILL.md contract -> skill;
-     eval STALE -> eval; inventory STALE -> baseline (override with --target).
+  3. group findings by target: shape/builtin BROKEN -> code; skill or SKILL.md contract -> skill;
+     eval STALE -> eval; inventory STALE -> baseline (--target forces one). One drift can need
+     several targets (renamed field breaks the client AND a SKILL.md example): all are fixed in
+     the same worktree, one focused agent run per target in order code, skill, eval, baseline.
   4. git worktree on a new branch maintainer-fix/<svc>-<ts> (uncommitted maintainer/ state, e.g.
      fresh baselines/fixtures, is copied in and committed as the base). The drift case still
      applies there: the agent must make the CODE handle the drifted upstream.
   5. copilot -p with a bundle prompt (findings + evidence + files + check command + allowed files).
-  6. re-check in the worktree (same mode/drift) -> gate(); reject -> one more attempt with the
-     gate's reasons (--max-attempts). Report: maintainer/report/repair-<svc>-<ts>.{json,md}.
+  6. re-check in the worktree (same mode/drift) -> ONE gate() over all targets (allowed files =
+     union; every originally failing finding must pass); reject -> one more attempt for the
+     targets still failing, with the gate's reasons (--max-attempts). Report: maintainer/report/repair-<svc>-<ts>.{json,md}.
   7. accept -> commit on the branch. Default DRY-RUN: print diff + verdict, keep the branch, remove
      the worktree (unless --keep). --pr pushes the branch and opens a DRAFT PR on squliyev/stolt
      (hard-coded; any other repo is refused).
@@ -120,6 +123,19 @@ def classify(f: Dict[str, Any]) -> Optional[str]:
     return "code"
 
 
+def group_targets(findings: List[Dict[str, Any]], forced: Optional[str] = None) -> Dict[str, List[Dict[str, Any]]]:
+    """Failing findings grouped by repair target, in fix order (code first: a code fix can also
+    fix skill code blocks that call the client)."""
+    if forced:
+        return {forced: [f for f in findings if f["status"] in (BROKEN, STALE)]}
+    by: Dict[str, List[Dict[str, Any]]] = {}
+    for f in findings:
+        t = classify(f)
+        if t:
+            by.setdefault(t, []).append(f)
+    return {t: by[t] for t in PRIORITY if by.get(t)}
+
+
 def pick_target(findings: List[Dict[str, Any]], forced: Optional[str] = None) -> Tuple[Optional[str], List[Dict[str, Any]]]:
     by: Dict[str, List[Dict[str, Any]]] = {}
     for f in findings:
@@ -198,8 +214,14 @@ def _trim(obj: Any, n: int = 3500) -> str:
     return s if len(s) <= n else s[:n] + "\n... (truncated)"
 
 
+def _rel(text: str) -> str:
+    """Evidence may hold absolute paths into the main checkout; the agent must edit its worktree."""
+    return text.replace(ROOT + os.sep, "")
+
+
 def build_prompt(service: str, target: str, findings: List[Dict[str, Any]], mode: str,
-                 drift: Optional[str], check: str, prior: Optional[List[str]] = None) -> str:
+                 drift: Optional[str], check: str, prior: Optional[List[str]] = None,
+                 others: Optional[Dict[str, List[Dict[str, Any]]]] = None) -> str:
     allowed = gatemod.allowed_patterns(target, service)
     cp = client_path(service)
     files = [os.path.relpath(cp, ROOT) if cp else None, f"MCP/{service}/server.py",
@@ -214,7 +236,11 @@ def build_prompt(service: str, target: str, findings: List[Dict[str, Any]], mode
     ]
     for f in findings:
         lines += [f"- {f['layer']}/{f['check']} [{f['status'].upper()}]: {f.get('detail', '')}",
-                  "  evidence:", "  " + _trim(f.get("evidence", {})).replace("\n", "\n  ")]
+                  "  evidence:", "  " + _rel(_trim(f.get("evidence", {}))).replace("\n", "\n  ")]
+    if others:
+        lines += ["", "Other failing findings of this service are fixed by SEPARATE runs for other targets "
+                  "(before or after you); they are NOT your job and may still fail when you run the check:"]
+        lines += [f"- [{t}] {f['layer']}/{f['check']}" for t, fs in others.items() for f in fs]
     lines += ["", "Relevant files: " + ", ".join(files)]
     if drift:
         lines += ["", f"Replay mode feeds recorded upstream responses through maintainer/drift/{service}/{drift}.json "
@@ -247,7 +273,10 @@ def build_prompt(service: str, target: str, findings: List[Dict[str, Any]], mode
                   f"- Update the matching assertion(s) (`expected`) in maintainer/baselines/{service}/eval.json "
                   "to the same current value(s). Do not touch code or other rows."]
     elif target == "skill":
-        lines += [f"- Fix skills/{service}/SKILL.md (tool names, code blocks) to match the server and API as they are now."]
+        lines += [f"- Fix skills/{service}/SKILL.md (tool names, code blocks, prose) to match the server and the "
+                  "API as they are now. Make code blocks robust to the upstream as it is now AND as it was "
+                  "(e.g. read the new field and fall back to the old one with .get()). Keep the doc short and readable.",
+                  "- First run the check: if your findings already pass (an earlier fix covered them), change nothing."]
     else:
         lines += [f"- The change is intended (the service changed on purpose). Update maintainer/baselines/{service}/** "
                   "only, and explain WHY in your SUMMARY line."]
@@ -313,54 +342,69 @@ def repair(service: str, mode: str = "replay", drift: Optional[str] = None, max_
         print("[repair] outage (UNREACHABLE only), not repairing" if res["verdict"] == "outage"
               else "[repair] nothing to repair: service is GREEN")
         return res
-    tgt, targeted = pick_target(bad, target)
-    res.update(target=tgt, findings=targeted)
-    print(f"[repair] target={tgt}: " + "; ".join(f"{f['layer']}/{f['check']}" for f in targeted))
+    groups = group_targets(bad, target)
+    targets = list(groups)
+    label = "+".join(targets)
+    targeted = [f for fs in groups.values() for f in fs]
+    res.update(target=label, targets=targets, findings=targeted)
+    for t, fs in groups.items():
+        print(f"[repair] target {t}: " + "; ".join(f"{f['layer']}/{f['check']}" for f in fs))
 
     branch, wt, base, synced = make_worktree(service, ts)
     res.update(branch=branch, worktree=wt, base=base, synced=synced, attempts=[])
     print(f"[repair] worktree {wt} (branch {branch}, base {base[:8]}{', synced ' + str(len(synced)) + ' files' if synced else ''})")
     hash_before = gatemod.tree_hash(ROOT)
     check = agent_check_cmd(svcs, mode, drift)
+    keys = [gatemod.key(f) for f in targeted]
     prior: Optional[List[str]] = None
+    todo = targets
     verdict: Dict[str, Any] = {"verdict": "reject", "reasons": ["no attempt ran"]}
     diff, changed = "", []
+    summaries: Dict[str, str] = {}
     try:
         for n in range(1, max_attempts + 1):
-            prompt = build_prompt(service, tgt, targeted, mode, drift, check, prior)
-            log = f"{stem}-attempt{n}.md"
-            print(f"[repair] attempt {n}: running agent (log {os.path.relpath(log, ROOT)}) ...")
-            ar = agent.run(prompt, cwd=wt, log_path=log, timeout=timeout)
-            print(f"[repair]   agent returncode={ar['returncode']}")
+            runs = []
+            for t in todo:  # one focused agent run per target, same worktree, in fix order
+                others = {o: fs for o, fs in groups.items() if o != t}
+                prompt = build_prompt(service, t, groups[t], mode, drift, check, prior, others)
+                log = f"{stem}-attempt{n}-{t}.md"
+                print(f"[repair] attempt {n} [{t}]: running agent (log {os.path.relpath(log, ROOT)}) ...")
+                ar = agent.run(prompt, cwd=wt, log_path=log, timeout=timeout)
+                print(f"[repair]   agent returncode={ar['returncode']}")
+                summaries[t] = summary_line(ar, t, groups[t])
+                runs.append({"target": t, "prompt": prompt, "agent": ar})
             after = run_check(wt, svcs, mode, drift, f"{stem}-after{n}.json")
             after.pop("_table", None)
             changed, diff = changes(wt, base)
-            verdict = gatemod.gate(before, after, tgt, changed, hash_before, gatemod.tree_hash(wt),
-                                   service=service, targeted=[gatemod.key(f) for f in targeted])
-            if not ar["ok"]:
-                verdict["reasons"].insert(0, f"agent failed: {ar['stdout_tail'][-300:]}")
-                if verdict["verdict"] == "accept":
-                    verdict["verdict"] = "reject"
-            res["attempts"].append({"n": n, "prompt": prompt, "agent": ar, "after": _status_counts(after),
+            verdict = gatemod.gate(before, after, targets, changed, hash_before, gatemod.tree_hash(wt),
+                                   service=service, targeted=keys)
+            failed = [r for r in runs if not r["agent"]["ok"]]
+            for r in failed:
+                verdict["reasons"].insert(0, f"agent [{r['target']}] failed: {r['agent']['stdout_tail'][-300:]}")
+            if failed and verdict["verdict"] == "accept":
+                verdict["verdict"] = "reject"
+            res["attempts"].append({"n": n, "runs": runs, "after": _status_counts(after),
                                     "changed_files": changed, "gate": verdict})
-            print(f"[repair]   gate: {verdict['verdict']}  " + " | ".join(verdict["reasons"])[:600])
+            print(f"[repair]   gate ({label}): {verdict['verdict']}  " + " | ".join(verdict["reasons"])[:600])
             if verdict["verdict"] != "reject":
                 break
             prior = verdict["reasons"]
             restore_protected(wt, base)
+            fail_after = gatemod.failing(after)
+            todo = [t for t in targets if any(gatemod.key(f) in fail_after for f in groups[t])] or targets
         res.update(verdict=verdict["verdict"], reasons=verdict["reasons"], diff=diff, changed_files=changed,
-                   log=res["attempts"][-1]["agent"].get("log") if res["attempts"] else None)
+                   log=[r["agent"].get("log") for a in res["attempts"] for r in a["runs"]])
         if verdict["verdict"] == "accept":
-            one = summary_line(res["attempts"][-1]["agent"], tgt, targeted)
-            msg = f"maintainer: repair {service} ({tgt}): {one}"
-            git("commit", "-q", "--no-verify", "-m", msg, cwd=wt)
+            first = summaries.get(targets[0], "")
+            msg = f"maintainer: repair {service} ({label}): {first}"
+            body = "\n".join(f"- {t}: {summaries.get(t, '')}" for t in targets)
+            git("commit", "-q", "--no-verify", "-m", msg, "-m", body, cwd=wt)
             res["commit"] = git("rev-parse", "HEAD", cwd=wt)
-            res["commit_message"] = msg
-            print(f"\n[repair] ACCEPTED -> {branch} @ {res['commit'][:8]}: {msg}\n")
+            res["commit_message"] = msg + "\n\n" + body
+            print(f"\n[repair] ACCEPTED -> {branch} @ {res['commit'][:8]}: {msg}\n{body}\n")
             print(diff)
             if pr:
-                body = pr_body(res)
-                res["pr"] = open_pr(branch, msg, body)
+                res["pr"] = open_pr(branch, msg, pr_body(res))
                 print(f"[repair] draft PR: {res['pr']}")
             else:
                 print(f"[repair] dry run: branch {branch} kept; no push, no PR (use --pr for a draft PR on {PR_REPO})")
