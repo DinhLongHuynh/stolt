@@ -1,0 +1,2 @@
+# No Python packages needed: scripts/funcoup.py uses only python3's standard library
+# (urllib, json) to call the public FunCoup 6 API at https://funcoup.org.
