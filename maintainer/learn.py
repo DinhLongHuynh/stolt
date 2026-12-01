@@ -11,12 +11,14 @@ For each service whose inventory hash differs from maintainer/baselines/<svc>/in
   2. deterministic: in net record mode, run every calls.json + eval.json call through MCP →
      fixtures/<svc>/*.json and baselines/<svc>/shapes.json ({call_id: fingerprint}, no values);
      check the eval assertions hold; run the optional builtin hooks so they replay too;
-     save inventory.json (with the hash) last, as the "learned" marker; then re-run the
-     shape/eval/builtin layers in replay to prove the recording is replayable offline.
+     save inventory.json (hash, per-eval-row and per-assertion hashes) as the "learned" marker;
+     then re-run the shape/eval/builtin layers in replay to prove the recording replays offline.
+     All or nothing: any failure restores the previous baseline files and exits non-zero.
 """
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import shutil
@@ -49,10 +51,50 @@ def load_json(path: str, default: Any = None) -> Any:
 
 
 def save_json(path: str, obj: Any) -> None:
+    """Atomic write (temp file + rename): a crash never leaves half a baseline file."""
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, "w") as f:
+    tmp = path + ".tmp"
+    with open(tmp, "w") as f:
         json.dump(obj, f, indent=1, sort_keys=False, default=str)
         f.write("\n")
+    os.replace(tmp, path)
+
+
+BASELINE_FILES = ("calls.json", "eval.json", "shapes.json", "inventory.json")
+
+
+def snapshot(service: str) -> Dict[str, Optional[bytes]]:
+    out: Dict[str, Optional[bytes]] = {}
+    for n in BASELINE_FILES:
+        try:
+            with open(bpath(service, n), "rb") as f:
+                out[n] = f.read()
+        except OSError:
+            out[n] = None
+    return out
+
+
+def restore(service: str, snap: Dict[str, Optional[bytes]]) -> None:
+    """Put the previous baseline back; new agent output that differs is kept as *.rejected.json."""
+    for n, old in snap.items():
+        p = bpath(service, n)
+        cur = snapshot(service)[n]
+        if cur == old:
+            continue
+        if cur is not None and n in ("calls.json", "eval.json"):
+            with open(bpath(service, n.replace(".json", ".rejected.json")), "wb") as f:
+                f.write(cur)
+        if old is None:
+            os.remove(p)
+        else:
+            with open(p + ".tmp", "wb") as f:
+                f.write(old)
+            os.replace(p + ".tmp", p)
+
+
+def assertion_hash(a: Dict[str, Any]) -> str:
+    keys = ("tool", "args", "path", "op", "expected", "tolerance")
+    return hashlib.sha256(json.dumps({k: a.get(k) for k in keys}, sort_keys=True, default=str).encode()).hexdigest()[:16]
 
 
 def baseline_hash(service: str) -> Optional[str]:
@@ -208,13 +250,13 @@ def agent_step(inv: Dict[str, Any], timeout: int) -> Tuple[bool, str]:
 
 # --------------------------------------------------------------------------- deterministic step
 
-def record_step(inv: Dict[str, Any]) -> Tuple[bool, List[str]]:
+def record_step(inv: Dict[str, Any]) -> Tuple[bool, List[str], Dict[str, Any]]:
     svc = inv["service"]
     calls = load_json(bpath(svc, "calls.json"), [])
     evals = load_json(bpath(svc, "eval.json"), [])
     errs = validate(inv, calls, evals)
     if errs:
-        return False, errs
+        return False, errs, {}
     msgs: List[str] = []
     ok = True
     shapes: Dict[str, Any] = {}
@@ -244,41 +286,53 @@ def record_step(inv: Dict[str, Any]) -> Tuple[bool, List[str]]:
         from .layers import builtin
         for f in builtin.run(svc, {"mode": "record"}):
             msgs.append(f"builtin {f['check']}: {f['status']} {f['detail'][:120]}")
-    save_json(bpath(svc, "shapes.json"), shapes)
-    return ok, msgs
+    return ok, msgs, shapes
 
 
 def learn(service: str, force: bool, use_agent: bool, timeout: int) -> bool:
+    """All or nothing: shapes.json + inventory.json are replaced only when every call records,
+    every eval assertion holds and the fresh recording replays GREEN; otherwise the previous
+    baseline (incl. calls.json/eval.json) is restored and learn fails."""
     print(f"[{service}]", flush=True)
     inv = discover.inventory(service)
     if not force and baseline_hash(service) == inv["hash"]:
         print("  up to date (hash unchanged); use --force to re-learn")
         return True
+    snap = snapshot(service)
+
+    def fail(why: str) -> bool:
+        restore(service, snap)
+        print(f"  NOT learned: {why}; previous baseline kept")
+        return False
+
     if use_agent:
         good, msg = agent_step(inv, timeout)
         print("  " + msg)
         if not good:
-            return False
+            return fail("agent output rejected")
     elif not os.path.exists(bpath(service, "calls.json")):
         print("  no calls.json and --no-agent: nothing to record")
         return False
-    good, msgs = record_step(inv)
+    good, msgs, shapes = record_step(inv)
     for m in msgs:
         print("  " + m)
     if not good:
-        print("  NOT learned (fix the calls/assertions above, then re-run)")
-        return False
+        return fail("fix the calls/assertions above, then re-run")
+    evals = load_json(bpath(service, "eval.json"), [])
     stored = {k: v for k, v in inv.items() if k != "skill"}
     stored["skill"] = {k: v for k, v in inv["skill"].items() if k != "text"}
+    stored["eval_row_hashes"] = {r.get("id"): discover.row_hash(r) for r in inv["eval_rows"]}
+    stored["eval_assertion_hashes"] = {e["id"]: assertion_hash(e) for e in evals}
     stored["learned_at"] = now()
+    save_json(bpath(service, "shapes.json"), shapes)
     save_json(bpath(service, "inventory.json"), stored)
-    print(f"  learned: baselines/{service}/ (hash {inv['hash'][:12]})")
     bad = replay_check(service)
     for f in bad:
         print(f"  REPLAY {f['status'].upper()} {f['layer']}/{f['check']}: {f['detail'][:150]}")
     if bad:
-        print("  replay of the fresh recording is not GREEN (non-deterministic request URLs?)")
-    return not bad
+        return fail("replay of the fresh recording is not GREEN (non-deterministic request URLs?)")
+    print(f"  learned: baselines/{service}/ (hash {inv['hash'][:12]})")
+    return True
 
 
 def replay_check(service: str) -> List[Dict[str, Any]]:

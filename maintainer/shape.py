@@ -1,10 +1,10 @@
 """Response shape fingerprints (no values) and diffs, plus small helpers shared by the shape/eval layers.
 
-fingerprint(obj) -> {"types": {path: [type, ...]}, "nonempty": [path, ...]}
+fingerprint(obj) -> {"types": {path: [type, ...]}, "nonempty": [path, ...], "nonnull": [path, ...]}
   paths look like "$", "$.files", "$.files[*].name" (list items are merged under [*]);
   types are dict | list | str | number | bool | null; "nonempty" lists the list/str/dict paths
-  that had content.
-diff(baseline_fp, new_fp) -> {"missing", "type_changed", "became_empty", "added"}
+  that had content; "nonnull" the paths where a non-null value was seen.
+diff(baseline_fp, new_fp) -> {"missing", "type_changed", "now_null", "became_empty", "added"}
 """
 from __future__ import annotations
 
@@ -35,7 +35,8 @@ def fingerprint(obj: Any) -> Dict[str, Any]:
                 walk(x, f"{path}[*]")
 
     walk(obj, "$")
-    return {"types": {p: sorted(t) for p, t in sorted(types.items())}, "nonempty": sorted(nonempty)}
+    return {"types": {p: sorted(t) for p, t in sorted(types.items())}, "nonempty": sorted(nonempty),
+            "nonnull": sorted(p for p, t in types.items() if t - {"null"})}
 
 
 def _parent(path: str) -> Optional[str]:
@@ -46,14 +47,26 @@ def _parent(path: str) -> Optional[str]:
     return path.rsplit(".", 1)[0]
 
 
+def nonnull(fp: Dict[str, Any]) -> set:
+    """Paths where a non-null value was seen (stored by fingerprint(); derived from types for
+    older baselines — equivalent: a path is non-null iff it has a type other than null)."""
+    if "nonnull" in fp:
+        return set(fp["nonnull"])
+    return {p for p, ts in fp.get("types", {}).items() if set(ts) - {"null"}}
+
+
 def diff(base: Dict[str, Any], new: Dict[str, Any]) -> Dict[str, List[Any]]:
-    """Only the top-most missing path is reported (children of a missing path are implied).
-    Paths under a list that became empty are not "missing" (that is reported as became_empty).
-    A type change ignores null on either side (optional values come and go)."""
+    """missing: top-most paths that are gone (children of a gone/emptied/nulled path are implied).
+    type_changed: non-null types disjoint (null on either side is ignored here...).
+    now_null: ...but a path that had a value in the baseline and is null in every sample now is
+    reported (e.g. a renamed field the client reads with .get() → None).
+    became_empty: list/str/dict that had content and is now empty or null."""
     bt, nt = base.get("types", {}), new.get("types", {})
     bne, nne = set(base.get("nonempty", [])), set(new.get("nonempty", []))
     became_empty = sorted(p for p in bne if p in nt and p not in nne)
-    empty_roots = set(became_empty)
+    bnn, nnn = nonnull(base), nonnull(new)
+    now_null = sorted(p for p in bnn if p in nt and p not in nnn and p not in bne)
+    gone_roots = set(became_empty) | set(now_null)
 
     def under(p: str, roots) -> bool:
         q = _parent(p)
@@ -64,7 +77,7 @@ def diff(base: Dict[str, Any], new: Dict[str, Any]) -> Dict[str, List[Any]]:
         return False
 
     missing_all = {p for p in bt if p not in nt}
-    missing = sorted(p for p in missing_all if not under(p, missing_all) and not under(p, empty_roots))
+    missing = sorted(p for p in missing_all if not under(p, missing_all) and not under(p, gone_roots))
     type_changed = []
     for p, ts in bt.items():
         if p in nt:
@@ -73,7 +86,8 @@ def diff(base: Dict[str, Any], new: Dict[str, Any]) -> Dict[str, List[Any]]:
                 type_changed.append({"path": p, "was": sorted(a), "now": sorted(b)})
     added_all = {p for p in nt if p not in bt}
     added = sorted(p for p in added_all if not under(p, added_all))
-    return {"missing": missing, "type_changed": type_changed, "became_empty": became_empty, "added": added}
+    return {"missing": missing, "type_changed": type_changed, "now_null": now_null,
+            "became_empty": became_empty, "added": added}
 
 
 # --------------------------------------------------------------------------- value paths (eval layer)

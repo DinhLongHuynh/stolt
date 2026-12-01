@@ -3,7 +3,7 @@ with baselines/<svc>/shapes.json. missing path / type change / non-empty→empty
 new paths only = ok (noted). Inventory hash changed since learn = STALE (re-learn).
 
 Evidence keys (for the repairer): call, tool, args, urls (upstream requests made), missing,
-type_changed [{path, was, now}], became_empty, added, sample_new (first 1500 chars of the new
+type_changed [{path, was, now}], now_null, became_empty, added, sample_new (first 1500 chars of the new
 response); error (tool error text) instead of the diff keys when the tool returned {"error"}.
 A tool-surface change since learn → one STALE "baseline" finding (drift type 3); only source
 contents changed → ok note and the calls still run.
@@ -30,7 +30,8 @@ def freshness(service: str, layer: str) -> Tuple[Optional[Dict[str, Any]], List[
     baseline still applies: an ok note, and the calls run as usual (so a repair can be gated)."""
     inv = load_json(bpath(service, "inventory.json"))
     if not inv or not inv.get("hash"):
-        return None, [finding(service, layer, "baseline", SKIPPED, "not learned yet (run maintainer.learn)")]
+        return None, [finding(service, layer, "baseline", STALE,
+                              f"not learned yet: run python -m maintainer.learn -s {service}", {"drift_type": 3})]
     try:
         tools = mcp.tools(service)
     except Exception as e:
@@ -78,14 +79,16 @@ def run(service: str, ctx: Dict[str, Any]) -> List[Dict[str, Any]]:
     calls = load_json(bpath(service, "calls.json"), [])
     shapes = load_json(bpath(service, "shapes.json"), {})
     if not calls or not shapes:
-        return [finding(service, L, "baseline", SKIPPED, "no calls.json/shapes.json (run maintainer.learn)")]
+        return [finding(service, L, "baseline", STALE, f"baseline incomplete (no calls.json/shapes.json): "
+                        f"re-learn (python -m maintainer.learn -s {service})", {"drift_type": 3})]
     out = list(notes)
     for c in calls:
         check = f"call {c['id']}"
         ev = {"call": c["id"], "tool": c["tool"], "args": c.get("args") or {}}
         base = shapes.get(c["id"])
         if base is None:
-            out.append(finding(service, L, check, SKIPPED, "no learned shape for this call", ev))
+            out.append(finding(service, L, check, STALE, "baseline incomplete: no learned shape for this call: "
+                               f"re-learn (python -m maintainer.learn -s {service})", dict(ev, drift_type=3)))
             continue
         with Timer() as t, capture_urls() as urls:
             r = mcp.call(service, c["tool"], c.get("args") or {})
@@ -94,12 +97,14 @@ def run(service: str, ctx: Dict[str, Any]) -> List[Dict[str, Any]]:
             out.append(error_finding(service, L, check, r["error"], mode, ev, t.seconds))
             continue
         d = diff(base, fingerprint(r))
-        if d["missing"] or d["type_changed"] or d["became_empty"]:
+        if d["missing"] or d["type_changed"] or d["now_null"] or d["became_empty"]:
             parts = []
             if d["missing"]:
                 parts.append("missing " + ", ".join(d["missing"][:5]))
             if d["type_changed"]:
                 parts.append("type changed " + ", ".join(f"{x['path']} {x['was']}→{x['now']}" for x in d["type_changed"][:3]))
+            if d["now_null"]:
+                parts.append("now null " + ", ".join(d["now_null"][:5]))
             if d["became_empty"]:
                 parts.append("now empty/null " + ", ".join(d["became_empty"][:5]))
             ev.update(d, sample_new=json.dumps(r, default=str)[:1500])

@@ -229,5 +229,19 @@
   ],
   "mentioned_tools": []
  },
- "learned_at": "2026-12-01T11:36:40Z"
+ "learned_at": "2026-12-01T11:36:40Z",
+ "eval_row_hashes": {
+  "dr-1": "079bd8d579b55dd3",
+  "dr-2": "ad082998eeeec042",
+  "dr-3": "8584cb2e9871e049",
+  "dr-4": "1eec7c07126b708c",
+  "dr-5": "156d707ea04717d6"
+ },
+ "eval_assertion_hashes": {
+  "dr-1": "2cf28da8ac78a60d",
+  "dr-2": "a236091576ed4990",
+  "dr-3": "0850914f40c5f58c",
+  "dr-4": "acffafe4a31fc4df",
+  "dr-5": "a835c729293d45cb"
+ }
 }

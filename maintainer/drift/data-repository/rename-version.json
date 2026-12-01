@@ -1,0 +1,3 @@
+{"description": "Figshare renames top-level article 'version' -> 'versionNumber'",
+ "match_url": "api\\.figshare\\.com/v2/articles/35038009$",
+ "ops": [{"op": "rename_key", "from": "version", "to": "versionNumber", "deep": false}]}

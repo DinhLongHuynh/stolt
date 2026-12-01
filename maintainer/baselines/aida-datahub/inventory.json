@@ -196,5 +196,19 @@
    "summary"
   ]
  },
- "learned_at": "2026-12-01T11:39:13Z"
+ "learned_at": "2026-12-01T11:39:13Z",
+ "eval_row_hashes": {
+  "aida-1": "ed79904d8f2b183d",
+  "aida-2": "1b7f541d73be8240",
+  "aida-3": "9b5b1b12cd1facd3",
+  "aida-4": "355fa63e7f11c5d2",
+  "aida-5": "a9473ec777b3cdf9"
+ },
+ "eval_assertion_hashes": {
+  "aida-1": "7708f3b18eea4e71",
+  "aida-2": "3e0a69c74be9e412",
+  "aida-3": "13164721de5bc94c",
+  "aida-4": "ed75a659f53db147",
+  "aida-5": "2ebce7a1dbcb2875"
+ }
 }

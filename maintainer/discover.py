@@ -78,6 +78,12 @@ def eval_rows(service: str) -> List[Dict[str, str]]:
         return [r for r in csv.DictReader(f) if (r.get("service") or service) == service]
 
 
+def row_hash(row: Dict[str, str]) -> str:
+    """What an eval assertion is derived from: question + reference answer (not checked_on)."""
+    text = json.dumps([row.get("question", ""), row.get("reference_answer", "")])
+    return hashlib.sha256(text.encode()).hexdigest()[:16]
+
+
 def source_files(service: str) -> List[str]:
     d = os.path.join(MCP_DIR, service)
     files = [os.path.join(d, "server.py")] + sorted(glob.glob(os.path.join(d, "*_client.py")))

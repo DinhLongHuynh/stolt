@@ -7,18 +7,24 @@ caches across modes) and disk caches are pointed at a throwaway dir.
 from __future__ import annotations
 
 import asyncio
+import atexit
 import json
 import os
+import shutil
 import sys
 import tempfile
 from typing import Any, Dict, List
 
 from .core import MCP_DIR, load_module
 
-_TMP = tempfile.mkdtemp(prefix="stolt-maintainer-")
-# Disk caches would hide drift; known knobs + a generic XDG fallback for future services.
-os.environ.update({"AIDA_DISK_CACHE": "0", "PUBLICATIONS_NO_CACHE": "1",
-                   "STOLT_CACHE_DIR": _TMP, "XDG_CACHE_HOME": _TMP})
+# Disk caches would hide drift: disable the known ones and point STOLT_CACHE_DIR at a per-process
+# dir under one stable parent, removed at exit. XDG_CACHE_HOME is deliberately NOT touched: it
+# would leak into subprocesses (the learn/repair agent's uv would build a fresh cache every run).
+_CACHE_PARENT = os.path.join(tempfile.gettempdir(), "stolt-maintainer-cache")
+os.makedirs(_CACHE_PARENT, exist_ok=True)
+_TMP = tempfile.mkdtemp(prefix=f"{os.getpid()}-", dir=_CACHE_PARENT)
+atexit.register(shutil.rmtree, _TMP, True)
+os.environ.update({"AIDA_DISK_CACHE": "0", "PUBLICATIONS_NO_CACHE": "1", "STOLT_CACHE_DIR": _TMP})
 
 
 def _purge(service: str) -> None:
