@@ -1,0 +1,15 @@
+[
+  {
+    "id": "bmz-1",
+    "tool": "search_models",
+    "args": {
+      "query": "10.5281/zenodo.5764892",
+      "limit": 1
+    },
+    "path": "models[0].license",
+    "op": "eq",
+    "expected": "CC-BY-4.0",
+    "tolerance": null,
+    "note": "Verify the licence of the exact catalogue ID."
+  }
+]

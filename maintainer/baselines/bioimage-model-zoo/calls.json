@@ -1,0 +1,20 @@
+[
+  {
+    "id": "nuclei-segmentation-id",
+    "tool": "search_models",
+    "args": {
+      "query": "10.5281/zenodo.5764892",
+      "limit": 1
+    },
+    "why": "Check exact catalogue ID search."
+  },
+  {
+    "id": "nuclei-segmentation-topic",
+    "tool": "search_models",
+    "args": {
+      "query": "nuclei segmentation",
+      "limit": 3
+    },
+    "why": "Check a narrow topic search."
+  }
+]
