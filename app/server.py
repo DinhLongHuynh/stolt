@@ -220,6 +220,32 @@ def _zip_folder(folder: Path) -> bytes:
     return buf.getvalue()
 
 
+def maintainer_report() -> bytes:
+    report_path = Path(os.getenv("MAINTAINER_REPORT") or ROOT / "maintainer/report/latest.json")
+    try:
+        data = json.loads(report_path.read_text(encoding="utf-8"))
+        if not isinstance(data, dict):
+            raise ValueError("Expected a JSON report object")
+        report = {key: data[key] for key in ("checked_at", "mode", "drift", "overall", "services")}
+        if not isinstance(data["findings"], list):
+            raise ValueError("Expected a list of maintainer findings")
+
+        # Local evidence can include absolute paths and command output.
+        paths = {ROOT, APP_DIR.parent, Path.home(), report_path.resolve().parent}
+        prefixes = sorted((str(path) for path in paths if path != path.parent), key=len, reverse=True)
+        report["findings"] = []
+        for finding in data["findings"]:
+            public = {key: finding[key] for key in ("service", "layer", "check", "status", "detail", "seconds")}
+            for prefix in prefixes:
+                public["detail"] = public["detail"].replace(prefix, "[local path]")
+            report["findings"].append(public)
+        return json.dumps(report, allow_nan=False).encode()
+    except FileNotFoundError:
+        return b'{"status": "no report yet"}'
+    except (OSError, ValueError, RecursionError, TypeError, KeyError, AttributeError):
+        return b'{"status": "report unavailable"}'
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = "stolt-catalog/0.1"
 
@@ -250,17 +276,7 @@ class Handler(BaseHTTPRequestHandler):
             data = {"repo": repo_info(), "skills": scan_skills(), "mcp": scan_mcp(), "local_check": local_check}
             self._send(json.dumps(data, ensure_ascii=False).encode(), "application/json; charset=utf-8")
         elif path == "/api/maintainer":
-            report_path = Path(os.getenv("MAINTAINER_REPORT") or ROOT / "maintainer/report/latest.json")
-            try:
-                data = json.loads(report_path.read_text(encoding="utf-8"))
-                if not isinstance(data, dict):
-                    raise ValueError("Expected a JSON report object")
-                body = json.dumps(data, allow_nan=False).encode()
-            except FileNotFoundError:
-                body = b'{"status": "no report yet"}'
-            except (OSError, ValueError, RecursionError):
-                body = b'{"status": "report unavailable"}'
-            self._send(body, "application/json; charset=utf-8")
+            self._send(maintainer_report(), "application/json; charset=utf-8")
         elif path == "/api/local-check" and local_check:
             try:
                 data = asyncio.run(check_metabolic_atlas())
