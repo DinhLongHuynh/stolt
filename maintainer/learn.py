@@ -10,7 +10,8 @@ For each service whose inventory hash differs from maintainer/baselines/<svc>/in
      files are restored. --no-agent reuses the existing files.
   2. deterministic: in net record mode, run every calls.json + eval.json call through MCP →
      fixtures/<svc>/*.json and baselines/<svc>/shapes.json ({call_id: fingerprint}, no values);
-     check the eval assertions hold; run the optional builtin hooks so they replay too;
+     check the eval assertions hold; run the optional builtin hooks and the skill layer (SKILL.md
+     code blocks → baselines/<svc>/skill_blocks.json) in record mode so they replay too;
      save inventory.json (hash, per-eval-row and per-assertion hashes) as the "learned" marker;
      then re-run the shape/eval/builtin layers in replay to prove the recording replays offline.
      All or nothing: any failure restores the previous baseline files and exits non-zero.
@@ -60,7 +61,7 @@ def save_json(path: str, obj: Any) -> None:
     os.replace(tmp, path)
 
 
-BASELINE_FILES = ("calls.json", "eval.json", "shapes.json", "inventory.json")
+BASELINE_FILES = ("calls.json", "eval.json", "shapes.json", "inventory.json", "skill_blocks.json")
 
 
 def snapshot(service: str) -> Dict[str, Optional[bytes]]:
@@ -283,9 +284,12 @@ def record_step(inv: Dict[str, Any]) -> Tuple[bool, List[str], Dict[str, Any]]:
             except Exception as ex:
                 ok = False
                 msgs.append(f"eval {e['id']}: {type(ex).__name__}: {ex}")
-        from .layers import builtin
+        from .layers import builtin, skill
         for f in builtin.run(svc, {"mode": "record"}):
             msgs.append(f"builtin {f['check']}: {f['status']} {f['detail'][:120]}")
+        for f in skill.run(svc, {"mode": "record"}):  # also refreshes baselines/<svc>/skill_blocks.json
+            msgs.append(f"skill {f['check']}: {f['status']} {f['detail'][:120]}")
+            ok = ok and f["status"] in ("ok", "skip")
     return ok, msgs, shapes
 
 
@@ -336,10 +340,10 @@ def learn(service: str, force: bool, use_agent: bool, timeout: int) -> bool:
 
 
 def replay_check(service: str) -> List[Dict[str, Any]]:
-    """Re-run shape/eval/builtin offline on what was just recorded; returns the non-ok findings."""
-    from .layers import builtin, eval as eval_layer, shape as shape_layer
+    """Re-run shape/eval/builtin/skill offline on what was just recorded; returns the non-ok findings."""
+    from .layers import builtin, eval as eval_layer, shape as shape_layer, skill
     with net.mode("replay", service):
-        fs = [f for m in (shape_layer, eval_layer, builtin) for f in m.run(service, {"mode": "replay"})]
+        fs = [f for m in (shape_layer, eval_layer, builtin, skill) for f in m.run(service, {"mode": "replay"})]
     return [f for f in fs if f["status"] not in ("ok", "skip")]
 
 
