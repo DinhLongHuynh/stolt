@@ -1,0 +1,217 @@
+{
+ "service": "hpa",
+ "tools": [
+  {
+   "name": "resolve_gene",
+   "description": "Match a gene symbol, UniProt accession or Ensembl gene ID to HPA genes.\n\nstatus is 'exact', 'synonym' (the query is another gene's alias, e.g. HER2 -> ERBB2),\n'ambiguous' (several genes: ask the user) or 'not_found'. 'other_hits' only contain the\nquery string and are not this gene. The other tools resolve names the same way, so call\nthis first when a name might be an alias or ambiguous.",
+   "input_schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "query": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "query"
+    ]
+   }
+  },
+  {
+   "name": "gene_summary",
+   "description": "Overview of one gene, grouped by data source: identity, RNA specificity (tissue,\nsingle cell, blood immune cells, brain, cancer), IHC reliability and antibodies, mass\nspectrometry protein specificity, subcellular location (IF), secretion and plasma\nconcentration, and cancers where it is prognostic.\n\nThe '... specific nTPM/nCPM' fields list only elevated tissues and their keys can be\ntissue groups (GFAP 'brain' is its spinal cord value): use expression_panel for real\nlevels. 'Protein ... specificity' is mass spectrometry, not IHC. Plasma values are pg/L;\nthe immunoassay (IM) value is from literature, not a reference range.",
+   "input_schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "gene": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "gene"
+    ]
+   }
+  },
+  {
+   "name": "expression_panel",
+   "description": "Ranked expression values for one gene in one dataset, with tau and HPA's category.\n\npanel:\n  tissue      RNA, consensus of 51 normal tissues (nTPM)\n  sc          RNA, 155 single cell types (nCPM); use this for \"which cell types\"\n  blood       RNA, 18 immune cell types in blood (nTPM); total PBMC is reported apart, as a mixture\n  brain       RNA, 11 brain regions, HPA brain dataset (nTPM); differs from the 'tissue' brain values\n  brain_sn    RNA, 48 single-nuclei brain cell types (nCPM)\n  ms          protein, mass spectrometry in 20 tissues (intensity, comparable within a gene only)\n  celltype_ms protein, mass spectrometry in 27 cell types (intensity)\nFor antibody staining (IHC) use tissue_ihc instead.",
+   "input_schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "gene": {
+      "type": "string"
+     },
+     "panel": {
+      "default": "tissue",
+      "enum": [
+       "tissue",
+       "sc",
+       "blood",
+       "brain",
+       "brain_sn",
+       "ms",
+       "celltype_ms"
+      ],
+      "type": "string"
+     },
+     "top": {
+      "default": 15,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "gene"
+    ]
+   }
+  },
+  {
+   "name": "tissue_ihc",
+   "description": "Protein level by antibody staining (IHC) in normal tissues: tissues grouped by level\n(high / medium / low / not detected / not annotated), plus the IHC reliability.\n\nName tissues (e.g. [\"liver\", \"pancreas\"], snake_case as in HPA: heart_muscle,\nlymph_node) to also get staining per cell type in those tissues. Secreted proteins can be\n'not detected' in the tissue that makes them (ALB in liver). Attach reliability_ih to\nevery IHC claim; 'Uncertain' is weak evidence.",
+   "input_schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "gene": {
+      "type": "string"
+     },
+     "tissues": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    },
+    "required": [
+     "gene"
+    ]
+   }
+  },
+  {
+   "name": "cancer_prognostics",
+   "description": "Survival association of the gene's RNA level in cancers, TCGA and validation cohorts\nside by side (label, p-value).\n\ncancer is a substring of the TCGA name (e.g. \"liver\", \"breast\"); omit it for all 21\ncancers. HPA calls a gene prognostic at log-rank p < 0.001; 'validated' means both\ncohorts agree. Report both cohorts. This is a group-level research association, not a\nprognosis for a patient, and HPA's RNA 'high' group is not a pathology IHC 'high'.",
+   "input_schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "gene": {
+      "type": "string"
+     },
+     "cancer": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    },
+    "required": [
+     "gene"
+    ]
+   }
+  },
+  {
+   "name": "cancer_ihc",
+   "description": "Antibody staining (IHC) in tumor tissue, per antibody, with patient counts per\nstaining level.\n\ncancer filters by a substring of HPA's tumor names (e.g. \"renal\", \"breast\"). Antibodies\ncan disagree (CA9 in renal cancer: one antibody 0/12 patients stained, another 11/12):\nreport every antibody returned.",
+   "input_schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "gene": {
+      "type": "string"
+     },
+     "cancer": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    },
+    "required": [
+     "gene"
+    ]
+   }
+  },
+  {
+   "name": "subcellular_location",
+   "description": "Where in the cell the protein is (immunofluorescence in cell lines): main and\nadditional locations each with its own reliability, the gene-level IF reliability,\nsingle-cell variation, cell-cycle dependency and protein expression peak phase, and\nsiRNA validation.\n\nPer-location reliability and peak phase are read from the gene's /subcellular web page.\nDon't attach the gene-level reliability to every location; if the per-location values\nare missing, say they could not be checked.",
+   "input_schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "gene": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "gene"
+    ]
+   }
+  },
+  {
+   "name": "search_genes",
+   "description": "Reverse lookup: genes matching an HPA search filter, with the total count.\n\nFilter form 'field:value' or 'field:value;category', combined with ' AND ' / ' NOT ',\ncase-insensitive. Examples (gene counts at release 26.0):\n  tissue_category_rna:Liver;Tissue enriched                    267\n  tissue_category_rna:Liver;Tissue enriched,Group enriched     443\n  cell_type_category_rna:Hepatocytes;Cell type enriched        131\n  immune_cell_category_rna:Neutrophil;Immune cell enriched     235\n  brain_category_rna:<region>;Region enriched\n  sa_location:Secreted to blood                                785\n  normal_expression:Liver;High                                 (IHC level)\n  subcell_location:Nucleoli                                    1131\n  protein_class:Transcription factors                          1485\n  prognostic:Liver Hepatocellular Carcinoma;Unfavorable - validated prognostic\n  chromosome:17\ntissue_category_rna takes tissue groups (Heart muscle, Intestine, Lymphoid tissue,\nBrain, ...), not single tissues. prognostic needs the full TCGA name and one of\nFavorable/Unfavorable - potential/validated prognostic; shorter forms give 0 hits. A\n'Secreted to blood' filter misses leakage markers such as troponins.\n\ncolumns: comma-separated HPA codes, e.g. g (gene), eg (Ensembl), gd (description),\nup (UniProt), rnats / rnatsm (tissue specificity / specific nTPM), rnascs / rnascsm\n(single cell), secl (secretome), blconcia / blconcms (plasma pg/L), relih, scml, pc.\nA group name (TISSUE_RNA, SC_RNA, BLOOD_RNA, BRAIN_RNA, TISSUE_IHC, ...) expands to all\nits codes; keep columns short for long gene lists. Unknown codes are dropped silently.",
+   "input_schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "filter_query": {
+      "type": "string"
+     },
+     "columns": {
+      "default": "g,eg,gd",
+      "type": "string"
+     },
+     "limit": {
+      "default": 50,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "filter_query"
+    ]
+   }
+  }
+ ],
+ "eval_csv": null,
+ "eval_rows": [],
+ "client": "MCP/hpa/hpa_client.py",
+ "hash": "eb95385455c25417a1961670a7ecf08d34c604a1dcb115aecfab476d3095c6c9",
+ "skill": {
+  "path": "skills/hpa/SKILL.md",
+  "frontmatter": {
+   "name": "hpa",
+   "description": "Looks up where human genes and proteins are expressed in the Human Protein Atlas (HPA, proteinatlas.org) - RNA levels across tissues, single cell types, blood immune cells and brain regions; IHC antibody staining in normal and tumor tissue; subcellular location; secretion and plasma concentration; and cancer survival associations. Use when the user asks which tissues or cell types express a gene, whether a protein is tissue-specific or enriched, where in the cell it localizes, whether it is secreted or measurable in blood, whether a gene is prognostic in a cancer, or for a list of genes enriched in a tissue or cell type, or mentions HPA, Human Protein Atlas, nTPM or IHC."
+  },
+  "code_blocks": [
+   {
+    "lang": "bash",
+    "code": "H=~/.claude/skills/hpa/scripts/hpa.py   # Claude Code path; elsewhere, this skill's scripts/hpa.py\npython3 -I $H resolve HER2\n"
+   },
+   {
+    "lang": "",
+    "code": "HPA lookup:\n- [ ] 1. resolve -> exactly one EXACT gene (or ask the user)\n- [ ] 2. fetch the data the question needs (table below)\n- [ ] 3. check every claim against \"Before answering\"\n- [ ] 4. write the answer in the matching format, citing release and gene page\n"
+   }
+  ],
+  "mentioned_tools": []
+ },
+ "learned_at": "2026-12-01T11:40:26Z"
+}

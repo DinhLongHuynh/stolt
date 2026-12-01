@@ -1,0 +1,27 @@
+{
+ "method": "GET",
+ "url": "https://www.ebi.ac.uk/ebisearch/ws/rest/sra-sample?format=JSON&query=%28country%3A%22Sweden%22%29+AND+tag%3Apathogen+AND+scientific_name%3A%22Escherichia+coli%22&size=0&facetfields=TAXON&facetcount=3",
+ "body": null,
+ "status": 200,
+ "headers": {
+  "Cache-Control": "private,max-age=60",
+  "X-EBI-Search-Version": "77.3",
+  "X-EBI-Search-Total-Results": "5054",
+  "Content-Type": "application/json;charset=UTF-8",
+  "Access-Control-Expose-Headers": "X-EBI-Search-Version,X-EBI-Search-RetrievableHits,X-EBI-Search-RetrievableFacets,X-EBI-Search-Querystring,X-EBI-Search-Query-Parameters,X-EBI-Search-Total-Results,X-EBI-Search-Max-suggested-terms",
+  "strict-transport-security": "max-age=31536000; includeSubDomains; preload",
+  "Date": "Tue, 01 Dec 2026 11:42:25 GMT",
+  "X-EBI-Search-RetrievableHits": "100000",
+  "X-EBI-Search-RetrievableFacets": "1000",
+  "Keep-Alive": "timeout=60",
+  "X-EBI-Search-Querystring": "(country:\"Sweden\") AND tag:pathogen AND scientific_name:\"Escherichia coli\"",
+  "Transfer-Encoding": "chunked",
+  "ETag": "\"7372612d73616d706c655f5475652c20312044656320323032362031313a33393a303020474d54\"",
+  "Connection": "close",
+  "X-Robots-Tag": "noindex,nofollow",
+  "Last-Modified": "Tue, 1 Dec 2026 11:39:00 GMT",
+  "X-EBI-Search-Max-suggested-terms": "15",
+  "X-EBI-Search-Query-Parameters": "domain:sra-sample; start:0; size:0; sort:score; order:descending"
+ },
+ "data": "eyJoaXRDb3VudCI6NTA1NCwiZW50cmllcyI6W10sImZhY2V0cyI6W3siaWQiOiJUQVhPTiIsImxhYmVsIjoiT3JnYW5pc21zIiwidG90YWwiOjEyMCwiZmFjZXRWYWx1ZXMiOlt7ImxhYmVsIjoiRXNjaGVyaWNoaWEgY29saSIsInZhbHVlIjoiNTYyIiwiY291bnQiOjQ4NzF9LHsibGFiZWwiOiJFc2NoZXJpY2hpYSBjb2xpIEstMTIiLCJ2YWx1ZSI6IjgzMzMzIiwiY291bnQiOjM1fSx7ImxhYmVsIjoiRXNjaGVyaWNoaWEgY29saSBPMjViOkg0IiwidmFsdWUiOiI5NDEyODAiLCJjb3VudCI6Mjl9XX1dfQ=="
+}

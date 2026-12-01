@@ -1,0 +1,21 @@
+{
+ "method": "GET",
+ "url": "https://www.proteinatlas.org/api/search_download.php?search=gene_name%3AALB&format=json&columns=g%2Cgs%2Ceg%2Cup%2Cgd&compress=no",
+ "body": null,
+ "status": 200,
+ "headers": {
+  "Date": "Tue, 01 Dec 2026 11:40:24 GMT",
+  "Server": "Apache",
+  "X-Total-Results": "2",
+  "Strict-Transport-Security": "max-age=31536000;",
+  "Access-Control-Allow-Origin": "*",
+  "Upgrade": "h2",
+  "Connection": "Upgrade, close",
+  "Vary": "Accept-Encoding",
+  "Content-Security-Policy": "upgrade-insecure-requests;",
+  "Cache-Control": "max-age=0, no-cache, no-store, must-revalidate",
+  "Transfer-Encoding": "chunked",
+  "Content-Type": "application/json"
+ },
+ "data": "W3siR2VuZSI6IkFMQiIsIkdlbmUgc3lub255bSI6W10sIkVuc2VtYmwiOiJFTlNHMDAwMDAxNjM2MzEiLCJHZW5lIGRlc2NyaXB0aW9uIjoiQWxidW1pbiIsIlVuaXByb3QiOlsiUDAyNzY4Il19LHsiR2VuZSI6IkZCRjEiLCJHZW5lIHN5bm9ueW0iOlsiQUxCIiwiRkJGLTEiLCJGTEowMDEwMyIsIktJQUExODYzIl0sIkVuc2VtYmwiOiJFTlNHMDAwMDAxODg4NzgiLCJHZW5lIGRlc2NyaXB0aW9uIjoiRmFzIGJpbmRpbmcgZmFjdG9yIDEiLCJVbmlwcm90IjpbIlE4VEVTNyJdfV0="
+}
