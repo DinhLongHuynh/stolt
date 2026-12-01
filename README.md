@@ -2,7 +2,7 @@
 
 AI agents built on open-weight or frontier models are already good at reasoning. What they lack is access to specific, high-quality data and the know-how to use it. Sweden has that data through SciLifeLab. This repo gives agents a **toolkit** for reaching it.
 
-Each SciLifeLab service ships as two pieces that cover the same API. Use either one, or both together:
+Service integrations can include a standalone skill, an MCP server, or both. Each can be used independently. Check the skill instructions and the MCP tool list for supported operations:
 
 | Piece          | Folder              | What it does                                                                                     |
 | -------------- | ------------------- | ------------------------------------------------------------------------------------------------ |
@@ -20,6 +20,9 @@ Each SciLifeLab service ships as two pieces that cover the same API. Use either 
 | [SciLifeLab Publications](https://publications.scilifelab.se) | SciLifeLab Data Centre | Which papers used a SciLifeLab facility, and how many per year or facility? | [`skills/publications`](skills/publications/SKILL.md) | [`MCP/publications`](MCP/publications/) | developing | Dec 1, 2026 |
 | [AIDA Data Hub](https://datahub.aida.scilifelab.se) | AIDA / SciLifeLab | Which medical imaging datasets (radiology, pathology) exist for AI, and how to get access? | [`skills/aida-datahub`](skills/aida-datahub/SKILL.md) | [`MCP/aida-datahub`](MCP/aida-datahub/) | developing | Dec 1, 2026 |
 | [SciLifeLab Data Repository](https://figshare.scilifelab.se) | SciLifeLab Data Centre (Figshare) | Which SciLifeLab datasets, software and files exist on a topic, under which licence and version? | [`skills/data-repository`](skills/data-repository/SKILL.md) | [`MCP/data-repository`](MCP/data-repository/) | developing | Dec 1, 2026 |
+| [Metabolic Atlas](https://metabolicatlas.org/) | NBIS / SciLifeLab | Which genome-scale metabolic models are available, and what versions do they have? | [`skills/metabolic-atlas`](skills/metabolic-atlas/SKILL.md) | [`MCP/metabolic-atlas`](MCP/metabolic-atlas/) | developing | Dec 1, 2026 |
+| [SciLifeLab Serve](https://serve.scilifelab.se/) | SciLifeLab Data Centre | Which public research apps and models are hosted, and how can I use them? | [`skills/scilifelab-serve`](skills/scilifelab-serve/SKILL.md) | [`MCP/scilifelab-serve`](MCP/scilifelab-serve/) | developing | Dec 1, 2026 |
+| [BioImage Model Zoo](https://bioimage.io/) | AI4Life | Which microscopy models match my task and input format? | [`skills/bioimage-model-zoo`](skills/bioimage-model-zoo/SKILL.md) | [`MCP/bioimage-model-zoo`](MCP/bioimage-model-zoo/) | developing | Dec 1, 2026 |
 
 More services will be added.
 
@@ -38,11 +41,32 @@ eval/                      Evaluation data
 ```
 
 ## Using a skill
-(instruction comes later)
+
+Install the service's `skills/<service>/` folder into your agent's skill directory, or point the agent directly to its `SKILL.md`. The examples call public endpoints with curl. No MCP connection is required.
 
 ## Using an MCP server
-(instruction comes later)
 
+Start one server per service and assign each its own port:
+
+```bash
+cd MCP/metabolic-atlas
+DO_NOT_TRACK=1 HOST=127.0.0.1 PORT=8100 uv run --python 3.12 --with-requirements requirements.txt server.py
+```
+
+Connect a Streamable HTTP MCP client to `http://127.0.0.1:8100/mcp`. Metabolic Atlas, SciLifeLab Serve and BioImage Model Zoo bind to loopback by default. For remote deployment, specify the listener with `HOST`, terminate HTTPS at the ingress and configure authorization before exposing the endpoint. If the deployment requires a bearer token, supply it through the MCP client's secret configuration. Keep it out of skills, prompts and tracked files. The upstream public lookups require no credentials.
+
+## Browse and download packages
+
+From the repository root, run `DO_NOT_TRACK=1 HOST=127.0.0.1 PORT=8000 uv run --python 3.12 app/server.py`. Open the [catalogue](http://127.0.0.1:8000/) to download a Skill or MCP server ZIP or expand a service's installation instructions.
+
+To enable the **Run Human-GEM check** button, start the Metabolic Atlas server on port 8100 as above. From the repository root, start the catalogue with MCP support instead:
+
+```bash
+DO_NOT_TRACK=1 HOST=127.0.0.1 PORT=8000 STOLT_LOCAL_MCP_PORT=8100 \
+  uv run --python 3.12 --with-requirements MCP/metabolic-atlas/requirements.txt app/server.py
+```
+
+The button connects to the local MCP server, lists tools and looks up Human-GEM against the live public API.
 
 ## Adding a service
 

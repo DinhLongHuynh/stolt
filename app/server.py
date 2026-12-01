@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import ast
+import asyncio
 import io
 import json
 import mimetypes
@@ -21,6 +22,8 @@ SHOW_EXAMPLES = os.getenv("SHOW_EXAMPLES", "") not in ("", "0", "false")
 # Where install prompts tell agents to download from. Set REPO_URL="" to use this app's own links.
 REPO_URL = os.getenv("REPO_URL", "https://github.com/DinhLongHuynh/stolt")
 REPO_BRANCH = os.getenv("REPO_BRANCH", "main")
+LOCAL_MCP_PORT = os.getenv("STOLT_LOCAL_MCP_PORT")
+HUMAN_GEM_SOURCE = "https://metabolicatlas.org/api/v2/repository/integrated_models/Human-GEM"
 IGNORED = {"__pycache__", ".DS_Store", ".git", ".venv", "node_modules"}
 
 
@@ -239,12 +242,22 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self) -> None:
         path = unquote(urlparse(self.path).path)
+        local_check = bool(LOCAL_MCP_PORT) and self.server.server_address[0] == "127.0.0.1"
 
         if path in ("/", "/index.html"):
             self._send((APP_DIR / "index.html").read_bytes(), "text/html; charset=utf-8")
         elif path == "/api/catalog":
-            data = {"repo": repo_info(), "skills": scan_skills(), "mcp": scan_mcp()}
+            data = {"repo": repo_info(), "skills": scan_skills(), "mcp": scan_mcp(), "local_check": local_check}
             self._send(json.dumps(data, ensure_ascii=False).encode(), "application/json; charset=utf-8")
+        elif path == "/api/local-check" and local_check:
+            try:
+                data = asyncio.run(check_metabolic_atlas())
+                status = HTTPStatus.OK
+            except Exception as error:
+                self.log_error("Local MCP check failed (%s)", type(error).__name__)
+                data = {"error": "The Human-GEM tool call failed. Check the local MCP server and try again."}
+                status = HTTPStatus.BAD_GATEWAY
+            self._send(json.dumps(data).encode(), "application/json; charset=utf-8", status)
         elif path == "/healthz":
             self._send(b"ok\n", "text/plain")
         elif path.startswith("/files/"):
@@ -262,9 +275,34 @@ class Handler(BaseHTTPRequestHandler):
             if name not in known:
                 return self._not_found()
             self._send(_zip_folder(base / name), "application/zip",
-                       extra={"Content-Disposition": f'attachment; filename="{name}.zip"'})
+                       extra={"Content-Disposition": f'attachment; filename="{name}-{kind}.zip"'})
         else:
             self._not_found()
+
+
+async def check_metabolic_atlas() -> dict:
+    from fastmcp import Client
+
+    async with Client(f"http://127.0.0.1:{int(LOCAL_MCP_PORT)}/mcp", timeout=25) as client:
+        tools = [tool.name for tool in await client.list_tools()]
+        if not {"list_models", "get_model"} <= set(tools):
+            raise ValueError("Missing expected Metabolic Atlas tools")
+        result = (await client.call_tool("get_model", {"name": "Human-GEM"})).data
+        model = result["model"]
+        if (
+            model["short_name"] != "Human-GEM"
+            or model["sample"]["organism"] != "Homo sapiens"
+            or not model["version"]
+            or result["source"] != HUMAN_GEM_SOURCE
+        ):
+            raise ValueError("Unexpected Human-GEM record")
+        return {
+            "tools": tools,
+            "model": model["short_name"],
+            "version": model["version"],
+            "organism": model["sample"]["organism"],
+            "source": HUMAN_GEM_SOURCE,
+        }
 
 
 def main() -> None:
