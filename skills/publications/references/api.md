@@ -1,0 +1,130 @@
+# SciLifeLab Publications DB API reference
+
+Base URL `B=https://publications.scilifelab.se`. Public, read-only, no login. Every HTML page has a
+JSON twin: add `.json`. Source code: github.com/ScilifelabDataCentre/Publications
+(`publications/main.py` holds the routes). Checked 2026-12-01: 10,488 papers, 71 labels.
+
+The site is slow and flaky: the same call can take 0.2 s or time out at 60 s, and it sometimes
+returns `503 Service Temporarily Unavailable`. Use `--max-time 30`, retry once after a few
+seconds, and cache what you fetched.
+
+## Routes
+
+| Route | Returns | Size / speed |
+|---|---|---|
+| `$B/labels.json` | `labels[]`: `value`, `started`, `ended`, `publications_count` (all-time) | 35 KB, fast |
+| `$B/label/{label}.json` | `value`, `started`, `ended`, `publications_count`, `publications[]` (full) | ~3 KB per paper: Cryo-EM 0.9 MB; NGI >10 MB (times out) |
+| `$B/publications/years.json` | `year_counts`: `[["2026", 931], ...]` | tiny, fast |
+| `$B/publications/{YYYY}.json` | `year`, `publications_count`, `full: true`, `publications[]` | ~3.5 MB, 5-15 s |
+| `$B/publications/{YYYY}.json?full=false` | same papers without `authors`, `iuid`, `abstract` | ~0.5 MB, <1 s |
+| `$B/publications.json?full=false` | all papers, compact | 6 MB |
+| `$B/publications/recent.json` | newest 20 | fast |
+| `$B/publications/no_pmid.json`, `no_doi.json`, `no_label.json` | curation lists | |
+| `$B/search.json?terms=...` | `terms`, `publications_count`, `publications[]` (full) | fast for rare words |
+| `$B/publication/{iuid}.json` | one paper (full) | fast |
+| `$B/researcher/{ORCID or iuid}.json` | `family`, `given`, `orcid`, `affiliations`, `publications[]` | fast |
+| `$B/researchers_json` | all researchers (note the underscore) | 7.5 MB |
+| `$B/journals.json`, `$B/journal/{title or ISSN}.json` | journals; one journal's papers | journal pages can time out |
+
+**Not found is not a 404.** An unknown label, IUID or researcher answers `303` → the HTML home
+page. Without `curl -L` you get an empty body; with redirects followed you get HTML with status
+200. Check the `Content-Type` is `application/json`. Label routes ignore case
+(`label/cryo-em.json` works), but the label *inside* each paper is the exact `value`.
+
+## Publication record
+
+```
+iuid                 32 hex chars; links.display.href is the web page
+title
+authors[]            {family, given, initials, orcid?, researcher?{href}}  (absent if full=false)
+type                 "journal-article" or "journal article"
+published            "YYYY-MM-DD"; day/month can be 00 ("2026-12-00"); can be in the future
+journal              {title, issn, issn-l, volume, issue, pages}   no year field
+doi, pmid            either can be null; pmid is a string
+labels               {label: qualifier}; qualifier "Service", "Collaborative", ... or null;
+                     can be {} (treat a list or null as no qualifiers)
+abstract             can be null; may contain HTML tags
+xrefs[]              {db, key} cross-references, e.g. {"db": "pmc", "key": "PMC11000595"}
+created, modified
+```
+
+Derive the year from `published[:4]`. The `years.json` counts use the same rule.
+
+## Labels
+
+71 labels, many of them retired units (`ended` set, e.g. `Advanced FISH Technologies`
+2021-2022). `started`/`ended` can be `""` or `null`. Families to know:
+
+- **NGI:** umbrella `National Genomics Infrastructure` (from 2020) plus technology labels
+  (`NGI Short read`, `NGI Long read`, `NGI Single cell`, ...) and old site labels
+  (`NGI Stockholm (Genomics Production)`, `NGI Uppsala (SNP&SEQ Technology Platform)`, ... 2013-2019).
+  One paper often has several. "NGI" does not appear in the umbrella label's name.
+- **Bioinformatics:** `Bioinformatics (NBIS)`, `Bioinformatics Support for Computational Resources`,
+  `Bioinformatics Support, Infrastructure and Training`, `Bioinformatics Long-term Support WABI`, ...
+- **Clinical Genomics:** umbrella `Clinical Genomics` plus one label per city.
+
+So label counts overlap. To count papers for a family, take the union of IUIDs/DOIs.
+
+## Search semantics (from `publications/search.py`)
+
+- Splits terms on spaces; strips `doi:`/`pmid:` prefixes; lower-cases.
+- Each word is a **prefix** match against indexes of title words, author names, DOI, PMID,
+  published date, ISSN, journal, xrefs, notes and label words. Results are the **union** (OR).
+- An ORCID-shaped term also returns that researcher's papers.
+- `"quoted"` disables prefix matching for one whole key: a multi-word phrase returns nothing.
+- Results are sorted by `published`, newest first. Abstracts are not indexed.
+
+So: `TP53` → 16 papers; `single cell` → 1,631 (either word); filter locally for all words.
+
+### Filter: all words, one label, one year
+
+```bash
+curl -s --max-time 30 "https://publications.scilifelab.se/search.json?terms=single+cell" | python3 -c '
+import json, sys
+words = ["single", "cell"]
+pubs = json.load(sys.stdin)["publications"]
+keep = [p for p in pubs if all(w in p["title"].lower() for w in words)
+        and "National Genomics Infrastructure" in (p.get("labels") or {})
+        and p["published"].startswith("2025")]
+print(len(pubs), "server hits;", len(keep), "kept")
+for p in keep[:5]: print(p["published"], p["doi"], p["title"][:80])'
+```
+
+### Filter: label counts for one year
+
+```bash
+curl -s --max-time 30 "https://publications.scilifelab.se/publications/2023.json?full=false" | python3 -c '
+import json, sys, collections
+pubs = json.load(sys.stdin)["publications"]
+c = collections.Counter(l for p in pubs for l in (p.get("labels") or {}))
+print(len(pubs), "papers")
+for label, n in c.most_common(5): print(n, label)'
+```
+
+2023: 883 papers; National Genomics Infrastructure 254, Bioinformatics Support for Computational
+Resources 231, NGI Short read 181.
+
+### DOI or PMID → paper
+
+```bash
+curl -s --max-time 30 "https://publications.scilifelab.se/search.json?terms=10.1111/nph.71745" | python3 -c '
+import json, sys
+for p in json.load(sys.stdin)["publications"]:
+    if (p["doi"] or "").lower() == "10.1111/nph.71745":
+        print(p["title"], p["pmid"], p["labels"])'
+```
+
+→ Cryo-EM (Service), PMID 43039860.
+
+## The MCP client
+
+`MCP/publications/publications_client.py` (standard library) wraps all of this: label
+resolution with suggestions, filter-then-count with `matched_count`/`returned_count`, a 24 h disk
+cache in `~/.cache/stolt/publications/`, 30 s per attempt + one retry + a 65 s deadline, and a
+stale-cache fallback when the site is down. Every result has `provenance.calls[]` with the exact
+URLs and retrieval times.
+
+## Out of scope
+
+`publications-affiliated.scilifelab.se`: papers by SciLifeLab-affiliated researchers, a separate
+database not covered by this skill. The write API (needs an API key) is not used.

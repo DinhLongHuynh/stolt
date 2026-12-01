@@ -1,0 +1,2 @@
+# No Python packages needed: the skill calls the public JSON API with curl
+# and parses it with python3's standard library.
