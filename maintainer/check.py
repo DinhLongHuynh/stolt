@@ -4,12 +4,14 @@
     python -m maintainer.check -s data-repository --mode replay --drift rename-published-date
     python -m maintainer.check --layers contract --json maintainer/report/latest.json
 
-Exit code: 0 all green, 1 something stale, 2 something broken.
+Exit code: 0 all green, 1 something stale/unreachable, 2 something broken.
 Layers (each module exposes `run(service: str, ctx: dict) -> list[finding]`):
-  contract  server/skill/eval conventions (owner: builder A)
-  schema    published schema diff vs snapshot + spec probes from probes/<svc>.json (builder A)
-  builtin   the service's own health hooks: PROBES / selftest / schema_warnings (builder B)
-  eval      eval CSV answers still hold (builder B)
+  contract  server/skill/eval conventions                       (layers/contract.py)
+  skill     SKILL.md tool names exist + code blocks run           (layers/skill.py)
+  shape     learned tool calls: response shape vs baseline        (layers/shape.py)
+  eval      learned eval assertions still hold (data drift)       (layers/eval.py)
+  builtin   optional service hooks (PROBES / selftest / ...)      (layers/builtin.py)
+See ~/.../files/maintainer/DESIGN.md for the full design.
 """
 from __future__ import annotations
 
@@ -23,7 +25,7 @@ from typing import Any, Dict, List
 from . import net
 from .core import BROKEN, LABEL, Timer, finding, now, services, worst
 
-LAYERS = ["contract", "schema", "builtin", "eval"]
+LAYERS = ["contract", "skill", "shape", "eval", "builtin"]
 
 
 def run_service(service: str, layers: List[str], ctx: Dict[str, Any]) -> List[Dict[str, Any]]:
@@ -86,7 +88,7 @@ def main(argv=None) -> int:
         with open(a.json, "w") as f:
             json.dump(rep, f, indent=1)
     print(table(rep))
-    return {"GREEN": 0, "STALE": 1, "BROKEN": 2}[rep["overall"]]
+    return {"GREEN": 0, "UNREACHABLE": 1, "STALE": 1, "BROKEN": 2}[rep["overall"]]
 
 
 if __name__ == "__main__":

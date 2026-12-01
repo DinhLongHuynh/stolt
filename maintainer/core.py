@@ -15,9 +15,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SKIP = {"example-mcp"}
 
 # Finding status, worst last. Service status = worst finding.
-OK, SKIPPED, STALE, BROKEN = "ok", "skip", "stale", "broken"
-_RANK = {OK: 0, SKIPPED: 0, STALE: 1, BROKEN: 2}
-LABEL = {OK: "GREEN", SKIPPED: "GREEN", STALE: "STALE", BROKEN: "BROKEN"}
+OK, SKIPPED, UNREACHABLE, STALE, BROKEN = "ok", "skip", "unreachable", "stale", "broken"
+# UNREACHABLE = upstream outage / rate limit in live mode: reported, never repaired.
+_RANK = {OK: 0, SKIPPED: 0, UNREACHABLE: 1, STALE: 2, BROKEN: 3}
+LABEL = {OK: "GREEN", SKIPPED: "GREEN", UNREACHABLE: "UNREACHABLE", STALE: "STALE", BROKEN: "BROKEN"}
 
 
 def finding(service: str, layer: str, check: str, status: str, detail: str = "",
