@@ -1,0 +1,2 @@
+# No Python packages needed: the skill calls the public Figshare API with curl
+# and parses JSON with python3's standard library.
