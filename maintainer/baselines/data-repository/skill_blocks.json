@@ -1,0 +1,12 @@
+{
+ "recorded_at": "2026-12-01T11:58:06Z",
+ "max_blocks": 4,
+ "blocks": [
+  {
+   "lines": "30-45",
+   "lang": "bash",
+   "sha1": "3289664b54ebc498",
+   "recorded": true
+  }
+ ]
+}
