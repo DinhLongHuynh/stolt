@@ -1,0 +1,21 @@
+{
+ "method": "GET",
+ "url": "https://serve.scilifelab.se/openapi/v1/public-apps/5684",
+ "accept": null,
+ "body": null,
+ "status": 200,
+ "headers": {
+  "Server": "nginx",
+  "Date": "Tue, 01 Dec 2026 12:28:42 GMT",
+  "Content-Type": "application/json",
+  "Content-Length": "411",
+  "Connection": "close",
+  "Allow": "GET, HEAD, OPTIONS",
+  "Vary": "origin, Cookie",
+  "X-Frame-Options": "DENY",
+  "X-Content-Type-Options": "nosniff",
+  "Referrer-Policy": "same-origin",
+  "Cross-Origin-Opener-Policy": "same-origin"
+ },
+ "data": "eyJhcHAiOiB7ImlkIjogNTY4NCwgIm5hbWUiOiAiQURNRVQtYWkgcHJlZGljdGl2ZSBtb2RlbHMiLCAidXJsIjogImh0dHBzOi8vYWRtZXQtYWkuc2VydmUuc2NpbGlmZWxhYi5zZSIsICJkZXNjcmlwdGlvbiI6ICJIb3N0ZWQgaW5zdGFuY2Ugb2YgQURNRVQtYWkgcHJlZGljdGl2ZSBtb2RlbHMgd2l0aCA0MSBlbmRwb2ludHMiLCAiY3JlYXRlZF9vbiI6ICIyMDI2LTEwLTA4VDE1OjAzOjU0Ljg1MFoiLCAidXBkYXRlZF9vbiI6ICIyMDI2LTEwLTA4VDE1OjAzOjU0Ljg1MFoiLCAiYWNjZXNzIjogInB1YmxpYyIsICJsYXRlc3RfdXNlcl9hY3Rpb24iOiAiQ3JlYXRpbmciLCAiazhzX3VzZXJfYXBwX3N0YXR1cyI6ICJSdW5uaW5nIiwgImFwcF9zdGF0dXMiOiAiUnVubmluZyIsICJhcHBfdHlwZSI6ICJDdXN0b20gQXBwIn19"
+}
