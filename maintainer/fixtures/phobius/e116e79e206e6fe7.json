@@ -1,0 +1,14 @@
+{
+ "method": "POST",
+ "url": "https://phobius.sbc.su.se/api/predict",
+ "body": "{\"sequence\": \">seq1\\nZZZZQQQ\\n\", \"plot\": false}",
+ "status": 200,
+ "headers": {
+  "Server": "nginx",
+  "Date": "Tue, 01 Dec 2026 11:38:11 GMT",
+  "Content-Type": "application/json",
+  "Content-Length": "171",
+  "Connection": "close"
+ },
+ "data": "eyJwcmVkaWN0aW9ucyI6W3siaWQiOiJzZXExIiwibGVuZ3RoIjo3LCJ0cmFuc21lbWJyYW5lX2NvdW50IjowLCJzaWduYWxfcGVwdGlkZSI6ZmFsc2UsImNsZWF2YWdlX3NpdGUiOm51bGwsInRvcG9sb2d5IjoiaSIsImZlYXR1cmVzIjpbeyJsYWJlbCI6Ik8iLCJzdGFydCI6MSwic3RvcCI6N31dfV19"
+}

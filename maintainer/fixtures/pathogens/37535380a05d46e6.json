@@ -1,0 +1,27 @@
+{
+ "method": "GET",
+ "url": "https://www.ebi.ac.uk/ebisearch/ws/rest/sra-sample?query=%28country%3A%22Sweden%22%29%20AND%20tag%3Apathogen%20AND%20scientific_name%3A%22Campylobacter%22&size=0&format=JSON&facetfields=TAXON&facetcount=10",
+ "body": null,
+ "status": 200,
+ "headers": {
+  "Cache-Control": "private,max-age=60",
+  "X-EBI-Search-Version": "77.3",
+  "X-EBI-Search-Total-Results": "1875",
+  "Content-Type": "application/json;charset=UTF-8",
+  "Access-Control-Expose-Headers": "X-EBI-Search-Version,X-EBI-Search-RetrievableHits,X-EBI-Search-RetrievableFacets,X-EBI-Search-Querystring,X-EBI-Search-Query-Parameters,X-EBI-Search-Total-Results,X-EBI-Search-Max-suggested-terms",
+  "strict-transport-security": "max-age=31536000; includeSubDomains; preload",
+  "Date": "Tue, 01 Dec 2026 11:38:10 GMT",
+  "X-EBI-Search-RetrievableHits": "100000",
+  "X-EBI-Search-RetrievableFacets": "1000",
+  "Keep-Alive": "timeout=60",
+  "X-EBI-Search-Querystring": "(country:\"Sweden\") AND tag:pathogen AND scientific_name:\"Campylobacter\"",
+  "Transfer-Encoding": "chunked",
+  "ETag": "\"7372612d73616d706c655f4d6f6e2c203330204e6f7620323032362030343a31323a303020474d54\"",
+  "Connection": "close",
+  "X-Robots-Tag": "noindex,nofollow",
+  "Last-Modified": "Mon, 30 Nov 2026 04:12:00 GMT",
+  "X-EBI-Search-Max-suggested-terms": "15",
+  "X-EBI-Search-Query-Parameters": "domain:sra-sample; start:0; size:0; sort:score; order:descending"
+ },
+ "data": "eyJoaXRDb3VudCI6MTg3NSwiZW50cmllcyI6W10sImZhY2V0cyI6W3siaWQiOiJUQVhPTiIsImxhYmVsIjoiT3JnYW5pc21zIiwidG90YWwiOjI0LCJmYWNldFZhbHVlcyI6W3sibGFiZWwiOiJDYW1weWxvYmFjdGVyIGplanVuaSIsInZhbHVlIjoiMTk3IiwiY291bnQiOjE2Nzd9LHsibGFiZWwiOiJDYW1weWxvYmFjdGVyIGNvbGkiLCJ2YWx1ZSI6IjE5NSIsImNvdW50IjoxMDl9LHsibGFiZWwiOiJDYW1weWxvYmFjdGVyIGplanVuaSBzdWJzcC4gamVqdW5pIiwidmFsdWUiOiIzMjAyMiIsImNvdW50IjoyNn0seyJsYWJlbCI6IkNhbXB5bG9iYWN0ZXIgbGFyaSIsInZhbHVlIjoiMjAxIiwiY291bnQiOjIzfSx7ImxhYmVsIjoiQ2FtcHlsb2JhY3RlciByZWN0dXMiLCJ2YWx1ZSI6IjIwMyIsImNvdW50Ijo2fSx7ImxhYmVsIjoiQ2FtcHlsb2JhY3RlciBzcC4iLCJ2YWx1ZSI6IjIwNSIsImNvdW50Ijo2fSx7ImxhYmVsIjoiQ2FtcHlsb2JhY3RlciB1cHNhbGllbnNpcyIsInZhbHVlIjoiMjgwODAiLCJjb3VudCI6NH0seyJsYWJlbCI6IkNhbXB5bG9iYWN0ZXIgY29uY2lzdXMiLCJ2YWx1ZSI6IjE5OSIsImNvdW50IjozfSx7ImxhYmVsIjoiQ2FtcHlsb2JhY3RlciB2b2x1Y3JpcyIsInZhbHVlIjoiMTAzMTU0MiIsImNvdW50IjozfSx7ImxhYmVsIjoiQ2FtcHlsb2JhY3RlciB1cHNhbGllbnNpcyBEU00gNTM2NSIsInZhbHVlIjoiMTEyMTI2OSIsImNvdW50IjoyfV19XX0="
+}

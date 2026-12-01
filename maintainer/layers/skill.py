@@ -31,7 +31,7 @@ RUNNABLE = {"bash", "sh", "shell", "zsh", "python", "python3", "py"}
 VERBS = {"get", "list", "search", "find", "fetch", "count", "resolve", "predict", "read", "lookup", "query",
          "describe", "show", "browse", "retrieve", "download", "summarize", "summarise", "lookup", "compare",
          "translate", "convert", "liftover", "run", "submit", "check", "validate", "explain"}
-_IDENT = re.compile(r"`([a-z][a-z0-9]*(?:_[a-z0-9]+)+)\s*(?:\([^`]*\))?`")
+_IDENT = re.compile(r"`([a-z][a-z0-9]*(?:_[a-z0-9]+)*)\s*(?:\([^`]*\))?`")
 _PLACEHOLDER = re.compile(r"<[A-Za-z_][A-Za-z0-9_ .-]*>")
 _INSTALL = re.compile(r"\b(pip3?\s+install|uv\s+(add|pip|sync|tool\s+install)|npm\s+(i|install)|brew\s+install|"
                       r"apt(-get)?\s+install|conda\s+install)\b")
@@ -79,9 +79,9 @@ def mentioned_tools(text: str, tools: List[Dict[str, Any]], service: str) -> Dic
     for n, line in sorted(seen.items(), key=lambda x: x[1]):
         if n in names:
             continue
-        if n.split("_")[0] in VERBS and n not in props and n not in fields:
+        if "_" in n and n.split("_")[0] in VERBS and n not in props and n not in fields:
             unknown.append({"name": n, "line": line})
-        else:
+        elif "_" in n:
             ignored.append(n)
     return {"exist": exist, "unknown": unknown, "ignored_identifiers": ignored, "server_tools": sorted(names)}
 

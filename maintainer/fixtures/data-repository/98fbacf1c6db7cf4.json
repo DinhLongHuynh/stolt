@@ -4,7 +4,7 @@
  "body": "{\"search_for\": \"ancient DNA\", \"institution\": 803, \"page_size\": 1000}",
  "status": 200,
  "headers": {
-  "Date": "Tue, 01 Dec 2026 11:37:37 GMT",
+  "Date": "Tue, 01 Dec 2026 11:38:00 GMT",
   "Content-Type": "application/json",
   "Content-Length": "6388",
   "Connection": "close",
