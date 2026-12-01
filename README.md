@@ -14,6 +14,7 @@ Each SciLifeLab service ships as two pieces that cover the same API. Use either 
 | Service                            | Provider          | What it answers                                    | Skill                                       | MCP                            | Status     | Date         |
 | ---------------------------------- | ----------------- | -------------------------------------------------- | ------------------------------------------- | ------------------------------ | ---------- | ------------ |
 | [SweFreq](https://swefreq.nbis.se) | NBIS / SciLifeLab | How common is a variant in Swedes (SweGen, ACpop)? | [`skills/swefreq`](skills/swefreq/SKILL.md) | [`MCP/swefreq`](MCP/swefreq/)  | developing | Nov 29, 2026 |
+| [Phobius](https://phobius.sbc.su.se) | Stockholm Bioinformatics Centre | Does a protein have transmembrane helices or a signal peptide, and what is its topology? | [`skills/phobius`](skills/phobius/SKILL.md) | [`MCP/phobius`](MCP/phobius/) | developing | Dec 1, 2026 |
 
 More services will be added.
 

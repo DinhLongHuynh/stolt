@@ -1,0 +1,3 @@
+# Python packages for the Phobius MCP server (phobius_client.py itself is standard library only).
+# Run: uv run --with-requirements requirements.txt server.py
+fastmcp>=2.3
