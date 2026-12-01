@@ -1,0 +1,176 @@
+{
+ "nuclei-segmentation-id": {
+  "types": {
+   "$": [
+    "dict"
+   ],
+   "$.count": [
+    "number"
+   ],
+   "$.coverage": [
+    "str"
+   ],
+   "$.models": [
+    "list"
+   ],
+   "$.models[*]": [
+    "dict"
+   ],
+   "$.models[*].description": [
+    "str"
+   ],
+   "$.models[*].id": [
+    "str"
+   ],
+   "$.models[*].license": [
+    "str"
+   ],
+   "$.models[*].name": [
+    "str"
+   ],
+   "$.models[*].nickname": [
+    "str"
+   ],
+   "$.models[*].rdf_source": [
+    "str"
+   ],
+   "$.models[*].tags": [
+    "list"
+   ],
+   "$.models[*].tags[*]": [
+    "str"
+   ],
+   "$.models[*].versions": [
+    "list"
+   ],
+   "$.models[*].versions[*]": [
+    "str"
+   ],
+   "$.source": [
+    "str"
+   ]
+  },
+  "nonempty": [
+   "$",
+   "$.coverage",
+   "$.models",
+   "$.models[*]",
+   "$.models[*].description",
+   "$.models[*].id",
+   "$.models[*].license",
+   "$.models[*].name",
+   "$.models[*].nickname",
+   "$.models[*].rdf_source",
+   "$.models[*].tags",
+   "$.models[*].tags[*]",
+   "$.models[*].versions",
+   "$.models[*].versions[*]",
+   "$.source"
+  ],
+  "nonnull": [
+   "$",
+   "$.count",
+   "$.coverage",
+   "$.models",
+   "$.models[*]",
+   "$.models[*].description",
+   "$.models[*].id",
+   "$.models[*].license",
+   "$.models[*].name",
+   "$.models[*].nickname",
+   "$.models[*].rdf_source",
+   "$.models[*].tags",
+   "$.models[*].tags[*]",
+   "$.models[*].versions",
+   "$.models[*].versions[*]",
+   "$.source"
+  ]
+ },
+ "nuclei-segmentation-topic": {
+  "types": {
+   "$": [
+    "dict"
+   ],
+   "$.count": [
+    "number"
+   ],
+   "$.coverage": [
+    "str"
+   ],
+   "$.models": [
+    "list"
+   ],
+   "$.models[*]": [
+    "dict"
+   ],
+   "$.models[*].description": [
+    "str"
+   ],
+   "$.models[*].id": [
+    "str"
+   ],
+   "$.models[*].license": [
+    "str"
+   ],
+   "$.models[*].name": [
+    "str"
+   ],
+   "$.models[*].nickname": [
+    "str"
+   ],
+   "$.models[*].rdf_source": [
+    "str"
+   ],
+   "$.models[*].tags": [
+    "list"
+   ],
+   "$.models[*].tags[*]": [
+    "str"
+   ],
+   "$.models[*].versions": [
+    "list"
+   ],
+   "$.models[*].versions[*]": [
+    "str"
+   ],
+   "$.source": [
+    "str"
+   ]
+  },
+  "nonempty": [
+   "$",
+   "$.coverage",
+   "$.models",
+   "$.models[*]",
+   "$.models[*].description",
+   "$.models[*].id",
+   "$.models[*].license",
+   "$.models[*].name",
+   "$.models[*].nickname",
+   "$.models[*].rdf_source",
+   "$.models[*].tags",
+   "$.models[*].tags[*]",
+   "$.models[*].versions",
+   "$.models[*].versions[*]",
+   "$.source"
+  ],
+  "nonnull": [
+   "$",
+   "$.count",
+   "$.coverage",
+   "$.models",
+   "$.models[*]",
+   "$.models[*].description",
+   "$.models[*].id",
+   "$.models[*].license",
+   "$.models[*].name",
+   "$.models[*].nickname",
+   "$.models[*].rdf_source",
+   "$.models[*].tags",
+   "$.models[*].tags[*]",
+   "$.models[*].versions",
+   "$.models[*].versions[*]",
+   "$.source"
+  ]
+ }
+}

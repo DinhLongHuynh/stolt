@@ -1,0 +1,22 @@
+[
+  {
+    "id": "platform-health",
+    "tool": "health",
+    "args": {},
+    "why": "Check the public platform API health response."
+  },
+  {
+    "id": "public-app-list",
+    "tool": "list_public_apps",
+    "args": {},
+    "why": "Check the public app list response."
+  },
+  {
+    "id": "admet-app",
+    "tool": "get_public_app",
+    "args": {
+      "app_id": 5684
+    },
+    "why": "Check the public catalogue record for ADMET-AI."
+  }
+]

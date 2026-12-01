@@ -1,0 +1,96 @@
+{
+ "service": "scilifelab-serve",
+ "tools": [
+  {
+   "name": "health",
+   "description": "Check the platform API availability.",
+   "input_schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {}
+   }
+  },
+  {
+   "name": "list_public_apps",
+   "description": "List the public catalogue and numeric app IDs.",
+   "input_schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {}
+   }
+  },
+  {
+   "name": "get_public_app",
+   "description": "Look up one catalogue entry by its numeric app ID (ADMET-AI is 5684).",
+   "input_schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "app_id": {
+      "exclusiveMinimum": 0,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "app_id"
+    ]
+   }
+  },
+  {
+   "name": "predict_admet",
+   "description": "Predict ADMET properties for one public or synthetic compound SMILES. Check unparsed as well as predictions.",
+   "input_schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "smiles": {
+      "maxLength": 1024,
+      "minLength": 1,
+      "type": "string"
+     }
+    },
+    "required": [
+     "smiles"
+    ]
+   }
+  }
+ ],
+ "eval_csv": "eval/scilifelab-serve.csv",
+ "eval_rows": [
+  {
+   "id": "serve-1",
+   "service": "scilifelab-serve",
+   "question": "What is the numeric SciLifeLab Serve app ID for ADMET-AI?",
+   "reference_answer": "The numeric app ID is 5684. The catalogue entry is for ADMET-ai predictive models.",
+   "source_url": "https://serve.scilifelab.se/openapi/v1/public-apps/5684",
+   "checked_on": "2026-12-01"
+  }
+ ],
+ "client": null,
+ "hash": "6c050410bcc65c3fe6fdb62ab309b26933602932f0cc6b130149351f0235025d",
+ "skill": {
+  "path": "skills/scilifelab-serve/SKILL.md",
+  "frontmatter": {
+   "name": "scilifelab-serve",
+   "description": "Discover public apps and models hosted by SciLifeLab Serve and look up their metadata, citation and API documentation. Use for service discovery and documented public research endpoints."
+  },
+  "code_blocks": [
+   {
+    "lang": "bash",
+    "code": "curl -fsS --max-time 20 https://serve.scilifelab.se/openapi/v1/are-you-there\ncurl -fsS --max-time 20 https://serve.scilifelab.se/openapi/v1/public-apps\ncurl -fsS --max-time 20 https://serve.scilifelab.se/openapi/v1/public-apps/5684\n"
+   },
+   {
+    "lang": "bash",
+    "code": "curl -fsSG --max-time 30 --data-urlencode 'smiles=CCO' https://admet-ai.serve.scilifelab.se/predict\n"
+   }
+  ],
+  "mentioned_tools": []
+ },
+ "eval_row_hashes": {
+  "serve-1": "df61214aef35f6b4"
+ },
+ "eval_assertion_hashes": {
+  "serve-1": "8aebb6926a1da8fe"
+ },
+ "learned_at": "2026-12-01T12:28:43Z"
+}

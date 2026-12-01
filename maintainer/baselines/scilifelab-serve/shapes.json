@@ -1,0 +1,198 @@
+{
+ "platform-health": {
+  "types": {
+   "$": [
+    "dict"
+   ],
+   "$.result": [
+    "dict"
+   ],
+   "$.result.status": [
+    "bool"
+   ],
+   "$.source": [
+    "str"
+   ]
+  },
+  "nonempty": [
+   "$",
+   "$.result",
+   "$.source"
+  ],
+  "nonnull": [
+   "$",
+   "$.result",
+   "$.result.status",
+   "$.source"
+  ]
+ },
+ "public-app-list": {
+  "types": {
+   "$": [
+    "dict"
+   ],
+   "$.apps": [
+    "list"
+   ],
+   "$.apps[*]": [
+    "dict"
+   ],
+   "$.apps[*].access": [
+    "str"
+   ],
+   "$.apps[*].app_status": [
+    "str"
+   ],
+   "$.apps[*].app_type": [
+    "str"
+   ],
+   "$.apps[*].created_on": [
+    "str"
+   ],
+   "$.apps[*].description": [
+    "str"
+   ],
+   "$.apps[*].id": [
+    "number"
+   ],
+   "$.apps[*].k8s_user_app_status": [
+    "str"
+   ],
+   "$.apps[*].latest_user_action": [
+    "str"
+   ],
+   "$.apps[*].name": [
+    "str"
+   ],
+   "$.apps[*].table_field": [
+    "dict"
+   ],
+   "$.apps[*].table_field.url": [
+    "str"
+   ],
+   "$.apps[*].updated_on": [
+    "str"
+   ],
+   "$.apps[*].url": [
+    "str"
+   ],
+   "$.source": [
+    "str"
+   ]
+  },
+  "nonempty": [
+   "$",
+   "$.apps",
+   "$.apps[*]",
+   "$.apps[*].access",
+   "$.apps[*].app_status",
+   "$.apps[*].app_type",
+   "$.apps[*].created_on",
+   "$.apps[*].description",
+   "$.apps[*].k8s_user_app_status",
+   "$.apps[*].latest_user_action",
+   "$.apps[*].name",
+   "$.apps[*].table_field",
+   "$.apps[*].table_field.url",
+   "$.apps[*].updated_on",
+   "$.apps[*].url",
+   "$.source"
+  ],
+  "nonnull": [
+   "$",
+   "$.apps",
+   "$.apps[*]",
+   "$.apps[*].access",
+   "$.apps[*].app_status",
+   "$.apps[*].app_type",
+   "$.apps[*].created_on",
+   "$.apps[*].description",
+   "$.apps[*].id",
+   "$.apps[*].k8s_user_app_status",
+   "$.apps[*].latest_user_action",
+   "$.apps[*].name",
+   "$.apps[*].table_field",
+   "$.apps[*].table_field.url",
+   "$.apps[*].updated_on",
+   "$.apps[*].url",
+   "$.source"
+  ]
+ },
+ "admet-app": {
+  "types": {
+   "$": [
+    "dict"
+   ],
+   "$.app": [
+    "dict"
+   ],
+   "$.app.access": [
+    "str"
+   ],
+   "$.app.app_status": [
+    "str"
+   ],
+   "$.app.app_type": [
+    "str"
+   ],
+   "$.app.created_on": [
+    "str"
+   ],
+   "$.app.description": [
+    "str"
+   ],
+   "$.app.id": [
+    "number"
+   ],
+   "$.app.k8s_user_app_status": [
+    "str"
+   ],
+   "$.app.latest_user_action": [
+    "str"
+   ],
+   "$.app.name": [
+    "str"
+   ],
+   "$.app.updated_on": [
+    "str"
+   ],
+   "$.app.url": [
+    "str"
+   ],
+   "$.source": [
+    "str"
+   ]
+  },
+  "nonempty": [
+   "$",
+   "$.app",
+   "$.app.access",
+   "$.app.app_status",
+   "$.app.app_type",
+   "$.app.created_on",
+   "$.app.description",
+   "$.app.k8s_user_app_status",
+   "$.app.latest_user_action",
+   "$.app.name",
+   "$.app.updated_on",
+   "$.app.url",
+   "$.source"
+  ],
+  "nonnull": [
+   "$",
+   "$.app",
+   "$.app.access",
+   "$.app.app_status",
+   "$.app.app_type",
+   "$.app.created_on",
+   "$.app.description",
+   "$.app.id",
+   "$.app.k8s_user_app_status",
+   "$.app.latest_user_action",
+   "$.app.name",
+   "$.app.updated_on",
+   "$.app.url",
+   "$.source"
+  ]
+ }
+}
