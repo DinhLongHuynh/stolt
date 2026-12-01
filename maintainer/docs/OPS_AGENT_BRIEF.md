@@ -101,10 +101,10 @@ How learn works and what to watch:
 Create `.github/workflows/maintainer.yml`.
 
 **Important:** GitHub runs `schedule` and `workflow_dispatch` workflows only from the repo's **default branch**
-(**`maintainer` on the fork**; `main` later on Long's repo). On `maintainer-ops` it can only be exercised with a
-`push` / `pull_request` trigger. So: include `schedule` (cron `"0 2 * * *"`) + `workflow_dispatch`, add
-`push: branches: [maintainer-ops]` for testing, and note in the PR that nightly runs start once it is merged into
-`maintainer`. Don't change the default branch or merge into `main` yourself.
+(`main` on the fork, and later on Long's repo). On `maintainer-ops` it can only be exercised with a `push` /
+`pull_request` trigger. So: include `schedule` (cron `"0 2 * * *"`) + `workflow_dispatch` for later, add
+`push: branches: [maintainer-ops]` for testing, and note in the PR that nightly runs start once this reaches the
+default branch. Don't change the default branch or merge into `main` yourself.
 
 Job (ubuntu-latest, `timeout-minutes: 20`, `concurrency: maintainer-nightly`):
 1. checkout → `astral-sh/setup-uv` → pin Python 3.12.
@@ -174,3 +174,17 @@ uv run --python 3.12 python -m unittest discover -s maintainer/tests  # unit tes
   dependency cache online first (offline mode can't download Python or packages).
 - "toolkit changed since learn" / "eval row changed since learn" → re-run `learn -s <svc>`.
 - `check` never writes into `MCP/` or `skills/`; if you see `__pycache__` there, delete it, don't commit it.
+
+---
+
+## Updates (newest last — read these after the brief; they override anything above)
+
+**U1 (13:27) — fork default branch is now `maintainer`.** Section "CI" above says `main`; ignore that. Scheduled
+and `workflow_dispatch` runs on the fork come from `maintainer`, so your nightly workflow starts once your PR is
+merged into `maintainer`. Still test with the `push: branches: [maintainer-ops]` trigger. Don't change the default
+branch yourself. You've been invited as a collaborator on `squliyev/stolt` (push access) — accept the invite first.
+
+**U2 (13:35) — `maintainer` now includes upstream `main` @ `17b9b9b` ("update mcp for funcoup").** FunCoup's MCP
+client/server changed upstream. Run `git pull origin maintainer` (or merge it into `maintainer-ops`) **before**
+learning FunCoup, so the baseline is learned against the new code. Also: every `uv run` in the maintainer code,
+`demo.sh` and README is now pinned to `--python 3.12 --with "fastmcp>=4.2.6,<5"` (same as the `mt` alias above).

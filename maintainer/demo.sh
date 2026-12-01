@@ -13,7 +13,7 @@ cd "$(dirname "$0")/.."
 SVC=${SVC:-data-repository}
 SCHEMA=${SCHEMA_DRIFT:-rename-published-date}
 DATA=${DATA_DRIFT:-more-items}
-if command -v uv >/dev/null 2>&1; then PY=(uv run -q --with "fastmcp>=3.0" python); else PY=(python3); fi
+if command -v uv >/dev/null 2>&1; then PY=(uv run -q --python 3.12 --with "fastmcp>=4.2.6,<5" python); else PY=(python3); fi
 if [ -t 1 ]; then B=$'\e[1m'; G=$'\e[32m'; R=$'\e[31m'; Y=$'\e[33m'; N=$'\e[0m'; else B= G= R= Y= N=; fi
 step() { printf '\n%s== %s ==%s\n' "$B" "$*" "$N"; }
 run() { printf '%s$ %s%s\n' "$Y" "$*" "$N"; "$@"; }

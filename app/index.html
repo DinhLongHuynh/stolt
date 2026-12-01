@@ -116,8 +116,11 @@ const SKILLS_HOME = `Pick the skills directory, written <SKILLS> below:
 
 const UV_CHECK = `The recommended runner is uv (https://docs.astral.sh/uv/), which installs each server's Python dependencies automatically on first run. Check \`uv --version\`; if uv is missing, ask me whether to install it or to use pip instead.`;
 
-const sourceLine = `Package source: ${ORIGIN}`;
+const sourceLine = items => REPO
+  ? `Source: ${items.length === 1 ? ghTree(items[0].path) : REPO.url} (branch ${REPO.branch})`
+  : `Package source: ${ORIGIN}`;
 const packagePath = (kind, id) => `/download/${kind}/${encodeURIComponent(id)}.zip`;
+const rawUrl = path => `https://raw.githubusercontent.com/${REPO.owner}/${REPO.name}/${REPO.branch}/${path}`;
 
 function depsLine(item) {
   if (!item.dependencies.length) return "none";
@@ -135,6 +138,17 @@ function pipInstall(item, dir) {
 
 // Step text that fetches the items' folders into `parent`, creating parent/<id>/ for each.
 function downloadStep(items, kind, parent) {
+  const creates = items.map(i => `${parent}/${i.id}/`).join(", ");
+  if (REPO) {
+    // GitHub names the tarball's top folder <repo>-<branch>, with "/" in the branch turned into "-".
+    const top = `${REPO.name}-${REPO.branch.replace(/\//g, "-")}`;
+    const cmd = `mkdir -p ${parent} && cd ${parent} && curl -fsSL https://codeload.github.com/${REPO.owner}/${REPO.name}/tar.gz/${REPO.branch} | tar -xz --strip-components=2 ${items.map(i => `${top}/${i.path}`).join(" ")}`;
+    const files = items.flatMap(i => i.files.map(f => `       - ${rawUrl(`${i.path}/${f}`)}`)).join("\n");
+    return `Download ${items.length === 1 ? `the "${items[0].id}" folder` : `all ${items.length} folders in one go`} from GitHub (${REPO.url}, branch ${REPO.branch}) into ${parent}; this creates ${creates}. If a folder already exists, compare the contents and ask me before replacing a changed installation.
+       ${cmd}
+   If you cannot run shell commands, download these files instead and keep the folder structure (${parent}/<name>/...):
+${files}`;
+  }
   const links = items.map(item => `   - ${ORIGIN}${packagePath(kind, item.id)}`).join("\n");
   return `Use the catalogue ZIPs below. Reuse an archive I already downloaded, or download it into a temporary directory:
 ${links}
@@ -187,7 +201,7 @@ function skillPrompt(s) {
 
 What it does: ${s.description}
 
-${sourceLine}
+${sourceLine([s])}
 
 Steps:
 ${steps.map((t, i) => `${i + 1}. ${t}`).join("\n")}`;
@@ -202,7 +216,7 @@ What it does: ${m.instructions || "(no description)"}
 Tools it provides:
 ${tools || "- (none found)"}
 
-${sourceLine}
+${sourceLine([m])}
 Entry point: ${m.entry}
 
 Steps:
@@ -247,7 +261,7 @@ ${servers.map(m => `   - ${expectTools(m)}`).join("\n")}`;
 function allSkillsPrompt(skills) {
   return `Install ${skills.length === 1 ? "the" : "all"} ${plural(skills.length, "Agent Skill")} of the stolt toolkit (SciLifeLab data services) for me: ${skills.map(s => s.id).join(", ")}.
 
-${sourceLine}
+${sourceLine(skills)}
 
 Steps:
 ${allSkillsSteps(skills)}
@@ -257,7 +271,7 @@ ${allSkillsSteps(skills)}
 function allMcpPrompt(servers) {
   return `Install ${servers.length === 1 ? "the" : "all"} ${plural(servers.length, "MCP server")} of the stolt toolkit (SciLifeLab data services) for me and connect ${servers.length === 1 ? "it" : "them"} to yourself: ${servers.map(m => m.id).join(", ")}.
 
-${sourceLine}
+${sourceLine(servers)}
 
 Steps:
 ${allMcpSteps(servers)}

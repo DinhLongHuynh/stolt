@@ -89,7 +89,7 @@ def agent_check_cmd(svcs: List[str], mode: str, drift: Optional[str]) -> str:
     """The command the agent should run inside the worktree."""
     if os.environ.get("MT_FAKE_CHECK"):
         return shlex.join(check_cmd(svcs, mode, drift))
-    py = ["uv", "run", "--with", "fastmcp>=3.0", "python"] if shutil.which("uv") else [sys.executable]
+    py = ["uv", "run", "--python", "3.12", "--with", "fastmcp>=4.2.6,<5", "python"] if shutil.which("uv") else [sys.executable]
     return shlex.join(py + check_cmd(svcs, mode, drift)[1:])
 
 
@@ -279,7 +279,7 @@ def build_prompt(service: str, target: str, findings: List[Dict[str, Any]], mode
     call = ev.get("call") if isinstance(ev.get("call"), dict) else ev
     tool, args = call.get("tool", "<tool>"), call.get("args", {})
     lines += ["", "To see what a tool returns now (same mode/drift as the checker), run from this directory:",
-              "```", "uv run --with 'fastmcp>=3.0' python - <<'EOF'", "from maintainer import net, mcp, drift",
+              "```", "uv run --python 3.12 --with 'fastmcp>=4.2.6,<5' python - <<'EOF'", "from maintainer import net, mcp, drift",
               f"t = drift.transform_for({service!r}, {drift!r})" if drift else "t = None",
               f"with net.mode({mode!r}, {service!r}, t):",
               f"    print(mcp.call({service!r}, {tool!r}, {json.dumps(args)}))", "EOF", "```",
