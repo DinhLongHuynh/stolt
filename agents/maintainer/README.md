@@ -39,6 +39,17 @@ uv run --python 3.12 --with "fastmcp>=4.2.6,<5" python -m agents.maintainer.repa
 `--drift <case>` (replay only) injects an upstream change from `agents/maintainer/drift/<svc>/<case>.json` — used by
 `agents/maintainer/demo.sh` to show red → repair → green.
 
+## Choosing the agent
+
+learn and repair run `copilot -p` by default. To use another CLI agent, set `MT_AGENT_CMD` to a command
+template. `{prompt}` is replaced by the prompt as one argument (no shell is used); `{log}` is the transcript
+path. Without `{log}`, the agent's output is saved as the transcript.
+
+```bash
+MT_AGENT_CMD='claude -p {prompt} --dangerously-skip-permissions'
+MT_AGENT_CMD='codex exec {prompt}'
+```
+
 Exit code: `0` green, `1` stale/unreachable, `2` broken — easy to run on a schedule (CI cron).
 
 ## Safety
