@@ -39,6 +39,7 @@ MCP/<service>/             One MCP server per service
   requirements.txt         Python dependencies
 eval/                      Evaluation data
 agents/maintainer/         Checks every skill and MCP server, repairs breakage
+agents/explorer/           One gene in, one cross-service picture out (app: /explorer)
 ```
 
 ## Using a skill
@@ -95,3 +96,13 @@ uv run --python 3.12 --with "fastmcp>=4.2.6,<5" python -m agents.maintainer.chec
 ```
 
 See [agents/maintainer/README.md](agents/maintainer/README.md) for details and the demo.
+
+The app has a browser terminal for it at `/terminal` (localhost only; `STOLT_TERMINAL=0` turns it off). It runs a fixed list of maintainer commands and streams the output.
+
+## Explorer: one gene, every service
+
+`agents/explorer/` asks 7 SciLifeLab services about one gene at the same time, over MCP, and draws the answers as one page: tissues, protein shape, partner network, Swedish data, papers and a short briefing that cites each fact. It takes about 20 s. See [agents/explorer/README.md](agents/explorer/README.md).
+
+```bash
+uv run --python 3.12 --with "fastmcp>=4.2.6,<5" python app/server.py   # then open /explorer?gene=ACE2
+```
