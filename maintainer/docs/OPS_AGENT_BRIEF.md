@@ -101,10 +101,10 @@ How learn works and what to watch:
 Create `.github/workflows/maintainer.yml`.
 
 **Important:** GitHub runs `schedule` and `workflow_dispatch` workflows only from the repo's **default branch**
-(`main` on the fork, and later on Long's repo). On `maintainer-ops` it can only be exercised with a `push` /
-`pull_request` trigger. So: include `schedule` (cron `"0 2 * * *"`) + `workflow_dispatch` for later, add
-`push: branches: [maintainer-ops]` for testing, and note in the PR that nightly runs start once this reaches the
-default branch. Don't change the default branch or merge into `main` yourself.
+(**`maintainer` on the fork**; `main` later on Long's repo). On `maintainer-ops` it can only be exercised with a
+`push` / `pull_request` trigger. So: include `schedule` (cron `"0 2 * * *"`) + `workflow_dispatch`, add
+`push: branches: [maintainer-ops]` for testing, and note in the PR that nightly runs start once it is merged into
+`maintainer`. Don't change the default branch or merge into `main` yourself.
 
 Job (ubuntu-latest, `timeout-minutes: 20`, `concurrency: maintainer-nightly`):
 1. checkout → `astral-sh/setup-uv` → pin Python 3.12.
