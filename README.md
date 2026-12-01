@@ -14,6 +14,7 @@ Each SciLifeLab service ships as two pieces that cover the same API. Use either 
 | Service                            | Provider          | What it answers                                    | Skill                                       | MCP                            | Status     | Date         |
 | ---------------------------------- | ----------------- | -------------------------------------------------- | ------------------------------------------- | ------------------------------ | ---------- | ------------ |
 | [SweFreq](https://swefreq.nbis.se) | NBIS / SciLifeLab | How common is a variant in Swedes (SweGen, ACpop)? | [`skills/swefreq`](skills/swefreq/SKILL.md) | [`MCP/swefreq`](MCP/swefreq/)  | developing | Nov 29, 2026 |
+| [SBDI](https://biodiversitydata.se) | SBDI / SciLifeLab | Where, when and how often has a species been recorded in Sweden? Red-listed, invasive? | [`skills/sbdi`](skills/sbdi/SKILL.md) | [`MCP/sbdi`](MCP/sbdi/) | developing | Dec 1, 2026 |
 
 More services will be added.
 
