@@ -16,7 +16,7 @@ Steps
   4. git worktree on a new branch maintainer-fix/<svc>-<ts> (uncommitted agents/maintainer/ state, e.g.
      fresh baselines/fixtures, is copied in and committed as the base). The drift case still
      applies there: the agent must make the CODE handle the drifted upstream.
-  5. copilot -p with a bundle prompt (findings + evidence + files + check command + allowed files).
+  5. the agent (copilot -p, or MT_AGENT_CMD) with a bundle prompt (findings + evidence + files + check command + allowed files).
   6. re-check in the worktree (same mode/drift) -> ONE gate() over all targets (allowed files =
      union; every originally failing finding must pass); reject -> one more attempt for the
      targets still failing, with the gate's reasons (--max-attempts). Report: agents/maintainer/report/repair-<svc>-<ts>.{json,md}.
