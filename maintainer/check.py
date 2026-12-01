@@ -61,7 +61,7 @@ def table(rep: Dict[str, Any]) -> str:
              + (f" drift={rep['drift']}" if rep.get("drift") else "")]
     for s, status in sorted(rep["services"].items()):
         bad = [f for f in rep["findings"] if f["service"] == s and f["status"] in ("stale", "broken")]
-        lines.append(f"  {status:<6} {s}")
+        lines.append(f"  {status:<11} {s}")
         for f in bad:
             lines.append(f"         └ {f['layer']}/{f['check']}: {f['detail'][:110]}")
     lines.append(f"overall: {rep['overall']}")
