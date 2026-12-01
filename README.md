@@ -14,6 +14,7 @@ Each SciLifeLab service ships as two pieces that cover the same API. Use either 
 | Service                            | Provider          | What it answers                                    | Skill                                       | MCP                            | Status     | Date         |
 | ---------------------------------- | ----------------- | -------------------------------------------------- | ------------------------------------------- | ------------------------------ | ---------- | ------------ |
 | [SweFreq](https://swefreq.nbis.se) | NBIS / SciLifeLab | How common is a variant in Swedes (SweGen, ACpop)? | [`skills/swefreq`](skills/swefreq/SKILL.md) | [`MCP/swefreq`](MCP/swefreq/)  | developing | Nov 29, 2026 |
+| [Swedish Pathogens Portal](https://www.pathogens.se) | SciLifeLab Data Centre (data: ENA, SLU, Europe PMC) | What genomic data exist for a pathogen in Sweden? How much virus is in Swedish wastewater now? | [`skills/pathogens`](skills/pathogens/SKILL.md) | [`MCP/pathogens`](MCP/pathogens/) | developing | Dec 1, 2026 |
 
 More services will be added.
 
