@@ -1,0 +1,2 @@
+# No Python packages needed: scripts/hpa.py uses only python3's standard library
+# (urllib, json, xml.etree) to call the public HPA API.
