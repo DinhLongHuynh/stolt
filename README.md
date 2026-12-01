@@ -15,6 +15,7 @@ Each SciLifeLab service ships as two pieces that cover the same API. Use either 
 | ---------------------------------- | ----------------- | -------------------------------------------------- | ------------------------------------------- | ------------------------------ | ---------- | ------------ |
 | [SweFreq](https://swefreq.nbis.se) | NBIS / SciLifeLab | How common is a variant in Swedes (SweGen, ACpop)? | [`skills/swefreq`](skills/swefreq/SKILL.md) | [`MCP/swefreq`](MCP/swefreq/)  | developing | Nov 29, 2026 |
 | [SBDI](https://biodiversitydata.se) | SBDI / SciLifeLab | Where, when and how often has a species been recorded in Sweden? Red-listed, invasive? | [`skills/sbdi`](skills/sbdi/SKILL.md) | [`MCP/sbdi`](MCP/sbdi/) | developing | Dec 1, 2026 |
+| [AIDA Data Hub](https://datahub.aida.scilifelab.se) | AIDA / SciLifeLab | Which medical imaging datasets (radiology, pathology) exist for AI, and how to get access? | [`skills/aida-datahub`](skills/aida-datahub/SKILL.md) | [`MCP/aida-datahub`](MCP/aida-datahub/) | developing | Dec 1, 2026 |
 
 More services will be added.
 
