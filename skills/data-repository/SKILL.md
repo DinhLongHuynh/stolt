@@ -1,0 +1,99 @@
+---
+name: data-repository
+description: Find and describe research data in the SciLifeLab Data Repository (figshare.scilifelab.se, Figshare group 26201, DOIs 10.17044/scilifelab.*). Use when asked whether SciLifeLab or Swedish life-science research has published a dataset on a topic, for a dataset's DOI, licence, authors, citation, versions, embargo/restricted-access status, file list or file sizes, for datasets by an author, or for the newest items in the SciLifeLab repository. Metadata only; never downloads data files.
+---
+
+# SciLifeLab Data Repository (Figshare)
+
+SciLifeLab's data repository, <https://figshare.scilifelab.se>, runs on Figshare. It holds about
+260 public items (on 2026-12-01: 138 datasets, plus presentations, educational resources,
+software, posters, …) from Swedish life-science research. The Figshare API is public JSON
+and needs no login. SciLifeLab items are **group 26201**; their DOIs are
+`10.17044/scilifelab.<id>.v<N>`.
+
+## Calling the API
+
+Base URL `https://api.figshare.com/v2`. Use `curl -s` or any HTTP tool. Send a
+`User-Agent` and keep calls few and sequential: Figshare answers bursts with HTTP 403.
+
+| Goal | Call |
+|---|---|
+| Search metadata | `POST /articles/search` JSON `{"search_for": "...", "group": 26201, "page_size": 1000}` |
+| Newest items | `GET /articles?group=26201&page_size=10&order=published_date&order_direction=desc` |
+| One item (latest version) | `GET /articles/{id}` |
+| One pinned version (`.vN` DOI) | `GET /articles/{id}/versions/{N}` |
+| All versions | `GET /articles/{id}/versions` |
+| Files (latest version) | `GET /articles/{id}/files?page_size=1000` (default page size is only 10) |
+
+```bash
+curl -s -X POST https://api.figshare.com/v2/articles/search -H 'Content-Type: application/json' \
+  -d '{"search_for": "ancient DNA", "group": 26201, "page_size": 1000}' | python3 -c '
+import json, sys
+for a in json.load(sys.stdin):
+    print(a["id"], a["defined_type_name"], a["doi"], a["title"])'
+
+curl -s https://api.figshare.com/v2/articles/35038009 | python3 -c '
+import json, sys
+d = json.load(sys.stdin)
+assert d["group_id"] == 26201, "not a SciLifeLab item"
+print(d["title"], d["doi"], "v%s" % d["version"], d["license"]["name"], d["size"], "bytes")
+for f in sorted(d.get("files", []), key=lambda f: -f["size"]): print(f["name"], f["size"])'
+```
+
+Search syntax that works, response fields and more examples:
+[references/api.md](references/api.md).
+
+**Network:** you need `api.figshare.com`. In a sandbox with an egress allowlist, it must be
+allowed. If calls fail with a proxy error or 403, tell the user; don't guess.
+
+## Pitfalls (read before answering)
+
+1. **Search covers metadata, not data.** Titles, descriptions, keywords, categories and
+   authors are searched; file contents are not. `TP53` and `p53` return nothing, which
+   means "no item mentions it", not "no data on it". Try synonyms and broader terms, and
+   say which terms you searched.
+2. **Stay inside SciLifeLab.** Always pass `"group": 26201`; plain Figshare search returns
+   millions of unrelated items. For an item fetched by id, check `group_id == 26201`
+   (e.g. 35169940 is a Frontiers supplement, group 11929, not SciLifeLab).
+3. **Not every item is a dataset.** Check `defined_type_name` (dataset, presentation,
+   software, …). Filter by type *before* taking the top N, and say "items" unless filtered.
+4. **Licences differ per item and per version.** Report the licence every time.
+   `Restricted Access` (38 items) means access on request, not open data.
+   10.17044/scilifelab.28351367.v1 is Restricted Access; its v3 is CC BY-NC-SA 4.0.
+5. **Versions.** A DOI ending in `.vN` is that version: fetch `/articles/{id}/versions/{N}`,
+   not `/articles/{id}` (always the latest). Name the version you report.
+6. **Files can be huge** (metaJAM Resources: 5 files, 810 GB). Report sizes and links;
+   never download. Get the complete list (`page_size=1000`): the default `/files` page is
+   10 files and is not sorted by size. Sizes are bytes; we print decimal units (1 GB = 10⁹ B).
+7. **Hidden files.** `is_embargoed` (files hidden until `embargo_date`) and
+   `is_metadata_record` (data held elsewhere, often sensitive human data) items have no
+   public files even when `size` is non-zero. Say so.
+8. **HTML.** `description` and some titles contain HTML (`<b>`, `<i>`, `<p>`); strip it.
+9. **Search operators.** Space-separated words are ANDed. `OR` and `"quoted phrases"` work.
+   `AND` and `NOT` do **not** work (`cancer AND plasma` → 100+ loose hits; `cancer plasma`
+   → 7). Field selectors `:title:`, `:author:`, `:keyword:`, `:category:`,
+   `:description:` work with one word; `:tag:` is an error (use `:keyword:`).
+10. **Be gentle.** Figshare blocks a client for a few minutes after a few hundred quick
+    requests. Don't loop over every item.
+
+## Steps
+
+- **"Is there data on X?"** search (try 2–3 phrasings) → filter `defined_type_name` →
+  `GET /articles/{id}` for the top hits → report title, DOI, type, licence, size.
+- **"Tell me about DOI …"** parse id and `.vN` → fetch that version → check `group_id` →
+  licence, authors, citation, embargo / metadata-only status, latest version.
+- **"Which files / how big?"** `/files?page_size=1000` (or the version's `files`) → sort
+  by `size` → give names, sizes, total and links.
+- **"Datasets by person P"** search `:author: <surname>` → confirm the author list.
+
+## Answer format
+
+> **metaJAM Resources** (dataset), DOI [10.17044/scilifelab.35038009.v1](https://doi.org/10.17044/scilifelab.35038009.v1), version 1, published 2026-11-26
+> - Authors: Ernst Johnson, Chenyu Jin, Jamie Alumbaugh, Benjamin Guinet, Nathan Martin (Stockholm University)
+> - Licence: CC BY 4.0
+> - Files: 5, 810.3 GB in total; largest `gtdb_226.tar.gz` (403.0 GB). Not downloaded.
+>
+> One or two sentences on what the data are, from the description.
+>
+> *Source: SciLifeLab Data Repository (figshare.scilifelab.se), Figshare API
+> `GET /v2/articles/35038009`, retrieved 2026-12-01. Searched metadata for "ancient DNA".*
