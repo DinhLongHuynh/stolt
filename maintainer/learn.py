@@ -28,10 +28,10 @@ import time
 from typing import Any, Dict, List, Optional, Tuple
 
 from . import agent, discover, mcp, net
-from .core import HERE, ROOT, Timer, now, services
+from .core import BASELINES_DIR, HERE, ROOT, Timer, now, services
 from .shape import compare, fingerprint, get_path
 
-BASELINES = os.path.join(HERE, "baselines")
+BASELINES = BASELINES_DIR
 OPS = ("eq", "contains", "approx", "ge", "in")
 
 

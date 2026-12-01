@@ -1,7 +1,7 @@
 """TEST-ONLY stand-in for `python -m maintainer.check` (same CLI) so repair.py can be exercised
 before the real layers/baselines exist:  MT_FAKE_CHECK="python maintainer/tests/fakes/fake_check.py"
 
-It inspects files in the CURRENT directory (the repo or the repair worktree):
+It inspects files in $MT_TOOLKIT_ROOT (default: the current directory):
   drift rename-published-date: data-repository shape BROKEN unless the client reads 'publishedDate'
   drift more-items:            data-repository eval dr-3 STALE unless eval/data-repository.csv says 639
 Every other service gets one ok finding.
@@ -31,6 +31,7 @@ def f(svc, layer, check, status, detail="", evidence=None):
 
 
 def read(p):
+    p = os.path.join(os.environ.get("MT_TOOLKIT_ROOT") or ".", p)
     return open(p).read() if os.path.exists(p) else ""
 
 

@@ -13,7 +13,7 @@ discover → learn → check → repair → gate → draft PR
 | **learn** | yes (`copilot -p`) | New or changed service → writes a few representative tool calls and turns each eval row into a deterministic assertion; records responses (fixtures) and their *shape* (keys and types, not values) |
 | **check** | no | Contract, skill, shape and eval layers → `GREEN` / `STALE` / `BROKEN` / `UNREACHABLE` per service |
 | **repair** | yes (`copilot -p`) | Failing findings + evidence, grouped by target (code / skill / eval / baseline) → one agent run per target in ONE throwaway worktree, gated once |
-| **gate** | no | Accepts a patch only if the failure is fixed, **nothing else in the toolkit broke**, replay data is unchanged and only allowed files were touched |
+| **gate** | no | Accepts a patch only if every failing check comes back **ok** (vanished/skipped = not fixed), **nothing else in the toolkit broke**, replay data is unchanged and only allowed files were touched. The after-check runs the referee from the original checkout (`MT_TOOLKIT_ROOT` = worktree) |
 
 ## What it catches
 

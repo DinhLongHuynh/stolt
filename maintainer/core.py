@@ -11,11 +11,16 @@ from typing import Any, Dict, List, Optional
 sys.dont_write_bytecode = True
 os.environ.setdefault("PYTHONDONTWRITEBYTECODE", "1")
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+# HERE / REFEREE_ROOT: the maintainer code that judges (fixtures, drift cases, sitecustomize, reports).
+# ROOT: the toolkit under test (MCP/, skills/, eval/, maintainer/baselines/). Normally the same
+# checkout; repair points MT_TOOLKIT_ROOT at its worktree so the agent's patch can't edit the referee.
+HERE = os.path.dirname(os.path.abspath(__file__))
+REFEREE_ROOT = os.path.dirname(HERE)
+ROOT = os.path.abspath(os.environ.get("MT_TOOLKIT_ROOT") or REFEREE_ROOT)
 MCP_DIR = os.path.join(ROOT, "MCP")
 SKILLS_DIR = os.path.join(ROOT, "skills")
 EVAL_DIR = os.path.join(ROOT, "eval")
-HERE = os.path.dirname(os.path.abspath(__file__))
+BASELINES_DIR = os.path.join(ROOT, "maintainer", "baselines")
 SKIP = {"example-mcp"}
 
 # Finding status, worst last. Service status = worst finding.
