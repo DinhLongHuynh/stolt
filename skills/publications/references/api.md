@@ -2,7 +2,7 @@
 
 Base URL `B=https://publications.scilifelab.se`. Public, read-only, no login. Every HTML page has a
 JSON twin: add `.json`. Source code: github.com/ScilifelabDataCentre/Publications
-(`publications/main.py` holds the routes). Checked 2026-12-01: 10,488 papers, 71 labels.
+(`publications/main.py` holds the routes). Checked 2026-12-01: ~10,500 papers, ~70 labels (both grow).
 
 The site is slow and flaky: the same call can take 0.2 s or time out at 60 s, and it sometimes
 returns `503 Service Temporarily Unavailable`. Use `--max-time 30`, retry once after a few
@@ -130,10 +130,15 @@ resolution (aliases such as NGI, NBIS, "cryo electron microscopy"; close-match s
 accent-insensitive matching such as "Umea" → `Clinical Genomics Umeå`; a unique all-words match
 such as "Swedish NMR"), filter-then-count with `matched_count`/`returned_count`, a 24 h disk
 cache in `~/.cache/stolt/publications/`, and per-year compact listings instead of big label files.
-A big-label walk has a 90 s budget and returns `incomplete_years` instead of failing. Each request
-gets 30 s per attempt, one retry and a 65 s deadline. Timeouts, 5xx, HTML maintenance pages,
-invalid JSON, truncated reads and TLS errors are retried; after that a stale cached copy is used
-if there is one. DOIs are accepted as `10.x/...`, `doi:...` or a doi.org URL. PMIDs are accepted
+Each tool call has one 50 s budget shared by all its requests (MCP clients often give up at 60 s);
+a big-label walk that runs out returns `incomplete_years` instead of failing. Each request gets
+30 s per attempt and one retry. Timeouts, 5xx, HTML maintenance pages, invalid JSON, truncated
+reads and TLS errors are retried; after that a cached copy up to 7 days old is used and the
+result gets `stale: true` with the warning first in `note`. Duplicate DOI entries are merged
+(labels unioned, `duplicates` listed). The cache prunes files older than 7 days, caps itself at
+200 MB and skips search responses over 1 MB. `python3 publications_client.py selftest` probes
+`labels.json`, `years.json`, one `?full=false` year and one DOI search for content type and the
+keys the client reads (exit 1 on drift). DOIs are accepted as `10.x/...`, `doi:...` or a doi.org URL. PMIDs are accepted
 as `43039860`, `PMID:…` or `PMID …`. ORCIDs are accepted hyphenated, as 16 digits or as an
 orcid.org URL. Every result has `provenance.calls[]` with the exact URLs and retrieval times.
 

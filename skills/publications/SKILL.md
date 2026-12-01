@@ -5,8 +5,8 @@ description: Find and count papers that used SciLifeLab infrastructure, using th
 
 # SciLifeLab Publications DB: papers that used SciLifeLab infrastructure
 
-`https://publications.scilifelab.se` lists ~10,500 papers (mostly 2010 onwards) that used SciLifeLab
-infrastructure units. Each paper carries one or more **facility labels** (71, e.g. `Cryo-EM`,
+`https://publications.scilifelab.se` lists ~10,500 papers as of Dec 2026 (mostly 2010 onwards) that used
+SciLifeLab infrastructure units. Each paper carries one or more **facility labels** (~70, e.g. `Cryo-EM`,
 `National Genomics Infrastructure`) with a qualifier (`Service`, `Collaborative`, ... or null).
 Public read access, no login: add `.json` to a page URL. The site is **slow and flaky**
 (some calls take 60 s or return 503): make few calls and reuse results.
@@ -72,14 +72,16 @@ the DB is unavailable; don't estimate counts.
    "so far".
 6. **Search is metadata-only and ORs words.** It prefix-matches each word in titles, author
    names, journal, DOI, PMID and label words; no abstracts. `single cell` returns every paper with
-   "single" *or* "cell" (1,631, slow). For an all-words search send only the **longest** word
+   "single" *or* "cell" (~1,600, slow). For an all-words search send only the **longest** word
    (every match contains it), then keep hits where every word starts a word of the title,
    authors, journal, ISSN, notes or xrefs (so "rna" must not match "jou*rna*l"). Label/year
    filters don't make the server faster; if search times out, use longer, rarer words. Quoted
    phrases return nothing: send plain words. No hits does not mean no papers.
 7. **DOI/PMID have no direct route.** Use `search.json?terms=<doi or pmid>` and keep the hit whose
    `doi`/`pmid` equals the input exactly (case-insensitive). First strip `https://doi.org/`,
-   `doi:`, `PMID ` and trailing punctuation. A DOI can appear twice in the DB: count it once.
+   `doi:`, `PMID ` and trailing punctuation. A few DOIs have 2–3 DB entries with different labels:
+   **union the labels of all exact hits** and count the paper once (e.g. `10.1002/cbic.202500152`
+   is credited to both Swedish NMR Centre and Glycoproteomics and MS Proteomics).
 8. **Slow site.** Big files time out and slow the site for everyone: a full year ≈ 3.5 MB, the
    `National Genomics Infrastructure` label file >10 MB. Never download label files for labels
    with more than 500 papers (`publications_count` in `labels.json`); use the `?full=false` year

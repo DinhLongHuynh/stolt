@@ -20,7 +20,8 @@ mcp = FastMCP(
         "incomplete. Use matched_count for totals, never the length of a truncated list. Search "
         "matches metadata words, not abstracts: no hit does not mean no paper. The site is slow and "
         "flaky: results are cached for 24 h; on an error, say the DB is unavailable rather than "
-        "guessing. Cite the source URL and retrieval date from provenance."
+        "guessing. If a result has stale: true, say the numbers come from a cached copy and give "
+        "its date; if it has incomplete_years, report the total as partial. Cite the source URL and retrieval date from provenance."
     ),
 )
 
