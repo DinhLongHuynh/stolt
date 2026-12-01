@@ -14,8 +14,9 @@ Each SciLifeLab service ships as two pieces that cover the same API. Use either 
 | Service                            | Provider          | What it answers                                    | Skill                                       | MCP                            | Status     | Date         |
 | ---------------------------------- | ----------------- | -------------------------------------------------- | ------------------------------------------- | ------------------------------ | ---------- | ------------ |
 | [SweFreq](https://swefreq.nbis.se) | NBIS / SciLifeLab | How common is a variant in Swedes (SweGen, ACpop)? | [`skills/swefreq`](skills/swefreq/SKILL.md) | [`MCP/swefreq`](MCP/swefreq/)  | developing | Nov 29, 2026 |
+| [Swedish Pathogens Portal](https://www.pathogens.se) | SciLifeLab Data Centre (data: ENA, SLU, Europe PMC) | What genomic data exist for a pathogen in Sweden? How much virus is in Swedish wastewater now? | [`skills/pathogens`](skills/pathogens/SKILL.md) | [`MCP/pathogens`](MCP/pathogens/) | developing | Dec 1, 2026 |
 | [SBDI](https://biodiversitydata.se) | SBDI / SciLifeLab | Where, when and how often has a species been recorded in Sweden? Red-listed, invasive? | [`skills/sbdi`](skills/sbdi/SKILL.md) | [`MCP/sbdi`](MCP/sbdi/) | developing | Dec 1, 2026 |
-| [SciLifeLab Publications](https://publications.scilifelab.se) | SciLifeLab Data Centre | Which papers used a SciLifeLab facility, and how many per year or facility? | [`skills/publications`](skills/publications/SKILL.md) | [`MCP/publications`](MCP/publications/) | developing | Dec 1, 2026 |
+
 
 More services will be added.
 

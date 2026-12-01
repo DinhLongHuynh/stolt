@@ -1,0 +1,2 @@
+# No Python packages needed: the skill calls the public APIs with curl
+# and parses JSON/CSV with python3's standard library.
