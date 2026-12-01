@@ -11,7 +11,8 @@ For each service whose inventory hash differs from maintainer/baselines/<svc>/in
   2. deterministic: in net record mode, run every calls.json + eval.json call through MCP →
      fixtures/<svc>/*.json and baselines/<svc>/shapes.json ({call_id: fingerprint}, no values);
      check the eval assertions hold; run the optional builtin hooks so they replay too;
-     save inventory.json (with the hash) last, as the "learned" marker.
+     save inventory.json (with the hash) last, as the "learned" marker; then re-run the
+     shape/eval/builtin layers in replay to prove the recording is replayable offline.
 """
 from __future__ import annotations
 
@@ -272,7 +273,20 @@ def learn(service: str, force: bool, use_agent: bool, timeout: int) -> bool:
     stored["learned_at"] = now()
     save_json(bpath(service, "inventory.json"), stored)
     print(f"  learned: baselines/{service}/ (hash {inv['hash'][:12]})")
-    return True
+    bad = replay_check(service)
+    for f in bad:
+        print(f"  REPLAY {f['status'].upper()} {f['layer']}/{f['check']}: {f['detail'][:150]}")
+    if bad:
+        print("  replay of the fresh recording is not GREEN (non-deterministic request URLs?)")
+    return not bad
+
+
+def replay_check(service: str) -> List[Dict[str, Any]]:
+    """Re-run shape/eval/builtin offline on what was just recorded; returns the non-ok findings."""
+    from .layers import builtin, eval as eval_layer, shape as shape_layer
+    with net.mode("replay", service):
+        fs = [f for m in (shape_layer, eval_layer, builtin) for f in m.run(service, {"mode": "replay"})]
+    return [f for f in fs if f["status"] not in ("ok", "skip")]
 
 
 def main(argv=None) -> int:
