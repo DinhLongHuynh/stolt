@@ -1,0 +1,2 @@
+id,service,question,reference_answer,source_url,checked_on
+serve-1,scilifelab-serve,"What is the numeric SciLifeLab Serve app ID for ADMET-AI?","The numeric app ID is 5684. The catalogue entry is for ADMET-ai predictive models.",https://serve.scilifelab.se/openapi/v1/public-apps/5684,2026-12-01
