@@ -4,7 +4,7 @@
 
 For each service whose inventory hash differs from agents.maintainer/baselines/<svc>/inventory.json
 (or with --force):
-  1. agent (copilot -p): writes ONLY baselines/<svc>/calls.json (2-5 cheap representative tool
+  1. agent (copilot -p, or MT_AGENT_CMD): writes ONLY baselines/<svc>/calls.json (2-5 cheap representative tool
      calls) and baselines/<svc>/eval.json (one deterministic assertion per eval CSV row). Both are
      validated (schema, tool names, argument names); invalid output is rejected and the previous
      files are restored. --no-agent reuses the existing files.
@@ -229,7 +229,7 @@ def agent_step(inv: Dict[str, Any], timeout: int) -> Tuple[bool, str]:
     os.makedirs(bdir(svc), exist_ok=True)
     backup = {n: load_json(bpath(svc, n)) for n in ("calls.json", "eval.json")}
     log = os.path.join(HERE, "report", f"learn-{svc}-{time.strftime('%Y%m%d-%H%M%S')}.md")
-    print(f"  agent: copilot -p (log {os.path.relpath(log, ROOT)}) ...", flush=True)
+    print(f"  agent: {agent.name()} (log {os.path.relpath(log, ROOT)}) ...", flush=True)
     with Timer() as t:
         res = agent.run(build_prompt(inv), ROOT, log, timeout=timeout)
     print(f"  agent: returncode={res['returncode']} in {t.seconds:.0f}s", flush=True)
@@ -355,7 +355,7 @@ def main(argv=None) -> int:
     p.add_argument("--timeout", type=int, default=900, help="agent timeout in seconds")
     a = p.parse_args(argv)
     if not a.no_agent and not agent.available():
-        p.error("copilot CLI not found (use --no-agent)")
+        p.error(f"agent command not found: {agent.name()} (set MT_AGENT_CMD or use --no-agent)")
     results = {s: learn(s, a.force, not a.no_agent, a.timeout) for s in a.service or services()}
     bad = [s for s, ok in results.items() if not ok]
     print("learn: " + ("all ok" if not bad else "FAILED for " + ", ".join(bad)))
