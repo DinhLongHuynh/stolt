@@ -1,0 +1,7 @@
+{
+ "description": "Schema drift: Figshare renames article field published_date -> publishedDate (camelCase, like its timeline.* fields). The client reads a['published_date'], so dates become null and search drops every hit as 'unpublished'.",
+ "match_url": "api\\.figshare\\.com/v2/articles",
+ "ops": [
+  {"op": "rename_key", "from": "published_date", "to": "publishedDate", "deep": true}
+ ]
+}

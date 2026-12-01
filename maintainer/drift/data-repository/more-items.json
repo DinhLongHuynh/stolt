@@ -1,0 +1,7 @@
+{
+ "description": "Data drift: the institution listing grows by 10% (more items and datasets published), so repository_overview's total_items / by_type.dataset move outside the eval tolerance.",
+ "match_url": "api\\.figshare\\.com/v2/articles\\?institution=803&page_size=1000",
+ "ops": [
+  {"op": "scale_list", "path": "", "factor": 1.1}
+ ]
+}
