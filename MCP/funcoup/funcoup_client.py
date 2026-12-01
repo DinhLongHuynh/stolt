@@ -21,6 +21,7 @@ import argparse
 import json
 import re
 import sys
+import threading
 import time
 import urllib.error
 import urllib.parse
@@ -47,10 +48,13 @@ SLOW_TIMEOUT_S = 540
 CACHE_DIR = Path.home() / ".cache" / "stolt-funcoup-mcp"
 SPECIES_TTL_S = 7 * 24 * 3600
 DETAIL_CHARS = 400
-# get_link(details=True) makes up to three slow calls. Keep the whole tool inside this budget so an
-# MCP client (often 10 min) gets the link back; the details call gets whatever time is left, no retry.
-LINK_BUDGET_S = 540
+# One tool call can chain several slow requests (gene lookup, network, link details, each with a
+# retry). run_with_budget() gives the whole call one deadline that every request shares, so a
+# client with a 10-minute limit still gets an answer. get_link skips the optional details call when
+# less than MIN_DETAILS_S is left.
+CALL_BUDGET_S = 570
 MIN_DETAILS_S = 60
+_local = threading.local()
 
 EVIDENCE = {
     "DOM": "domain-domain interaction", "GIN": "genetic interaction profile",
@@ -98,13 +102,37 @@ class NoLinks(Exception):
 
 # --------------------------------------------------------------------------- HTTP
 
+def run_with_budget(fn: Any, *args: Any, budget_s: float = CALL_BUDGET_S, **kwargs: Any) -> Any:
+    """Run fn with a shared deadline for every FunCoup request it makes (in this thread)."""
+    _local.deadline = time.monotonic() + budget_s
+    try:
+        return fn(*args, **kwargs)
+    finally:
+        _local.deadline = None
+
+
+def _remaining() -> float:
+    deadline = getattr(_local, "deadline", None)
+    return float("inf") if deadline is None else deadline - time.monotonic()
+
+
+def _out_of_time(short: str) -> FunCoupError:
+    return FunCoupError(
+        f"FunCoup did not answer within this tool's time limit (about {CALL_BUDGET_S / 60:.1f} min): "
+        f"{short}. funcoup.org is often slow or briefly unresponsive; try again in a few minutes, "
+        "or use the website. Don't answer from memory.")
+
+
 def _get(path: str, timeout: float = TIMEOUT_S, retries: int = RETRIES) -> bytes:
     url = BASE + path
     short = urllib.parse.unquote(url)[:300]
     for attempt in range(retries + 1):
+        left = _remaining()
+        if left < 5:
+            raise _out_of_time(short)
         try:
             req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
-            with urllib.request.urlopen(req, timeout=timeout) as r:
+            with urllib.request.urlopen(req, timeout=min(timeout, left)) as r:
                 return r.read()
         except urllib.error.HTTPError as e:
             body = e.read().decode("utf-8", "replace").strip()
@@ -117,6 +145,8 @@ def _get(path: str, timeout: float = TIMEOUT_S, retries: int = RETRIES) -> bytes
                     "Don't answer from memory."
                 ) from e
         except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
+            if _remaining() < RETRY_WAIT_S + 30:
+                raise _out_of_time(short) from e
             if attempt == retries:
                 raise FunCoupError(
                     f"Could not reach FunCoup ({getattr(e, 'reason', e)}): {short}. funcoup.org is "
@@ -542,7 +572,6 @@ def network(genes: Union[str, Sequence[str]], taxid: Union[str, int], confidence
 # --------------------------------------------------------------------------- single link
 
 def link(gene_a: str, gene_b: str, taxid: Union[str, int], details: bool = False) -> Dict[str, Any]:
-    started = time.monotonic()
     t = _taxid(taxid)
     sp = species_info(t)
     ids, mapped, missing = _resolve_for_query([gene_a, gene_b], t)
@@ -587,7 +616,7 @@ def link(gene_a: str, gene_b: str, taxid: Union[str, int], details: bool = False
     on = _orthology_note(sp)
     if on:
         out["notes"].insert(0, on)
-    left = LINK_BUDGET_S - (time.monotonic() - started)
+    left = min(TIMEOUT_S, _remaining())
     if details and left < MIN_DETAILS_S:
         out["evidence_details_error"] = (
             "Skipped: FunCoup was too slow to fetch the evidence details in time. The LLRs above are "
@@ -720,6 +749,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     sp.add_argument("-s", "--species", required=True)
     sp.add_argument("--top", type=int, default=60)
     a = p.parse_args(argv)
+    _local.deadline = time.monotonic() + CALL_BUDGET_S  # stays under a 600 s shell timeout
 
     try:
         if a.cmd == "species":
