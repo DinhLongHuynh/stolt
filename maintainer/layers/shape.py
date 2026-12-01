@@ -101,7 +101,7 @@ def run(service: str, ctx: Dict[str, Any]) -> List[Dict[str, Any]]:
             if d["type_changed"]:
                 parts.append("type changed " + ", ".join(f"{x['path']} {x['was']}→{x['now']}" for x in d["type_changed"][:3]))
             if d["became_empty"]:
-                parts.append("now empty " + ", ".join(d["became_empty"][:5]))
+                parts.append("now empty/null " + ", ".join(d["became_empty"][:5]))
             ev.update(d, sample_new=json.dumps(r, default=str)[:1500])
             out.append(finding(service, L, check, BROKEN, f"{c['tool']}: response shape changed: " + "; ".join(parts),
                                ev, t.seconds))

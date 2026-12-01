@@ -1,7 +1,8 @@
 """eval layer: the learned eval assertions (baselines/<svc>/eval.json) still hold?
 
-pass → ok; value outside tolerance → STALE (data drift: update eval CSV row + eval.json expected);
-path gone → BROKEN (shape drift); tool error → BROKEN / UNREACHABLE (live outage).
+pass → ok; value outside tolerance → STALE (data drift: update the eval CSV row AND the matching
+eval.json "expected"); path gone or value now null/empty → BROKEN (shape drift); tool error →
+BROKEN / UNREACHABLE (live outage). Tool surface changed since learn → STALE "re-learn".
 Evidence keys: id, tool, args, path, op, expected, tolerance, got, urls, eval_csv, eval_csv_row.
 """
 from __future__ import annotations
@@ -57,6 +58,11 @@ def run(service: str, ctx: Dict[str, Any]) -> List[Dict[str, Any]]:
             continue
         if good:
             out.append(finding(service, L, check, OK, "", {"id": e["id"]}, t.seconds))
+        elif got is None or got == [] or got == "":
+            # a learned non-empty fact is now null/empty: the code no longer extracts it (shape drift)
+            ev["sample_new"] = json.dumps(r, default=str)[:1500]
+            out.append(finding(service, L, check, BROKEN, f"{e['path']} is now {json.dumps(got)} "
+                               f"(expected {json.dumps(e['expected'], default=str)[:60]}): shape drift?", ev, t.seconds))
         else:
             tol = f" ±{e.get('tolerance') or 0.02:.0%}" if e["op"] == "approx" else ""
             out.append(finding(service, L, check, STALE,
