@@ -1,31 +1,31 @@
 """STOLT maintainer repair loop: check -> classify -> agent patch in a throwaway worktree -> gate.
 
-    python -m maintainer.repair -s data-repository --mode replay --drift rename-published-date
-    python -m maintainer.repair -s data-repository --mode replay --drift more-items --keep
-    python -m maintainer.repair -s data-repository --pr      # push + DRAFT PR to the fork only
+    python -m agents.maintainer.repair -s data-repository --mode replay --drift rename-published-date
+    python -m agents.maintainer.repair -s data-repository --mode replay --drift more-items --keep
+    python -m agents.maintainer.repair -s data-repository --pr      # push + DRAFT PR to the fork only
 
 Steps
   1. check the toolkit (before.json). "Whole toolkit" = in replay mode every service that has
-     maintainer/baselines/<svc>/ or maintainer/fixtures/<svc>/ (others can't be replayed), plus <svc>;
+     agents/maintainer/baselines/<svc>/ or agents/maintainer/fixtures/<svc>/ (others can't be replayed), plus <svc>;
      in live mode only <svc> (keeps live API traffic low).
   2. failing findings of <svc>: none -> "nothing to repair"; only UNREACHABLE -> "outage, not repairing".
   3. group findings by target: shape/builtin BROKEN -> code; skill or SKILL.md contract -> skill;
      eval STALE -> eval; inventory STALE -> baseline (--target forces one). One drift can need
      several targets (renamed field breaks the client AND a SKILL.md example): all are fixed in
      the same worktree, one focused agent run per target in order code, skill, eval, baseline.
-  4. git worktree on a new branch maintainer-fix/<svc>-<ts> (uncommitted maintainer/ state, e.g.
+  4. git worktree on a new branch maintainer-fix/<svc>-<ts> (uncommitted agents/maintainer/ state, e.g.
      fresh baselines/fixtures, is copied in and committed as the base). The drift case still
      applies there: the agent must make the CODE handle the drifted upstream.
   5. copilot -p with a bundle prompt (findings + evidence + files + check command + allowed files).
   6. re-check in the worktree (same mode/drift) -> ONE gate() over all targets (allowed files =
      union; every originally failing finding must pass); reject -> one more attempt for the
-     targets still failing, with the gate's reasons (--max-attempts). Report: maintainer/report/repair-<svc>-<ts>.{json,md}.
+     targets still failing, with the gate's reasons (--max-attempts). Report: agents/maintainer/report/repair-<svc>-<ts>.{json,md}.
   7. accept -> commit on the branch. Default DRY-RUN: print diff + verdict, keep the branch, remove
      the worktree (unless --keep). --pr pushes the branch and opens a DRAFT PR on squliyev/stolt
      (hard-coded; any other repo is refused).
 
 Testing without real layers: MT_FAKE_CHECK="python path/to/fake_check.py" replaces
-`python -m maintainer.check` (same CLI), see maintainer/tests/fakes/fake_check.py.
+`python -m agents.maintainer.check` (same CLI), see agents/maintainer/tests/fakes/fake_check.py.
 Exit: 0 accepted or nothing to repair, 1 rejected / agent failed, 2 refused, 3 outage only.
 """
 from __future__ import annotations
@@ -45,11 +45,11 @@ from . import agent, gate as gatemod
 from .core import BROKEN, HERE, REFEREE_ROOT, ROOT, STALE, UNREACHABLE, client_path, services
 
 PR_REPO = "squliyev/stolt"  # the ONLY repo the maintainer may open PRs on
-# not "maintainer/fix-...": a branch named `maintainer` exists, and git can't have both refs
+# not "agents/maintainer/fix-...": a branch named `maintainer` exists, and git can't have both refs
 BRANCH_PREFIX = "maintainer-fix/"
 REPORT_DIR = os.path.join(HERE, "report")
 PRIORITY = ("code", "skill", "eval", "baseline")
-EXCLUDE = (":(exclude)maintainer/report/*",)
+EXCLUDE = (":(exclude)agents/maintainer/report/*",)
 
 
 def sh(cmd: List[str], cwd: str = ROOT, check: bool = True, **kw) -> subprocess.CompletedProcess:
@@ -68,7 +68,7 @@ def git(*args: str, cwd: str = ROOT, check: bool = True) -> str:
 def scope(service: str, mode: str, root: str = ROOT) -> List[str]:
     if mode != "replay":
         return [service]
-    have = [s for s in services() if any(os.path.isdir(os.path.join(root, "maintainer", d, s))
+    have = [s for s in services() if any(os.path.isdir(os.path.join(root, "agents", "maintainer", d, s))
                                           for d in ("baselines", "fixtures"))]
     return sorted(set(have) | {service})
 
@@ -76,7 +76,7 @@ def scope(service: str, mode: str, root: str = ROOT) -> List[str]:
 def check_cmd(svcs: List[str], mode: str, drift: Optional[str], out: Optional[str] = None,
               python: Optional[str] = None) -> List[str]:
     fake = os.environ.get("MT_FAKE_CHECK")
-    base = shlex.split(fake) if fake else [python or sys.executable, "-B", "-m", "maintainer.check"]
+    base = shlex.split(fake) if fake else [python or sys.executable, "-B", "-m", "agents.maintainer.check"]
     cmd = base + [x for s in svcs for x in ("-s", s)] + ["--mode", mode]
     if drift:
         cmd += ["--drift", drift]
@@ -95,7 +95,7 @@ def agent_check_cmd(svcs: List[str], mode: str, drift: Optional[str]) -> str:
 
 def run_check(toolkit: str, svcs: List[str], mode: str, drift: Optional[str], out: str) -> Dict[str, Any]:
     """Check the toolkit at `toolkit` (repo or worktree) with the REFEREE's maintainer code: cwd and
-    PYTHONPATH are the original checkout, so a worktree's maintainer/ (or planted .pyc) never judges."""
+    PYTHONPATH are the original checkout, so a worktree's agents/maintainer/ (or planted .pyc) never judges."""
     if os.path.exists(out):
         os.remove(out)
     env = dict(os.environ, MT_TOOLKIT_ROOT=toolkit, PYTHONDONTWRITEBYTECODE="1",
@@ -158,12 +158,12 @@ def pick_target(findings: List[Dict[str, Any]], forced: Optional[str] = None) ->
 # --------------------------------------------------------------------------- worktree
 
 def sync_maintainer_state(wt: str) -> List[str]:
-    """Copy uncommitted maintainer/ files (fresh baselines, fixtures, drift cases) into the worktree."""
-    out = sh(["git", "status", "--porcelain", "--untracked-files=all", "--", "maintainer"]).stdout
+    """Copy uncommitted agents/maintainer/ files (fresh baselines, fixtures, drift cases) into the worktree."""
+    out = sh(["git", "status", "--porcelain", "--untracked-files=all", "--", "agents/maintainer"]).stdout
     copied = []
     for line in out.splitlines():
         rel = line[3:].split(" -> ")[-1].strip('"')  # porcelain: "XY path"; don't strip the line
-        if rel.startswith("maintainer/report/") or "__pycache__" in rel or rel.endswith(".pyc"):
+        if rel.startswith("agents/maintainer/report/") or "__pycache__" in rel or rel.endswith(".pyc"):
             continue
         src, dst = os.path.join(ROOT, rel), os.path.join(wt, rel)
         if os.path.exists(src):
@@ -205,8 +205,8 @@ def remove_worktree(wt: str, branch: Optional[str] = None) -> None:
 def restore_protected(wt: str, base: str, changed: Optional[List[str]] = None,
                       allowed: Optional[List[str]] = None) -> None:
     """Before a retry undo edits that are never part of a valid patch: fixtures/drift, and every
-    changed file outside the targets' allowed set (e.g. the agent edited maintainer/ code)."""
-    paths = ["maintainer/fixtures", "maintainer/drift"]
+    changed file outside the targets' allowed set (e.g. the agent edited agents/maintainer/ code)."""
+    paths = ["agents/maintainer/fixtures", "agents/maintainer/drift"]
     paths += [c for c in changed or [] if gatemod.norm_path(c) and allowed is not None
               and not any(gatemod.path_match(gatemod.norm_path(c), a) for a in allowed)]
     for d in paths:
@@ -253,7 +253,7 @@ def build_prompt(service: str, target: str, findings: List[Dict[str, Any]], mode
     allowed = gatemod.allowed_patterns(target, service)
     cp = client_path(service)
     files = [os.path.relpath(cp, ROOT) if cp else None, f"MCP/{service}/server.py",
-             f"skills/{service}/SKILL.md", f"eval/{service}.csv", f"maintainer/baselines/{service}/"]
+             f"skills/{service}/SKILL.md", f"eval/{service}.csv", f"agents/maintainer/baselines/{service}/"]
     files = [f for f in files if f and os.path.exists(os.path.join(ROOT, f))]
     today = time.strftime("%Y-%m-%d")
     lines = [
@@ -271,19 +271,19 @@ def build_prompt(service: str, target: str, findings: List[Dict[str, Any]], mode
         lines += [f"- [{t}] {f['layer']}/{f['check']}" for t, fs in others.items() for f in fs]
     lines += ["", "Relevant files: " + ", ".join(files)]
     if drift:
-        lines += ["", f"Replay mode feeds recorded upstream responses through maintainer/drift/{service}/{drift}.json "
+        lines += ["", f"Replay mode feeds recorded upstream responses through agents/maintainer/drift/{service}/{drift}.json "
                   "to reproduce a real upstream API change. Treat that as how the live API now behaves. "
-                  "NEVER edit maintainer/drift/** or maintainer/fixtures/**; the gate rejects that as cheating."]
+                  "NEVER edit agents/maintainer/drift/** or agents/maintainer/fixtures/**; the gate rejects that as cheating."]
     ev = next((f.get("evidence") or {} for f in findings if (f.get("evidence") or {}).get("tool")
                or isinstance((f.get("evidence") or {}).get("call"), dict)), {})
     call = ev.get("call") if isinstance(ev.get("call"), dict) else ev
     tool, args = call.get("tool", "<tool>"), call.get("args", {})
     lines += ["", "To see what a tool returns now (same mode/drift as the checker), run from this directory:",
-              "```", "uv run --python 3.12 --with 'fastmcp>=4.2.6,<5' python - <<'EOF'", "from maintainer import net, mcp, drift",
+              "```", "uv run --python 3.12 --with 'fastmcp>=4.2.6,<5' python - <<'EOF'", "from agents.maintainer import net, mcp, drift",
               f"t = drift.transform_for({service!r}, {drift!r})" if drift else "t = None",
               f"with net.mode({mode!r}, {service!r}, t):",
               f"    print(mcp.call({service!r}, {tool!r}, {json.dumps(args)}))", "EOF", "```",
-              f"Recorded upstream responses (read-only) are in maintainer/fixtures/{service}/ (base64 `data`)."]
+              f"Recorded upstream responses (read-only) are in agents/maintainer/fixtures/{service}/ (base64 `data`)."]
     lines += ["", "Re-run the check (must pass for the failing findings above, and nothing else may start failing):",
               "```", check, "```", "", "Rules:",
               "- You may ONLY change files matching: " + ", ".join(a.replace("/*", "/**") for a in allowed)
@@ -293,12 +293,12 @@ def build_prompt(service: str, target: str, findings: List[Dict[str, Any]], mode
     if target == "code":
         lines += ["- Fix the client/server so it handles the upstream as it is NOW, and stay backward compatible "
                   "with the old upstream format (e.g. read the new field name and fall back to the old one).",
-                  "- Do not edit maintainer/baselines/**, eval/**, skills/** or fixtures."]
+                  "- Do not edit agents/maintainer/baselines/**, eval/**, skills/** or fixtures."]
     elif target == "eval":
         lines += ["- The upstream DATA changed (not the code). Update the affected eval row(s) in "
                   f"eval/{service}.csv: reference_answer to the current value(s) the tool returns, and "
                   f"checked_on to {today}. Use Python's csv module so quoting stays valid.",
-                  f"- Update the matching assertion(s) (`expected`) in maintainer/baselines/{service}/eval.json "
+                  f"- Update the matching assertion(s) (`expected`) in agents/maintainer/baselines/{service}/eval.json "
                   "to the same current value(s). Do not touch code or other rows."]
     elif target == "skill":
         lines += [f"- Fix skills/{service}/SKILL.md (tool names, code blocks, prose) to match the server and the "
@@ -306,7 +306,7 @@ def build_prompt(service: str, target: str, findings: List[Dict[str, Any]], mode
                   "(e.g. read the new field and fall back to the old one with .get()). Keep the doc short and readable.",
                   "- First run the check: if your findings already pass (an earlier fix covered them), change nothing."]
     else:
-        lines += [f"- The change is intended (the service changed on purpose). Update maintainer/baselines/{service}/** "
+        lines += [f"- The change is intended (the service changed on purpose). Update agents/maintainer/baselines/{service}/** "
                   "only, and explain WHY in your SUMMARY line."]
     lines += ["- Run the check command before finishing.",
               "- Do not commit, push or open PRs; the maintainer does that.",
@@ -471,7 +471,7 @@ def main(argv=None) -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("-s", "--service", required=True)
     p.add_argument("--mode", choices=["replay", "live"], default="replay")
-    p.add_argument("--drift", help="drift case (replay only), see python -m maintainer.drift")
+    p.add_argument("--drift", help="drift case (replay only), see python -m agents.maintainer.drift")
     p.add_argument("--target", choices=PRIORITY, help="override the classified target")
     p.add_argument("--max-attempts", type=int, default=2)
     p.add_argument("--timeout", type=int, default=600, help="agent timeout per attempt (s)")

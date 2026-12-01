@@ -38,6 +38,7 @@ MCP/<service>/             One MCP server per service
   <service>_client.py      API logic (standard library only)
   requirements.txt         Python dependencies
 eval/                      Evaluation data
+agents/maintainer/         Checks every skill and MCP server, repairs breakage
 ```
 
 ## Using a skill
@@ -79,3 +80,18 @@ The button connects to the local MCP server, lists tools and looks up Human-GEM 
 3. **MCP server:** put the API logic in a client module and keep `server.py` thin, one `@mcp.tool()` per call. Tool docstrings and the server's `instructions=` string are what the agent reads, so put the domain caveats there. Return provenance with every result. Keep the `__main__` block that reads `MCP_TRANSPORT`, `HOST` and `PORT`, and list dependencies in `requirements.txt`.
 4. Keep the skill and the server in sync: both encode the same domain rules, so a change to one usually needs the same change to the other.
 5. Add a row to the Services table above.
+6. Teach the maintainer the new service: `python -m agents.maintainer.learn -s <service>`.
+
+## Keeping it working
+
+APIs change, and skills and servers break quietly. `agents/maintainer/` checks the whole toolkit and helps fix it:
+
+- **check** (deterministic, offline in replay mode): MCP contract, skill code blocks, response shapes, eval answers, built-in probes. Each service gets GREEN, STALE or BROKEN.
+- **learn** and **repair** use `copilot -p`. A repair only counts if the gate passes: no new failures anywhere, and no edits to fixtures or the checker itself. It then opens a draft PR.
+- A GitHub Action runs the check every night, and the app shows the result as a health table.
+
+```bash
+uv run --python 3.12 --with "fastmcp>=4.2.6,<5" python -m agents.maintainer.check --mode replay
+```
+
+See [agents/maintainer/README.md](agents/maintainer/README.md) for details and the demo.

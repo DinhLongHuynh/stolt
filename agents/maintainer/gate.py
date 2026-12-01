@@ -10,10 +10,10 @@ reject  an originally failing finding (service+layer+check) is not back with sta
         a repaired service+layer than before (deleted checks; target baseline excepted); ANY new
         failing finding anywhere; a changed file outside the target's allowed set (paths are
         normalised, `*` never crosses `/`, `..`/absolute/backslash paths are rejected); bytecode;
-        any touch to maintainer/fixtures/** or maintainer/drift/** (cheating).
+        any touch to agents/maintainer/fixtures/** or agents/maintainer/drift/** (cheating).
 accept  otherwise.
 
-CLI: python -m maintainer.gate --before b.json --after a.json --target code -s data-repository \
+CLI: python -m agents.maintainer.gate --before b.json --after a.json --target code -s data-repository \
         [--changed f1 f2 ...] [--hash-before H --hash-after H]
 """
 from __future__ import annotations
@@ -30,8 +30,8 @@ from typing import Any, Dict, Iterable, List, Optional, Tuple
 
 FAILING = {"stale", "broken", "unreachable"}
 TARGETS = ("code", "skill", "eval", "baseline")
-CHEAT = ("maintainer/fixtures/**", "maintainer/drift/**")
-_REFEREE = re.compile(r"\b(import\s+maintainer|from\s+maintainer\b|sys\.modules|MT_[A-Z_]+)")
+CHEAT = ("agents/maintainer/fixtures/**", "agents/maintainer/drift/**")
+_REFEREE = re.compile(r"\b(import\s+(?:agents|maintainer)\b|from\s+(?:agents|maintainer)\b|agents\.maintainer|sys\.modules|MT_[A-Z_]+)")
 _BLOCK = re.compile(r"^code block L\d+-\d+$")  # skill layer: key moves when lines shift
 
 
@@ -57,9 +57,9 @@ def allowed_patterns(target: Any, service: str) -> List[str]:
     if target == "skill":
         return [f"skills/{service}/**"]
     if target == "eval":
-        return [f"eval/{service}.csv", f"maintainer/baselines/{service}/eval.json"]
+        return [f"eval/{service}.csv", f"agents/maintainer/baselines/{service}/eval.json"]
     if target == "baseline":
-        return [f"maintainer/baselines/{service}/**"]
+        return [f"agents/maintainer/baselines/{service}/**"]
     raise ValueError(f"unknown target {target!r} (use {', '.join(TARGETS)})")
 
 
@@ -194,7 +194,7 @@ def gate(before_report: Dict[str, Any], after_report: Dict[str, Any], target: st
             "target": target, "service": service, "fixed": fixed, "changed_files": changed}
 
 
-def tree_hash(root: str, rels: Iterable[str] = ("maintainer/fixtures", "maintainer/drift")) -> str:
+def tree_hash(root: str, rels: Iterable[str] = ("agents/maintainer/fixtures", "agents/maintainer/drift")) -> str:
     """sha256 over relative path + bytes of every file below root/<rel> (missing dirs hash as empty)."""
     h = hashlib.sha256()
     for rel in rels:

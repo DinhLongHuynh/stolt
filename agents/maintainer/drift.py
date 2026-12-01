@@ -1,6 +1,6 @@
 """Drift injection for replay: simulate an upstream API that changed, without touching fixtures.
 
-A drift case is maintainer/drift/<service>/<case>.json:
+A drift case is agents/maintainer/drift/<service>/<case>.json:
 
     {"description": "...",
      "match_url": "regex searched in the request URL",
@@ -18,7 +18,7 @@ default) they recurse through every nested dict and list below it.
 
     transform_for(service, case) -> callable(url, json) -> json   (used by net.mode in replay)
     list_cases(service) -> [case, ...]
-    python -m maintainer.drift [-s service]                          # list cases
+    python -m agents.maintainer.drift [-s service]                          # list cases
 """
 from __future__ import annotations
 

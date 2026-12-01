@@ -1,4 +1,4 @@
-"""Auto-imported by Python when maintainer/sitecustom is on PYTHONPATH (skill layer subprocesses).
+"""Auto-imported by Python when agents/maintainer/sitecustom is on PYTHONPATH (skill layer subprocesses).
 
 Installs maintainer.net record/replay (+ drift) for the whole process from env:
 MT_MODE (live|record|replay), MT_SERVICE, MT_DRIFT (optional case), MT_ROOT (repo root).
@@ -9,7 +9,7 @@ import os
 import sys
 
 for _k, _v in {"AIDA_DISK_CACHE": "0", "PUBLICATIONS_NO_CACHE": "1"}.items():
-    os.environ.setdefault(_k, _v)  # client disk caches would hide drift (same knobs as maintainer/mcp.py)
+    os.environ.setdefault(_k, _v)  # client disk caches would hide drift (same knobs as agents/maintainer/mcp.py)
 
 _mode, _svc = os.environ.get("MT_MODE"), os.environ.get("MT_SERVICE")
 if _mode in ("record", "replay") and _svc:
@@ -17,12 +17,12 @@ if _mode in ("record", "replay") and _svc:
     if _root and _root not in sys.path:
         sys.path.append(_root)
     try:
-        from maintainer import net as _net
+        from agents.maintainer import net as _net
 
         _transform = None
         if os.environ.get("MT_DRIFT"):
             try:
-                from maintainer import drift as _drift
+                from agents.maintainer import drift as _drift
                 _transform = _drift.transform_for(_svc, os.environ["MT_DRIFT"])
             except ImportError:
                 pass

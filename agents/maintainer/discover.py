@@ -1,6 +1,6 @@
 """Inventory of one toolkit service (generic: works for any MCP/<svc> folder with a server.py).
 
-    python -m maintainer.discover [-s svc]      # prints the inventory JSON
+    python -m agents.maintainer.discover [-s svc]      # prints the inventory JSON
 
 inventory(service) -> {service, tools: [{name, description, input_schema}],
                        skill: {path, frontmatter, code_blocks, mentioned_tools},

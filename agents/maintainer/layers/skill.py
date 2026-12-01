@@ -2,7 +2,7 @@
 
 1. Tool names the skill mentions (backticked snake_case identifiers that look like tool calls) must exist
    in the server's list_tools → else BROKEN (drift type 3: skill out of sync).
-2. Fenced bash/sh/python blocks run in a subprocess (30 s, max 4 per skill) with maintainer/sitecustom on
+2. Fenced bash/sh/python blocks run in a subprocess (30 s, max 4 per skill) with agents/maintainer/sitecustom on
    PYTHONPATH and its bin/ (curl + python3 shims) first on PATH, so record/replay/drift from MT_MODE /
    MT_SERVICE / MT_DRIFT applies inside the subprocess exactly as in-process.
 """
@@ -40,7 +40,7 @@ _SERVER = re.compile(r"server\.py|uvicorn|fastmcp\s+run|MCP_TRANSPORT")
 _SKILL_HOME = re.compile(r"(~|\$HOME|\$\{HOME\})/\.[A-Za-z0-9_-]+/skills/")
 _MISS = re.compile(r"MT_REPLAY_MISS|ReplayMiss|no fixture for")
 _MISS_URL = re.compile(r"(?:MT_REPLAY_MISS|no fixture for) ([A-Z]+ \S+)")
-MANIFEST = "skill_blocks.json"  # maintainer/baselines/<svc>/: which blocks ran fully recorded
+MANIFEST = "skill_blocks.json"  # agents/maintainer/baselines/<svc>/: which blocks ran fully recorded
 
 
 def manifest_path(service: str) -> str:

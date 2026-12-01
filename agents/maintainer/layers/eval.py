@@ -35,7 +35,7 @@ def run(service: str, ctx: Dict[str, Any]) -> List[Dict[str, Any]]:
     if not evals and not rows:
         return [finding(service, L, "eval", SKIPPED, f"eval/{service}.csv has no rows")]
     csv_rel = inv.get("eval_csv") or f"eval/{service}.csv"
-    relearn = f"re-learn (python -m maintainer.learn -s {service} --force)"
+    relearn = f"re-learn (python -m agents.maintainer.learn -s {service} --force)"
     learned_rows = inv.get("eval_row_hashes") or {r.get("id"): row_hash(r) for r in inv.get("eval_rows", [])}
     learned_asserts = inv.get("eval_assertion_hashes") or {}
     out = list(notes)

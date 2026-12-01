@@ -1,5 +1,5 @@
-"""TEST-ONLY stand-in for `python -m maintainer.check` (same CLI) so repair.py can be exercised
-before the real layers/baselines exist:  MT_FAKE_CHECK="python maintainer/tests/fakes/fake_check.py"
+"""TEST-ONLY stand-in for `python -m agents.maintainer.check` (same CLI) so repair.py can be exercised
+before the real layers/baselines exist:  MT_FAKE_CHECK="python agents/maintainer/tests/fakes/fake_check.py"
 
 It inspects files in $MT_TOOLKIT_ROOT (default: the current directory):
   drift rename-published-date: data-repository shape BROKEN unless the client reads 'publishedDate'
@@ -58,9 +58,9 @@ for s in a.service:
         findings.append(f(s, "eval", "dr-3", "ok"))
 real = os.environ.get("MT_FAKE_REAL_LAYERS")
 if real:
-    out = os.path.join("maintainer", "report", f"_fake_real_{os.getpid()}.json")
+    out = os.path.join("agents", "maintainer", "report", f"_fake_real_{os.getpid()}.json")
     os.makedirs(os.path.dirname(out), exist_ok=True)
-    cmd = [sys.executable, "-m", "maintainer.check", "--mode", a.mode, "--layers", real, "--json", out]
+    cmd = [sys.executable, "-m", "agents.maintainer.check", "--mode", a.mode, "--layers", real, "--json", out]
     cmd += [x for s in a.service for x in ("-s", s)] + (["--drift", a.drift] if a.drift else [])
     subprocess.run(cmd, capture_output=True)
     findings += json.load(open(out))["findings"]

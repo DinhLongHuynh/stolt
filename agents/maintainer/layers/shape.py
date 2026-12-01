@@ -31,7 +31,7 @@ def freshness(service: str, layer: str) -> Tuple[Optional[Dict[str, Any]], List[
     inv = load_json(bpath(service, "inventory.json"))
     if not inv or not inv.get("hash"):
         return None, [finding(service, layer, "baseline", STALE,
-                              f"not learned yet: run python -m maintainer.learn -s {service}", {"drift_type": 3})]
+                              f"not learned yet: run python -m agents.maintainer.learn -s {service}", {"drift_type": 3})]
     try:
         tools = mcp.tools(service)
     except Exception as e:
@@ -47,7 +47,7 @@ def freshness(service: str, layer: str) -> Tuple[Optional[Dict[str, Any]], List[
         ev.update(tools_removed=sorted(set(was) - set(now)), tools_added=sorted(set(now) - set(was)),
                   tools_changed=sorted(n for n in set(was) & set(now) if key([was[n]]) != key([now[n]])))
         return None, [finding(service, layer, "baseline", STALE,
-                              f"toolkit changed since learn (tool surface): re-learn (python -m maintainer.learn -s {service})",
+                              f"toolkit changed since learn (tool surface): re-learn (python -m agents.maintainer.learn -s {service})",
                               ev)]
     return inv, [finding(service, layer, "baseline", OK,
                          "sources changed since learn (tools unchanged): baseline still applied; re-learn when convenient",
@@ -80,7 +80,7 @@ def run(service: str, ctx: Dict[str, Any]) -> List[Dict[str, Any]]:
     shapes = load_json(bpath(service, "shapes.json"), {})
     if not calls or not shapes:
         return [finding(service, L, "baseline", STALE, f"baseline incomplete (no calls.json/shapes.json): "
-                        f"re-learn (python -m maintainer.learn -s {service})", {"drift_type": 3})]
+                        f"re-learn (python -m agents.maintainer.learn -s {service})", {"drift_type": 3})]
     out = list(notes)
     for c in calls:
         check = f"call {c['id']}"
@@ -88,7 +88,7 @@ def run(service: str, ctx: Dict[str, Any]) -> List[Dict[str, Any]]:
         base = shapes.get(c["id"])
         if base is None:
             out.append(finding(service, L, check, STALE, "baseline incomplete: no learned shape for this call: "
-                               f"re-learn (python -m maintainer.learn -s {service})", dict(ev, drift_type=3)))
+                               f"re-learn (python -m agents.maintainer.learn -s {service})", dict(ev, drift_type=3)))
             continue
         with Timer() as t, capture_urls() as urls:
             r = mcp.call(service, c["tool"], c.get("args") or {})

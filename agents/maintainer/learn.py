@@ -1,8 +1,8 @@
 """Learn per-service baselines: which calls to watch, and what the eval answers should be.
 
-    python -m maintainer.learn [-s svc] [--force] [--no-agent]
+    python -m agents.maintainer.learn [-s svc] [--force] [--no-agent]
 
-For each service whose inventory hash differs from maintainer/baselines/<svc>/inventory.json
+For each service whose inventory hash differs from agents.maintainer/baselines/<svc>/inventory.json
 (or with --force):
   1. agent (copilot -p): writes ONLY baselines/<svc>/calls.json (2-5 cheap representative tool
      calls) and baselines/<svc>/eval.json (one deterministic assertion per eval CSV row). Both are
@@ -132,9 +132,9 @@ Write exactly two JSON files:
    Prefer small limits in args here too, but large enough that the asserted item is included.
 
 VERIFY every call and assertion before finishing by running it, e.g.
-  uv run -q --python 3.12 --with "fastmcp>=4.2.6,<5" python -c "from maintainer import mcp; import json; print(json.dumps(mcp.call('{svc}', 'TOOL', {{...}}), indent=1)[:3000])"
+  uv run -q --python 3.12 --with "fastmcp>=4.2.6,<5" python -c "from agents.maintainer import mcp; import json; print(json.dumps(mcp.call('{svc}', 'TOOL', {{...}}), indent=1)[:3000])"
 and for assertions:
-  uv run -q --python 3.12 --with "fastmcp>=4.2.6,<5" python -c "from maintainer import mcp, shape; r = mcp.call('{svc}', 'TOOL', {{...}}); print(shape.compare('approx', shape.get_path(r, 'PATH'), EXPECTED, 0.02))"
+  uv run -q --python 3.12 --with "fastmcp>=4.2.6,<5" python -c "from agents.maintainer import mcp, shape; r = mcp.call('{svc}', 'TOOL', {{...}}); print(shape.compare('approx', shape.get_path(r, 'PATH'), EXPECTED, 0.02))"
 Every call must succeed (no "error" key in the response) and every assertion must print True.
 Be gentle with the live API: a handful of calls in total, no loops over many items.
 Write valid JSON only (no comments). When both files are written and verified, stop.

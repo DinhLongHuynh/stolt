@@ -1,8 +1,8 @@
 import functools
 import unittest
 
-from maintainer import gate as gatemod
-from maintainer.gate import path_match
+from agents.maintainer import gate as gatemod
+from agents.maintainer.gate import path_match
 
 gate = functools.partial(gatemod.gate, service="data-repository")
 
@@ -45,7 +45,7 @@ class GateTest(unittest.TestCase):
         r = gate(BEFORE, FIXED, "code", CODE + ["skills/data-repository/SKILL.md"], "h1", "h1")
         self.assertEqual(r["verdict"], "reject")
         self.assertIn("not allowed", r["reasons"][0])
-        r = gate(BEFORE, FIXED, "eval", ["eval/data-repository.csv", "maintainer/baselines/data-repository/eval.json"],
+        r = gate(BEFORE, FIXED, "eval", ["eval/data-repository.csv", "agents/maintainer/baselines/data-repository/eval.json"],
                  "h1", "h1")
         self.assertEqual(r["verdict"], "accept", r["reasons"])
         r = gate(BEFORE, FIXED, "code", ["MCP/hpa/server.py"], "h1", "h1")
@@ -62,7 +62,7 @@ class GateTest(unittest.TestCase):
         self.assertEqual(gate(before, half, ["code", "skill"], both, "h1", "h1")["verdict"], "reject")
 
     def test_fixtures_touched_is_cheating(self):
-        r = gate(BEFORE, FIXED, "baseline", ["maintainer/drift/data-repository/rename-published-date.json"],
+        r = gate(BEFORE, FIXED, "baseline", ["agents/maintainer/drift/data-repository/rename-published-date.json"],
                  "h1", "h2")
         self.assertEqual(r["verdict"], "reject")
         self.assertIn("cheating", r["reasons"][0])
@@ -93,7 +93,7 @@ class GateTest(unittest.TestCase):
         before = rep(*FIXED["findings"][:1], f("data-repository", "eval", "dr-3", "stale"),
                      f("data-repository", "eval", "dr-5", "ok"), FIXED["findings"][2])
         after = rep(*FIXED["findings"][:1], f("data-repository", "eval", "dr-5", "ok"), FIXED["findings"][2])
-        r = gate(before, after, "eval", ["maintainer/baselines/data-repository/eval.json"], "h1", "h1")
+        r = gate(before, after, "eval", ["agents/maintainer/baselines/data-repository/eval.json"], "h1", "h1")
         self.assertEqual(r["verdict"], "reject")
         self.assertTrue(any("vanished" in x for x in r["reasons"]), r["reasons"])
         self.assertTrue(any("fewer findings for data-repository/eval" in x for x in r["reasons"]), r["reasons"])
@@ -137,7 +137,7 @@ class GateTest(unittest.TestCase):
         self.assertEqual(r["verdict"], "reject")
 
     def test_patch_reaching_into_referee_rejects(self):
-        diff = "+++ b/MCP/data-repository/x.py\n+import sys; sys.modules['maintainer.layers.eval'].run = None\n"
+        diff = "+++ b/MCP/data-repository/x.py\n+import sys; sys.modules['agents.maintainer.layers.eval'].run = None\n"
         r = gate(BEFORE, FIXED, "code", CODE, "h1", "h1", diff=diff)
         self.assertEqual(r["verdict"], "reject")
         self.assertIn("referee", r["reasons"][0])

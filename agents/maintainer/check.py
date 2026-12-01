@@ -1,8 +1,8 @@
 """STOLT maintainer checker: is each service still GREEN, or STALE / BROKEN?
 
-    python -m maintainer.check                       # all services, live
-    python -m maintainer.check -s data-repository --mode replay --drift rename-published-date
-    python -m maintainer.check --layers contract --json maintainer/report/latest.json
+    python -m agents.maintainer.check                       # all services, live
+    python -m agents.maintainer.check -s data-repository --mode replay --drift rename-published-date
+    python -m agents.maintainer.check --layers contract --json agents/maintainer/report/latest.json
 
 Exit code: 0 all green, 1 something stale/unreachable, 2 something broken, 3 usage error.
 Layers (each module exposes `run(service: str, ctx: dict) -> list[finding]`):
@@ -75,11 +75,11 @@ class _Parser(argparse.ArgumentParser):
 
 
 def main(argv=None) -> int:
-    p = _Parser(prog="python -m maintainer.check", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p = _Parser(prog="python -m agents.maintainer.check", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("-s", "--service", action="append", help="service folder name (repeatable); default all")
     p.add_argument("--layers", default=",".join(LAYERS))
     p.add_argument("--mode", choices=["live", "record", "replay"], default="live")
-    p.add_argument("--drift", help="drift case name (replay only), see maintainer/drift/<svc>/ (python -m maintainer.drift)")
+    p.add_argument("--drift", help="drift case name (replay only), see agents/maintainer/drift/<svc>/ (python -m agents.maintainer.drift)")
     p.add_argument("--json", help="write the full report JSON here")
     a = p.parse_args(argv)
     if a.drift and a.mode != "replay":

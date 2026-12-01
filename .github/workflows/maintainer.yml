@@ -4,8 +4,6 @@ on:
   schedule:
     - cron: "0 2 * * *"
   workflow_dispatch:
-  push:
-    branches: [maintainer-ops]
 
 permissions:
   contents: read
@@ -35,7 +33,7 @@ jobs:
           for mode in replay live; do
             rc=0
             uv run --python 3.12 --with 'fastmcp>=4.2.6,<5' \
-              python -m maintainer.check --mode "$mode" --json "$mode.json" > "$mode.log" 2>&1 || rc=$?
+              python -m agents.maintainer.check --mode "$mode" --json "$mode.json" > "$mode.log" 2>&1 || rc=$?
             echo "${mode}=$rc" >> "$GITHUB_OUTPUT"
           done
 

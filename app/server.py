@@ -299,7 +299,7 @@ def read_public_maintainer_report(path: Path) -> dict:
 
 
 def maintainer_report() -> bytes:
-    report_path = Path(os.getenv("MAINTAINER_REPORT") or ROOT / "maintainer/report/latest.json")
+    report_path = Path(os.getenv("MAINTAINER_REPORT") or ROOT / "agents/maintainer/report/latest.json")
     try:
         return json.dumps(read_public_maintainer_report(report_path), allow_nan=False).encode()
     except FileNotFoundError:
