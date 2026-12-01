@@ -249,6 +249,18 @@ class Handler(BaseHTTPRequestHandler):
         elif path == "/api/catalog":
             data = {"repo": repo_info(), "skills": scan_skills(), "mcp": scan_mcp(), "local_check": local_check}
             self._send(json.dumps(data, ensure_ascii=False).encode(), "application/json; charset=utf-8")
+        elif path == "/api/maintainer":
+            report_path = Path(os.getenv("MAINTAINER_REPORT") or ROOT / "maintainer/report/latest.json")
+            try:
+                data = json.loads(report_path.read_text(encoding="utf-8"))
+                if not isinstance(data, dict):
+                    raise ValueError("Expected a JSON report object")
+                body = json.dumps(data, allow_nan=False).encode()
+            except FileNotFoundError:
+                body = b'{"status": "no report yet"}'
+            except (OSError, ValueError, RecursionError):
+                body = b'{"status": "report unavailable"}'
+            self._send(body, "application/json; charset=utf-8")
         elif path == "/api/local-check" and local_check:
             try:
                 data = asyncio.run(check_metabolic_atlas())

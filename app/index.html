@@ -28,6 +28,13 @@
   .card .actions { margin-top: 16px; }
   .tag { display: inline-block; font-size: 12px; padding: 2px 8px; border: 1px solid var(--line); border-radius: 5px; margin-bottom: 8px; }
   .toolkit { margin-top: 16px; }
+  .health-list { margin: 12px 0 0; padding: 0; list-style: none; }
+  .health-list > li { padding: 10px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+  .health-label { margin-left: 8px; padding: 2px 6px; border-radius: 4px; font-size: 12px; font-weight: 700; }
+  .health-label.green { color: #155734; background: #e1f3e7; }
+  .health-label.stale { color: #725105; background: #fff0c9; }
+  .health-label.broken { color: #882329; background: #ffe4e4; }
+  .health-label.unreachable { color: #354879; background: #e8edfc; }
   .toolkit h2 { font-size: 18px; margin: 0 0 8px; }
   summary { cursor: pointer; color: var(--green); font-weight: 650; }
   .setup { border-top: 1px solid var(--line); margin-top: 16px; padding-top: 12px; }
@@ -83,6 +90,11 @@
     <div class="actions" id="bulk"></div>
     <section class="panel" id="bulk-detail" hidden></section>
   </details>
+  <section class="toolkit" aria-labelledby="health-title">
+    <h2 id="health-title">Toolkit health</h2>
+    <p id="health-report" class="empty" role="status">Loading maintainer report…</p>
+    <ul class="health-list" id="health-services" hidden></ul>
+  </section>
 </main>
 <script>
 const ORIGIN = location.origin;
@@ -353,6 +365,48 @@ function groupServices(data) {
     description: firstSentence(svc.skill?.description || svc.mcp?.instructions || ""),
   })).sort((a, b) => a.name.localeCompare(b.name));
 }
+
+fetch("/api/maintainer").then(response => {
+  if (!response.ok) throw new Error("Report request failed");
+  return response.json();
+}).then(report => {
+  const summary = document.getElementById("health-report");
+  if (report.status === "no report yet") {
+    summary.textContent = "No report yet.";
+    return;
+  }
+  if (!report.services || !Array.isArray(report.findings) || !report.mode || !report.checked_at) {
+    throw new Error("Report unavailable");
+  }
+  summary.textContent = `${report.mode} report · Checked ${report.checked_at}`;
+  const list = document.getElementById("health-services");
+  const statuses = new Set(["GREEN", "STALE", "BROKEN", "UNREACHABLE"]);
+  const problems = new Set(["broken", "stale", "unreachable"]);
+  for (const [service, status] of Object.entries(report.services).sort()) {
+    if (!statuses.has(status)) continue;
+    const row = document.createElement("li");
+    const name = document.createElement("strong");
+    name.textContent = service;
+    const label = document.createElement("span");
+    label.className = `health-label ${status.toLowerCase()}`;
+    label.textContent = status;
+    row.append(name, label);
+    const findings = report.findings.filter(f => f?.service === service && problems.has(f.status)).slice(0, 2);
+    if (findings.length) {
+      const details = document.createElement("ul");
+      for (const finding of findings) {
+        const item = document.createElement("li");
+        item.textContent = `${finding.layer}/${finding.check}: ${finding.detail}`;
+        details.append(item);
+      }
+      row.append(details);
+    }
+    list.append(row);
+  }
+  list.hidden = list.childElementCount === 0;
+}).catch(() => {
+  document.getElementById("health-report").textContent = "Report unavailable.";
+});
 
 fetch("/api/catalog").then(response => {
   if (!response.ok) throw new Error("Catalogue unavailable");
