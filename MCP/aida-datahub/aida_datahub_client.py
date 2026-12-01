@@ -1,0 +1,837 @@
+"""Small client for the public AIDA Data Hub metadata API (https://datahub.aida.scilifelab.se).
+
+AIDA Data Hub (SciLifeLab/NBIS) shares medical imaging datasets (radiology and pathology)
+for AI research. The metadata of every dataset is public in one JSON file; the images
+themselves are under controlled access and are never downloaded by this client.
+
+Standard library only. Used by server.py; also runs as a CLI:
+
+    python3 aida_datahub_client.py summary
+    python3 aida_datahub_client.py list --modality SM --organ breast
+    python3 aida_datahub_client.py list --area pathology --status Completed
+    python3 aida_datahub_client.py search "femur fracture"
+    python3 aida_datahub_client.py get AFFAI
+    python3 aida_datahub_client.py get 10.23698/aida/brln
+    python3 aida_datahub_client.py --refresh summary     # bypass the caches
+
+The metadata file is fetched once per process and kept in memory. It is also cached on
+disk for 24 h in ~/.cache/stolt/aida-datahub/ (override with AIDA_CACHE_DIR, disable with
+AIDA_DISK_CACHE=0). Every result carries provenance: source, the exact URL, retrieval time.
+"""
+
+from __future__ import annotations
+
+import argparse
+import html
+import json
+import os
+import re
+import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from collections import Counter
+from datetime import datetime, timezone
+from typing import Any, Dict, Iterable, List, Optional, Tuple
+
+SITE = "https://datahub.aida.scilifelab.se"
+METADATA_URL = f"{SITE}/api/1.0/metadata.json"
+ACCESS_URL = f"{SITE}/data/"
+SCAPIS_ACCESS_URL = f"{SITE}/datasets/scapis/#access"
+REMS_HELP_URL = "https://docs.datahub.aida.scilifelab.se/data/data-sharing-request/"
+DOI_PREFIX = "10.23698/aida/"
+SOURCE_NAME = "AIDA Data Hub (SciLifeLab/NBIS), metadata API v1.0"
+USER_AGENT = "stolt-agent-toolkit/0.1"
+TIMEOUT = 30
+CACHE_TTL = 24 * 3600
+MAX_TEXT = 1500
+NOT_REPORTED = "not reported"
+METADATA_LICENCE = (
+    "Metadata is public. Images are NOT public: every dataset is 'Controlled access' and "
+    "needs an approved application / data sharing agreement (see each dataset's access)."
+)
+
+# DICOM modality codes used in the catalogue, plus a few likely future ones.
+MODALITIES = {
+    "CT": "Computed tomography",
+    "MR": "Magnetic resonance imaging (MRI)",
+    "CR": "Computed radiography (X-ray)",
+    "DX": "Digital radiography (X-ray)",
+    "MG": "Mammography",
+    "SM": "Slide microscopy: whole-slide pathology images (WSI)",
+    "Synthetic CT": "CT synthesised from MR (sCT), not a real CT scan",
+    "US": "Ultrasound",
+    "PT": "Positron emission tomography (PET)",
+    "NM": "Nuclear medicine",
+}
+
+# User words -> catalogue modality codes.
+MODALITY_ALIASES = {
+    "wsi": ["SM"], "whole slide": ["SM"], "whole-slide": ["SM"], "slide": ["SM"],
+    "pathology slide": ["SM"], "histology": ["SM"], "histopathology": ["SM"],
+    "microscopy": ["SM"], "digital pathology": ["SM"], "sm": ["SM"],
+    "x-ray": ["CR", "DX"], "xray": ["CR", "DX"], "radiograph": ["CR", "DX"],
+    "radiography": ["CR", "DX"], "cr": ["CR"], "dx": ["DX"],
+    "mammography": ["MG"], "mammogram": ["MG"], "mg": ["MG"],
+    "mri": ["MR"], "mr": ["MR"], "magnetic resonance": ["MR"],
+    "ct": ["CT"], "computed tomography": ["CT"], "cat scan": ["CT"],
+    "synthetic ct": ["Synthetic CT"], "sct": ["Synthetic CT"],
+    "ultrasound": ["US"], "pet": ["PT"],
+}
+
+STOPWORDS = {
+    "a", "an", "and", "the", "of", "on", "in", "for", "with", "to", "from", "by", "or",
+    "data", "dataset", "datasets", "image", "images", "imaging", "aida", "any", "all",
+    "about", "is", "are", "which", "what", "find", "show", "me", "scan", "scans",
+}
+
+
+# Acronyms used in dataset names, expanded so plain-language searches find them.
+GLOSSARY = {
+    "CASC": "coronary artery calcium score (non-contrast cardiac CT)",
+    "CCTA": "coronary computed tomography angiography (contrast cardiac CT)",
+    "CTPA": "computed tomography pulmonary angiography",
+    "WSI": "whole slide image",
+}
+
+
+class AidaDataHubError(Exception):
+    pass
+
+
+# --------------------------------------------------------------------------- HTTP + cache
+
+_cache: Dict[str, Any] = {}
+
+
+def _cache_file() -> Optional[str]:
+    if os.getenv("AIDA_DISK_CACHE", "1").lower() in {"0", "false", "no", "off"}:
+        return None
+    base = os.getenv("AIDA_CACHE_DIR") or os.path.join(
+        os.path.expanduser("~"), ".cache", "stolt", "aida-datahub")
+    return os.path.join(base, "metadata.json")
+
+
+def _read_disk(max_age: Optional[float]) -> Optional[Dict[str, Any]]:
+    path = _cache_file()
+    if not path or not os.path.exists(path):
+        return None
+    try:
+        with open(path, encoding="utf-8") as f:
+            blob = json.load(f)
+        if not isinstance(blob.get("data"), list):
+            return None
+        if max_age is not None and time.time() - float(blob.get("fetched_epoch", 0)) > max_age:
+            return None
+        return blob
+    except (OSError, ValueError, TypeError, AttributeError):
+        return None
+
+
+def _write_disk(blob: Dict[str, Any]) -> None:
+    path = _cache_file()
+    if not path:
+        return
+    try:
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        tmp = path + ".part"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(blob, f)
+        os.replace(tmp, path)
+    except OSError:
+        pass  # the disk cache is optional
+
+
+def _get(url: str, timeout: float = TIMEOUT) -> Optional[Any]:
+    """GET JSON with one retry on timeout / network error / 5xx. None on 404."""
+    req = urllib.request.Request(
+        url, headers={"User-Agent": USER_AGENT, "Accept": "application/json"})
+    last: Optional[Exception] = None
+    for attempt in range(2):
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                return json.loads(resp.read().decode("utf-8"))
+        except urllib.error.HTTPError as e:
+            if e.code == 404:
+                return None
+            if e.code < 500:
+                raise AidaDataHubError(f"HTTP {e.code} for {url}") from e
+            last = e
+        except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
+            last = e
+        except ValueError as e:
+            raise AidaDataHubError(f"{url} did not return valid JSON: {e}") from e
+        if attempt == 0:
+            time.sleep(1.5)
+    host = urllib.parse.urlparse(url).hostname
+    hint = ""
+    if last is not None and ("403" in str(last) or "proxy" in str(last).lower()
+                             or "Tunnel" in str(last)):
+        hint = (f" The network blocked {host}. In a sandbox with an egress allowlist, "
+                f"allow {host}.")
+    raise AidaDataHubError(f"Could not reach {url} after 2 attempts: {last}.{hint}")
+
+
+def _load(refresh: bool = False) -> Dict[str, Any]:
+    """The full metadata list plus provenance. Memory -> disk (24 h) -> network."""
+    if not refresh and "blob" in _cache:
+        return _cache["blob"]
+    blob = None if refresh else _read_disk(CACHE_TTL)
+    origin = "disk cache"
+    if blob is None:
+        try:
+            data = _get(METADATA_URL)
+            if data is None:
+                raise AidaDataHubError(
+                    f"{METADATA_URL} returned 404: the API path may have changed "
+                    f"(see {SITE}/api/).")
+        except AidaDataHubError:
+            stale = _read_disk(None)
+            if stale is None:
+                raise
+            blob, origin = stale, "STALE disk cache (live fetch failed)"
+        else:
+            if not isinstance(data, list):
+                raise AidaDataHubError(
+                    f"Unexpected response from {METADATA_URL}: expected a list of datasets.")
+            now = datetime.now(timezone.utc)
+            blob = {"data": data, "fetched_epoch": now.timestamp(),
+                    "retrieved_at": now.isoformat(timespec="seconds")}
+            _write_disk(blob)
+            origin = "live"
+    blob = dict(blob)
+    blob["origin"] = origin
+    _cache["blob"] = blob
+    return blob
+
+
+def _records(refresh: bool = False) -> List[Dict[str, Any]]:
+    return [r for r in _load(refresh)["data"] if isinstance(r, dict)]
+
+
+def provenance() -> Dict[str, Any]:
+    b = _load()
+    return {
+        "source": SOURCE_NAME,
+        "url": METADATA_URL,
+        "retrieved_at": b.get("retrieved_at"),
+        "served_from": b.get("origin"),
+        "licence": METADATA_LICENCE,
+    }
+
+
+# --------------------------------------------------------------------------- field helpers
+
+def _d(rec: Dict[str, Any], key: str) -> Dict[str, Any]:
+    v = rec.get(key)
+    return v if isinstance(v, dict) else {}
+
+
+def _list(v: Any) -> List[Any]:
+    """Missing / null -> [], scalar -> [scalar], list -> list without nulls."""
+    if v is None:
+        return []
+    if isinstance(v, list):
+        return [x for x in v if x is not None]
+    return [v]
+
+
+def _blank(v: Any) -> bool:
+    if v is None or v == []:
+        return True
+    return isinstance(v, str) and v.strip() in {"", "-", "n/a", "N/A"}
+
+
+def _or_nr(v: Any) -> Any:
+    return NOT_REPORTED if _blank(v) else v
+
+
+def human_size(n: Any) -> str:
+    """Decimal units, as on the AIDA site (3881258996 -> '3.88 GB')."""
+    if not isinstance(n, (int, float)) or isinstance(n, bool) or n < 0:
+        return NOT_REPORTED
+    for unit in ("B", "kB", "MB", "GB", "TB", "PB"):
+        if n < 1000 or unit == "PB":
+            return f"{n:.0f} {unit}" if unit == "B" else f"{n:.2f} {unit}"
+        n /= 1000.0
+    return NOT_REPORTED
+
+
+def _count(v: Any) -> Any:
+    """Scan / annotation counts: int stays int, text stays text, unknown -> 'not reported'."""
+    if isinstance(v, bool):
+        return NOT_REPORTED
+    if isinstance(v, (int, float)):
+        return int(v)
+    if isinstance(v, str) and v.strip():
+        return v.strip()
+    return NOT_REPORTED
+
+
+def _doi(rec: Dict[str, Any]) -> str:
+    i = str(_d(rec, "datacite").get("@id") or "")
+    m = re.search(r"(10\.\d+/.+)$", i)
+    if m:
+        return m.group(1)
+    sn = str(_d(rec, "other").get("shortName") or "").lower()
+    return DOI_PREFIX + sn if sn else ""
+
+
+def _page(rec: Dict[str, Any]) -> str:
+    return str(_d(rec, "datacite").get("url") or f"{SITE}/{_doi(rec)}")
+
+
+def _organs(rec: Dict[str, Any]) -> List[str]:
+    out = []
+    for o in _list(_d(rec, "other").get("organ")):
+        name = o.get("name") if isinstance(o, dict) else o
+        if name:
+            out.append(str(name))
+    return out
+
+
+def _modalities(rec: Dict[str, Any]) -> List[str]:
+    return [str(m) for m in _list(_d(rec, "other").get("modality")) if str(m).strip()]
+
+
+def _modality_names(codes: Iterable[str]) -> List[str]:
+    return [f"{c} = {MODALITIES.get(c, 'unknown code')}" for c in codes]
+
+
+def _areas(about: Any) -> List[str]:
+    """'Radiology/Radiotherapy' -> ['radiology', 'radiotherapy'] for filtering."""
+    return [p.strip().lower() for p in re.split(r"[/,;]", str(about or "")) if p.strip()]
+
+
+def _keywords(rec: Dict[str, Any]) -> List[str]:
+    kw = _d(rec, "datacite").get("keywords")
+    if isinstance(kw, list):
+        return [str(k).strip() for k in kw if k]
+    return [k.strip() for k in str(kw or "").split(",") if k.strip()]
+
+
+def _is_scapis(rec: Dict[str, Any]) -> bool:
+    return str(_d(rec, "other").get("shortName") or "").upper().startswith("SCAPIS")
+
+
+def _text(s: Any, limit: int = MAX_TEXT) -> Optional[str]:
+    """Strip HTML / markdown links, collapse whitespace, truncate (and say so)."""
+    if _blank(s):
+        return None
+    t = str(s)
+    t = re.sub(r"(?i)<br\s*/?>|</p>|</li>|</h\d>|</div>", "\n\n", t)
+    t = re.sub(r"<[^>]+>", "", t)
+    t = html.unescape(t)
+    t = re.sub(r"\[([^\]]+)\]\(([^)]+)\)", r"\1 (\2)", t)
+    t = re.sub(r"[ \t\r\f\v]+", " ", t)
+    t = re.sub(r" *\n *", "\n", t)
+    t = re.sub(r"(?<!\n)\n(?!\n)", " ", t)  # rejoin hard-wrapped lines
+    t = re.sub(r"\n{2,}", "\n", t).strip()
+    if len(t) > limit:
+        t = t[:limit].rsplit(" ", 1)[0] + f" … [truncated, {len(t)} characters in total]"
+    return t
+
+
+# --------------------------------------------------------------------------- additional HTML
+
+def _sections(additional: Any) -> List[Tuple[str, str, str]]:
+    """Split the 'additional' HTML into (id, heading, html) sections at h2/h3."""
+    src = str(additional or "")
+    parts = re.split(r"(<h[23][^>]*>.*?</h[23]>)", src, flags=re.S | re.I)
+    out: List[Tuple[str, str, str]] = []
+    cur_id, cur_head, buf = "intro", "", []
+    for p in parts:
+        m = re.match(r'<h[23](?:[^>]*\bid="([^"]*)")?[^>]*>(.*?)</h[23]>', p, re.S | re.I)
+        if m:
+            if "".join(buf).strip():
+                out.append((cur_id, cur_head, "".join(buf)))
+            cur_id = m.group(1) or ""
+            cur_head = _text(m.group(2)) or ""
+            buf = []
+        else:
+            buf.append(p)
+    if "".join(buf).strip():
+        out.append((cur_id, cur_head, "".join(buf)))
+    return out
+
+
+def _links(fragment: str) -> List[Dict[str, Any]]:
+    """Extract links from HTML BEFORE tags are stripped. mailto links are parsed into
+    to / cc / subject (their pre-filled body is long and is left on the dataset page)."""
+    out, seen = [], set()
+    for m in re.finditer(r'<a\b[^>]*\bhref="([^"]+)"[^>]*>(.*?)</a>', fragment, re.S | re.I):
+        href = html.unescape(m.group(1)).strip()
+        label = _text(m.group(2)) or ""
+        if href.lower().startswith("mailto:"):
+            addr, _, query = href[7:].partition("?")
+            q = urllib.parse.parse_qs(query)
+            item: Dict[str, Any] = {
+                "type": "email",
+                "text": label,
+                "to": urllib.parse.unquote(addr),
+                "cc": [c.strip() for c in ",".join(q.get("cc", [])).split(",") if c.strip()],
+                "subject": (q.get("subject") or [""])[0],
+                "has_prefilled_template": bool(q.get("body")),
+            }
+            key = ("email", item["to"])
+        else:
+            url = urllib.parse.urljoin(SITE + "/", href)
+            kind = ("rems_application" if "rems." in url and "apply-for" in url
+                    else "help" if "docs.datahub" in url else "web")
+            item = {"type": kind, "text": label, "url": url}
+            key = ("url", url)
+        if key not in seen:
+            seen.add(key)
+            out.append(item)
+    return out
+
+
+def _access(rec: Dict[str, Any]) -> Dict[str, Any]:
+    secs = _sections(rec.get("additional"))
+    ca = [s for s in secs if s[0] == "controlled-access" or s[1].lower() == "controlled access"]
+    frag = ca[0][2] if ca else ""
+    links = _links(frag)
+    # Keep the instructions; drop the long pre-filled email template that follows them.
+    paras = []
+    for para in (_text(frag, 10**6) or "").split("\n"):
+        if re.match(r"(Clicking the access request|To: )", para):
+            break
+        paras.append(para)
+    instructions = _text("\n\n".join(paras), 800)
+    if not instructions:
+        lic = [lc for lc in _list(_d(rec, "datacite").get("license")) if isinstance(lc, dict)]
+        instructions = _text(" ".join(str(lc.get("abstract") or "") for lc in lic)) or NOT_REPORTED
+
+    if any(lk["type"] == "rems_application" for lk in links):
+        route = "rems"
+        how = ("Click 'Apply for access' (REMS link below), log in with Life Science Login, "
+               "fill in the application and accept the agreement. A handler reviews it; the "
+               "recipient researcher must hold at least a PhD in a relevant field.")
+        if not any(lk.get("url") == REMS_HELP_URL for lk in links):
+            links.append({"type": "help", "text": "How to apply in REMS", "url": REMS_HELP_URL})
+    elif _is_scapis(rec) or any("scapis" in str(lk.get("url") or lk.get("to") or "").lower()
+                                for lk in links):
+        route = "scapis"
+        how = ("SCAPIS-specific: apply to SCAPIS first; after SCAPIS approves, contact AIDA "
+               "Data Hub (aida-data@nbis.se) for verification of the PI (photo ID, short video "
+               "call), then accounts are created for download.")
+        if not any(lk.get("url") == SCAPIS_ACCESS_URL for lk in links):
+            links.append({"type": "web", "text": "SCAPIS access routine", "url": SCAPIS_ACCESS_URL})
+    elif any(lk["type"] == "email" for lk in links):
+        route = "email"
+        how = ("Email the dataset provider from an institutional account (the dataset page "
+               "has a pre-filled 'send an email' link) to request a data sharing agreement.")
+    else:
+        route = "see dataset page"
+        how = f"Follow the access instructions on the dataset page (general help: {ACCESS_URL})."
+    return {"route": route, "how_to_request": how, "instructions": instructions,
+            "links": links, "dataset_page": _page(rec)}
+
+
+def _licences(rec: Dict[str, Any]) -> List[Dict[str, Any]]:
+    secs = {s[1].strip().lower(): s[2] for s in _sections(rec.get("additional"))}
+    out = []
+    for lc in _list(_d(rec, "datacite").get("license")):
+        if not isinstance(lc, dict):
+            continue
+        name = str(lc.get("name") or "unnamed licence")
+        item = {"name": name, "summary": _text(lc.get("abstract")) or NOT_REPORTED,
+                "url": lc.get("id") or lc.get("url")}
+        if name.lower() != "controlled access" and name.lower() in secs:
+            item["terms"] = _text(secs[name.lower()], 700)
+        out.append(item)
+    return out
+
+
+# --------------------------------------------------------------------------- shaping
+
+def _row(rec: Dict[str, Any]) -> Dict[str, Any]:
+    dc, ot = _d(rec, "datacite"), _d(rec, "other")
+    return {
+        "doi": _doi(rec),
+        "short_name": ot.get("shortName"),
+        "name": dc.get("name"),
+        "area": dc.get("about") or NOT_REPORTED,
+        "modality": _modalities(rec),
+        "organ": _organs(rec),
+        "status": ot.get("status") or NOT_REPORTED,
+        "scans": _count(ot.get("numberOfScans")),
+        "size": human_size(ot.get("bytes")),
+        "licences": [lc.get("name") for lc in _list(dc.get("license")) if isinstance(lc, dict)],
+        "page_url": _page(rec),
+    }
+
+
+def _person(p: Any) -> Optional[Dict[str, Any]]:
+    if not isinstance(p, dict) or not p.get("name"):
+        return None
+    out = {"name": p["name"]}
+    pid = p.get("@id") or p.get("url")
+    if pid:
+        out["id"] = pid
+    if p.get("email"):
+        out["email"] = p["email"]
+    return out
+
+
+def _detail(rec: Dict[str, Any]) -> Dict[str, Any]:
+    dc, ot = _d(rec, "datacite"), _d(rec, "other")
+    authors = [x for x in map(_person, _list(dc.get("author"))) if x]
+    year = dc.get("copyrightYear") or str(dc.get("datePublished") or "")[:4] or "n.d."
+    papers = []
+    for c in _list(dc.get("citation")):
+        if isinstance(c, dict):
+            papers.append({"doi": c.get("@id"), "reference": _text(c.get("name"), 600)})
+        elif isinstance(c, str):
+            papers.append({"doi": None, "reference": c})
+    lic_names = {str(lc.get("name", "")).lower() for lc in _list(dc.get("license"))
+                 if isinstance(lc, dict)}
+    notes = {}
+    for sid, head, frag in _sections(rec.get("additional")):
+        if sid in {"license", "controlled-access"} or head.lower() in lic_names or not head:
+            continue
+        txt = _text(frag, 800)
+        if txt:
+            notes[head] = txt
+    scanner = ot.get("scanner")
+    return {
+        **_row(rec),
+        "doi_url": f"https://doi.org/{_doi(rec)}",
+        "modality_explained": _modality_names(_modalities(rec)),
+        "organ_snomed": [{"name": o.get("name"), "sctid": o.get("sctid")}
+                         for o in _list(ot.get("organ")) if isinstance(o, dict)],
+        "origin": ot.get("origin") or NOT_REPORTED,
+        "keywords": _keywords(rec),
+        "description": _text(dc.get("description")) or NOT_REPORTED,
+        "annotation": _text(ot.get("annotation")) or NOT_REPORTED,
+        "counts": {
+            "scans": _count(ot.get("numberOfScans")),
+            "annotations": _count(ot.get("numberOfAnnotations")),
+            "size_bytes": ot.get("bytes") if isinstance(ot.get("bytes"), int) else NOT_REPORTED,
+            "size": human_size(ot.get("bytes")),
+            "note": ("Scans are images/series, not patients; patient numbers, when given, "
+                     "are only in the description."),
+        },
+        "resolution": _or_nr(ot.get("resolution")),
+        "scanner": _or_nr(_list(scanner) if isinstance(scanner, list) else scanner),
+        "stain": _or_nr(ot.get("stain")),
+        "phase": _or_nr(ot.get("phase")),
+        "age_span": _or_nr(ot.get("age-span")),
+        "countries_shared_with": _list(ot.get("countries-shared")),
+        "authors": authors,
+        "copyright_holders": [x for x in map(_person, _list(dc.get("copyrightHolder"))) if x],
+        "contacts": [x for x in map(_person, _list(dc.get("provider"))) if x],
+        "dates": {"created": dc.get("dateCreated"), "published": dc.get("datePublished"),
+                  "modified": dc.get("dateModified")},
+        "version": dc.get("version") or NOT_REPORTED,
+        "licences": _licences(rec),
+        "access": _access(rec),
+        "related_publications": papers,
+        "cite_dataset_as": (f"{' and '.join(a['name'] for a in authors) or 'AIDA Data Hub'} "
+                            f"({year}) {dc.get('name') or ot.get('shortName') or 'Untitled'}. AIDA Data Hub. "
+                            f"doi:{_doi(rec)}"),
+        "other_notes": notes,
+        "example_images": [urllib.parse.urljoin(SITE + "/", str(e.get("url")))
+                           for e in _list(ot.get("exampleImage"))
+                           if isinstance(e, dict) and e.get("url")],
+    }
+
+
+# --------------------------------------------------------------------------- filters
+
+def resolve_modality(term: str) -> List[str]:
+    """'WSI' -> ['SM'], 'x-ray' -> ['CR', 'DX'], 'ct' -> ['CT']. Raises on unknown."""
+    t = term.strip()
+    for code in MODALITIES:
+        if t.lower() == code.lower():
+            return [code]
+    if t.lower() in MODALITY_ALIASES:
+        return MODALITY_ALIASES[t.lower()]
+    raise AidaDataHubError(
+        f"Unknown modality '{term}'. Use a DICOM code ({', '.join(MODALITIES)}) or a word "
+        "such as 'whole slide', 'x-ray', 'mammography', 'MRI'.")
+
+
+def _match(rec: Dict[str, Any], modality: Optional[str], organ: Optional[str],
+           area: Optional[str], status: Optional[str]) -> bool:
+    if modality:
+        codes = {c.lower() for c in resolve_modality(modality)}
+        if not codes & {m.lower() for m in _modalities(rec)}:
+            return False
+    if organ:
+        o = organ.strip().lower()
+        if not any(o in x.lower() for x in _organs(rec)):
+            return False
+    if area and area.strip().lower() not in _areas(_d(rec, "datacite").get("about")):
+        return False
+    if status and str(_d(rec, "other").get("status") or "").lower() != status.strip().lower():
+        return False
+    return True
+
+
+def _sort_key(rec: Dict[str, Any]) -> Tuple[bool, str]:
+    return _is_scapis(rec), str(_d(rec, "other").get("shortName") or "")
+
+
+# --------------------------------------------------------------------------- API calls
+
+def list_datasets(modality: Optional[str] = None, organ: Optional[str] = None,
+                  area: Optional[str] = None, status: Optional[str] = None,
+                  limit: int = 100) -> Dict[str, Any]:
+    """Compact rows, optionally filtered. modality accepts codes or words (WSI -> SM);
+    area 'radiology' also matches 'Radiology/Radiotherapy'; organ is a case-insensitive
+    substring of the catalogue organ name. SCAPIS datasets are listed last."""
+    codes = resolve_modality(modality) if modality else None
+    hits = sorted((r for r in _records() if _match(r, modality, organ, area, status)),
+                  key=_sort_key)
+    out: Dict[str, Any] = {
+        "filters": {k: v for k, v in {"modality": modality, "organ": organ, "area": area,
+                                      "status": status}.items() if v},
+        "total_matching": len(hits),
+        "returned": min(len(hits), max(limit, 0)),
+        "datasets": [_row(r) for r in hits[:max(limit, 0)]],
+    }
+    if codes:
+        out["modality_codes_used"] = codes
+    if not hits:
+        out["note"] = ("No dataset matched. Check spelling with summary() "
+                       "(it lists the organs, areas and modality codes in use).")
+    out["provenance"] = provenance()
+    return out
+
+
+def _stem(w: str) -> str:
+    for suf in ("ies", "es", "s"):
+        if len(w) > 4 and w.endswith(suf):
+            return w[: -len(suf)] + ("y" if suf == "ies" else "")
+    return w
+
+
+def _query_terms(query: str) -> Tuple[List[str], List[str]]:
+    """Free text -> (word stems, modality codes found via aliases)."""
+    q = query.lower()
+    codes: List[str] = []
+    for phrase in sorted(MODALITY_ALIASES, key=len, reverse=True):
+        if (" " in phrase or "-" in phrase) and re.search(rf"\b{re.escape(phrase)}\b", q):
+            codes += MODALITY_ALIASES[phrase]
+            q = re.sub(rf"\b{re.escape(phrase)}\b", " ", q)
+    words = []
+    for w in re.findall(r"[a-z0-9]+", q):
+        if w in STOPWORDS:
+            continue
+        if w in MODALITY_ALIASES:
+            codes += MODALITY_ALIASES[w]
+            continue
+        words.append(_stem(w))
+    return words, sorted(set(codes))
+
+
+_WEIGHTS = [("short_name", 10), ("name", 6), ("keywords", 5), ("organ", 5), ("area", 4),
+            ("glossary", 3), ("description", 2), ("annotation", 1)]
+
+
+def _word_pattern(w: str) -> str:
+    """Prefix match (exact word for <= 3 letters), tolerant of UK/US spelling."""
+    alts = {w, w.replace("our", "or"), w.replace("ae", "e"), w.replace("oe", "e")}
+    end = r"\b" if len(w) <= 3 else ""
+    return r"\b(?:" + "|".join(re.escape(a) for a in sorted(alts)) + ")" + end
+
+
+def search_datasets(query: str, limit: int = 15) -> Dict[str, Any]:
+    """Case-insensitive search over short name, name, keywords, organ, area, description and
+    annotation text. Words like 'WSI', 'x-ray', 'MRI' become modality filters. Datasets that
+    match every term come first; ranked by where the terms matched."""
+    if not query or not query.strip():
+        raise AidaDataHubError("Empty query. Give words like 'femur fracture' or 'breast WSI'.")
+    words, codes = _query_terms(query)
+    want = {c.lower() for c in codes}
+    scored = []
+    for rec in _records():
+        dc, ot = _d(rec, "datacite"), _d(rec, "other")
+        fields = {
+            "short_name": str(ot.get("shortName") or ""),
+            "name": str(dc.get("name") or ""),
+            "keywords": " ".join(_keywords(rec)),
+            "organ": " ".join(_organs(rec)),
+            "area": str(dc.get("about") or ""),
+            "description": _text(dc.get("description"), 10**6) or "",
+            "annotation": _text(ot.get("annotation"), 10**6) or "",
+        }
+        fields["glossary"] = " ".join(
+            v for k, v in GLOSSARY.items()
+            if re.search(rf"\b{k}\b", fields["short_name"] + " " + fields["name"], re.I))
+        score, matched, where = 0, 0, set()
+        for w in words:
+            pat = _word_pattern(w)
+            best = 0
+            for f, wt in _WEIGHTS:
+                if re.search(pat, fields[f], re.I):
+                    where.add(f)
+                    best = max(best, wt)
+            if best:
+                matched += 1
+                score += best
+        if want and want & {m.lower() for m in _modalities(rec)}:
+            matched += 1
+            score += 5
+            where.add("modality")
+        if matched:
+            scored.append((matched, score, rec, sorted(where)))
+    n_terms = len(words) + (1 if codes else 0)
+    full = [s for s in scored if s[0] == n_terms]
+    pool = full or scored
+    pool.sort(key=lambda s: (-s[0], -s[1], *_sort_key(s[2])))
+    out: Dict[str, Any] = {
+        "query": query,
+        "terms": words,
+        "modality_codes_from_query": codes,
+        "total_matching": len(pool),
+        "datasets": [{**_row(r), "matched_in": where, "score": sc}
+                     for _, sc, r, where in pool[:max(limit, 0)]],
+    }
+    if not pool:
+        out["note"] = "Nothing matched. Try fewer or broader words, or list_datasets filters."
+    elif not full:
+        out["note"] = "No dataset matched every term; showing partial matches."
+    out["provenance"] = provenance()
+    return out
+
+
+def _find(ident: str) -> Optional[Dict[str, Any]]:
+    """Accept a short name (AFFAI), slug (affai), DOI (10.23698/aida/affai, doi:...),
+    DOI URL or dataset page URL."""
+    key = ident.strip().lower()
+    key = re.sub(r"^(https?://)?(dx\.)?doi\.org/", "", key)
+    key = re.sub(r"^(https?://)?datahub\.aida\.scilifelab\.se/", "", key)
+    key = re.sub(r"^doi:\s*", "", key).strip("/ ")
+    slug = key[len(DOI_PREFIX):] if key.startswith(DOI_PREFIX) else key
+    for rec in _records():
+        doi = _doi(rec).lower()
+        if slug in {str(_d(rec, "other").get("shortName") or "").lower(),
+                    doi[len(DOI_PREFIX):] if doi.startswith(DOI_PREFIX) else doi, doi}:
+            return rec
+    return None
+
+
+def get_dataset(ident: str) -> Dict[str, Any]:
+    """Full cleaned record for one dataset. Raises AidaDataHubError (with suggestions)
+    when nothing matches."""
+    if not ident or not ident.strip():
+        raise AidaDataHubError("Give a dataset short name (e.g. AFFAI) or DOI.")
+    rec = _find(ident)
+    if rec is None:
+        sugg = [f"{d['short_name']} ({d['name']})"
+                for d in search_datasets(ident, limit=5)["datasets"]]
+        msg = f"No AIDA Data Hub dataset with short name or DOI '{ident}'."
+        if sugg:
+            msg += " Closest search hits: " + "; ".join(sugg) + "."
+        raise AidaDataHubError(msg)
+    return {**_detail(rec), "provenance": provenance()}
+
+
+def summary() -> Dict[str, Any]:
+    """Catalogue overview: counts by area, modality, organ, status, origin, licence and
+    access route; scan/annotation totals with coverage; total size."""
+    recs = _records()
+    n = len(recs)
+
+    def tally(c: Counter) -> Dict[str, int]:
+        return dict(sorted(c.items(), key=lambda kv: (-kv[1], kv[0])))
+
+    def counts(field: str) -> Dict[str, Any]:
+        nums, texts, missing = [], [], 0
+        for r in recs:
+            ot = _d(r, "other")
+            v = _count(ot.get(field))
+            if isinstance(v, int):
+                nums.append(v)
+            elif v == NOT_REPORTED:
+                missing += 1
+            else:
+                texts.append({"short_name": ot.get("shortName"), "value": v})
+        return {
+            "sum_of_numeric_values": sum(nums),
+            "coverage": f"{len(nums)} of {n} datasets report a number",
+            "not_reported": missing,
+            "reported_as_text": texts,
+            "note": "The sum covers only datasets with a numeric value, so it is a lower bound.",
+        }
+
+    sizes = [_d(r, "other").get("bytes") for r in recs]
+    sizes = [b for b in sizes if isinstance(b, int) and not isinstance(b, bool)]
+    mods = Counter(m for r in recs for m in _modalities(r))
+    return {
+        "datasets": n,
+        "by_area": tally(Counter(str(_d(r, "datacite").get("about") or NOT_REPORTED)
+                                 for r in recs)),
+        "by_modality": tally(mods),
+        "modality_codes": {c: MODALITIES.get(c, "unknown code") for c in sorted(mods)},
+        "by_organ": tally(Counter(o for r in recs for o in _organs(r))),
+        "by_status": tally(Counter(str(_d(r, "other").get("status") or NOT_REPORTED)
+                                   for r in recs)),
+        "by_origin": tally(Counter(str(_d(r, "other").get("origin") or NOT_REPORTED)
+                                   for r in recs)),
+        "by_licence": tally(Counter(str(lc.get("name")) for r in recs
+                                    for lc in _list(_d(r, "datacite").get("license"))
+                                    if isinstance(lc, dict))),
+        "by_access_route": tally(Counter(_access(r)["route"] for r in recs)),
+        "scapis_datasets": sum(1 for r in recs if _is_scapis(r)),
+        "scans": counts("numberOfScans"),
+        "annotations": counts("numberOfAnnotations"),
+        "total_size": human_size(sum(sizes)),
+        "total_size_bytes": sum(sizes),
+        "size_coverage": f"{len(sizes)} of {n} datasets report a size",
+        "notes": [
+            "Area 'Radiology/Radiotherapy' is reported as-is; filtering by 'radiology' includes it.",
+            "Status 'Ongoing' does not mean unavailable; access is decided per dataset.",
+            "Organ counts: a dataset can list several organs.",
+        ],
+        "provenance": provenance(),
+    }
+
+
+# --------------------------------------------------------------------------- CLI
+
+def main(argv: Optional[List[str]] = None) -> int:
+    p = argparse.ArgumentParser(description="Query AIDA Data Hub dataset metadata (no images).")
+    p.add_argument("--refresh", action="store_true", help="ignore caches, fetch live")
+    sub = p.add_subparsers(dest="cmd", required=True)
+
+    sub.add_parser("summary", help="catalogue overview and totals")
+
+    ls = sub.add_parser("list", help="list datasets, optionally filtered")
+    ls.add_argument("--modality", help="CT, MR, CR, MG, SM, 'Synthetic CT' or words (WSI, x-ray)")
+    ls.add_argument("--organ")
+    ls.add_argument("--area", help="radiology, pathology or radiotherapy")
+    ls.add_argument("--status", help="Ongoing or Completed")
+    ls.add_argument("--limit", type=int, default=100)
+
+    s = sub.add_parser("search", help="free-text search")
+    s.add_argument("query")
+    s.add_argument("--limit", type=int, default=15)
+
+    g = sub.add_parser("get", help="one dataset by short name or DOI")
+    g.add_argument("ident")
+
+    a = p.parse_args(argv)
+    try:
+        if a.refresh:
+            _load(refresh=True)
+        if a.cmd == "summary":
+            out: Any = summary()
+        elif a.cmd == "list":
+            out = list_datasets(a.modality, a.organ, a.area, a.status, a.limit)
+        elif a.cmd == "search":
+            out = search_datasets(a.query, a.limit)
+        else:
+            out = get_dataset(a.ident)
+    except AidaDataHubError as e:
+        print(json.dumps({"error": str(e)}, ensure_ascii=False), file=sys.stderr)
+        return 1
+    print(json.dumps(out, indent=2, ensure_ascii=False))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
