@@ -188,3 +188,9 @@ branch yourself. You've been invited as a collaborator on `squliyev/stolt` (push
 client/server changed upstream. Run `git pull origin maintainer` (or merge it into `maintainer-ops`) **before**
 learning FunCoup, so the baseline is learned against the new code. Also: every `uv run` in the maintainer code,
 `demo.sh` and README is now pinned to `--python 3.12 --with "fastmcp>=4.2.6,<5"` (same as the `mt` alias above).
+
+**U3 (13:41) — heads-up: at the very end `maintainer/` moves to a top-level `agents/maintainer/`** (next to
+`MCP/`, `app/`, `eval/`, `skills/`), after your PRs are merged and before the PR to Long. Samir does the move and
+fixes all paths (module becomes `agents.maintainer`, workflow and app paths included). Keep using `maintainer/`
+until then. Nothing to do now; just avoid hard-coding the path in more places than needed (one variable in the
+workflow is ideal).
