@@ -26,13 +26,15 @@ Base URL `https://api.figshare.com/v2`. Use `curl -s` or any HTTP tool. Send a
 | Files (latest version) | `GET /articles/{id}/files?page_size=1000` (default page size is only 10) |
 
 ```bash
-curl -s -X POST https://api.figshare.com/v2/articles/search -H 'Content-Type: application/json' \
+curl -s -A "stolt-agent-toolkit/0.1" -X POST https://api.figshare.com/v2/articles/search \
+  -H 'Content-Type: application/json' \
   -d '{"search_for": "ancient DNA", "group": 26201, "page_size": 1000}' | python3 -c '
 import json, sys
 for a in json.load(sys.stdin):
-    print(a["id"], a["defined_type_name"], a["doi"], a["title"])'
+    if a["published_date"]:  # unpublished items have no public page
+        print(a["id"], a["defined_type_name"], a["doi"], a["title"])'
 
-curl -s https://api.figshare.com/v2/articles/35038009 | python3 -c '
+curl -s -A "stolt-agent-toolkit/0.1" https://api.figshare.com/v2/articles/35038009 | python3 -c '
 import json, sys
 d = json.load(sys.stdin)
 assert d["group_id"] == 26201, "not a SciLifeLab item"
@@ -62,6 +64,9 @@ allowed. If calls fail with a proxy error or 403, tell the user; don't guess.
    10.17044/scilifelab.28351367.v1 is Restricted Access; its v3 is CC BY-NC-SA 4.0.
 5. **Versions.** A DOI ending in `.vN` is that version: fetch `/articles/{id}/versions/{N}`,
    not `/articles/{id}` (always the latest). Name the version you report.
+   `published_date` (in search, lists and items) is the **latest version's** date: 28351367
+   shows 2026-04-10 (v3) but was first published 2025-06-11 (v1). For "when was it first
+   published", read every version's date from `/versions`.
 6. **Files can be huge** (metaJAM Resources: 5 files, 810 GB). Report sizes and links;
    never download. Get the complete list (`page_size=1000`): the default `/files` page is
    10 files and is not sorted by size. Sizes are bytes; we print decimal units (1 GB = 10⁹ B).
@@ -71,9 +76,14 @@ allowed. If calls fail with a proxy error or 403, tell the user; don't guess.
 8. **HTML.** `description` and some titles contain HTML (`<b>`, `<i>`, `<p>`); strip it.
 9. **Search operators.** Space-separated words are ANDed. `OR` and `"quoted phrases"` work.
    `AND` and `NOT` do **not** work (`cancer AND plasma` → 100+ loose hits; `cancer plasma`
-   → 7). Field selectors `:title:`, `:author:`, `:keyword:`, `:category:`,
-   `:description:` work with one word; `:tag:` is an error (use `:keyword:`).
-10. **Be gentle.** Figshare blocks a client for a few minutes after a few hundred quick
+   → 7). Selectors `:title:`, `:author:`, `:keyword:`, `:category:`, `:description:` work,
+   but several **unquoted** words after a selector match ANY of them: `:author: Emma Lundberg`
+   → 14 items (incl. "Emma Torell"); `:author: "Emma Lundberg"` → the 2 right ones. Quote
+   multi-word values, except `:title: "…"`, which only matches whole titles (search the words
+   and check titles yourself). `:tag:` is an error (use `:keyword:`).
+10. **Unpublished items.** Search can return items with `published_date: null` (e.g.
+    34735341); their pages are 404. Drop them.
+11. **Be gentle.** Figshare blocks a client for a few minutes after a few hundred quick
     requests. Don't loop over every item.
 
 ## Steps
@@ -84,7 +94,8 @@ allowed. If calls fail with a proxy error or 403, tell the user; don't guess.
   licence, authors, citation, embargo / metadata-only status, latest version.
 - **"Which files / how big?"** `/files?page_size=1000` (or the version's `files`) → sort
   by `size` → give names, sizes, total and links.
-- **"Datasets by person P"** search `:author: <surname>` → confirm the author list.
+- **"Datasets by person P"** search `:author: "Given Surname"` (quoted) → confirm the
+  author list with `GET /articles/{id}`; a surname alone also finds namesakes.
 
 ## Answer format
 

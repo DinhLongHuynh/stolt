@@ -20,6 +20,7 @@ Everything below was checked against the live API on 2026-12-01.
 - Unknown id or version → HTTP 404 `{"message": "Entity not found: ...", "code": "EntityNotFound"}`.
 - Too many requests in a short time → HTTP 403 with an HTML body (nginx). The block is
   per client and lifts after a few minutes. Seen after ~250 sequential item fetches.
+  The MCP client caches responses in memory for 10 minutes to stay under this.
 
 ### Search body
 
@@ -44,21 +45,34 @@ Frontiers supplements from groups 11854 / 11929).
 | `single cell` vs `"single cell"` | 20 vs 13 | Quoted phrase works in free text |
 | `proteom`, `proteom*`, `proteomics` | 40, 40, 43 | Matching is stemmed/loose; `*` adds nothing |
 | `:title: protein` | 14 | Title only |
-| `:title: single cell` | 23 | Several words after a selector = ANY word (OR-like). Use one word |
-| `:title: "single cell"` | 0 | Quoted phrase after a selector fails |
+| `:title: single cell` | 23 | Several unquoted words after a selector = ANY word (OR-like) |
+| `:title: "single cell"` | 0 | Quoted phrase after `:title:` only matches a **whole** title |
+| `:title: "metaJAM Resources"` | 1 | (whole title: works) |
 | `:description: protein` | 56 | Description only |
 | `:author: Lundberg` | 5 | Author name |
+| `:author: Emma Lundberg` | 14 | **Wrong**: any author named Emma *or* Lundberg (e.g. Emma Torell) |
+| `:author: "Emma Lundberg"` | 2 | Correct: 14315777, 26116974. Quote full names |
 | `:keyword: proteomics` | 8 | The item's keywords (`tags` in the response) |
+| `:keyword: "ancient DNA"` | 2 | Quoted phrase works |
 | `:category: Proteomics` | 27 | Category title |
+| `:category: "Cancer diagnosis"` | 7 | Quoted phrase works |
+| `:description: "single cell"` | 14 | Quoted phrase works |
 | `:doi: 10.17044/scilifelab.35038009` | 1 | |
 | `:resource_title: metaJAM` | 1 | Linked resource title |
 | `:tag: proteomics` | error | HTTP 400 `unknown selector`; use `:keyword:` |
 | `TP53`, `p53` | 0 | No item mentions it: metadata only, not file contents |
+| `1:2:3` | (hits) | Not a selector: a selector is `:word:` at the start of a token |
+
+Search can also return **unpublished** items with `published_date: null` (e.g. 34735341,
+"Early Epigenetic Biomarkers…"); `GET /articles/34735341` is 404. Drop them. The group
+listing (`/articles?group=26201`) does not include them.
 
 ## Item summary fields (list and search)
 
 `id, title, doi (with .vN of the latest version), defined_type_name, group_id,
 published_date, url_public_html, url_public_api, resource_title, resource_doi`.
+`published_date` is the **latest version's** date (28351367: 2026-04-10, v3; v1 was
+published 2025-06-11). The first publication date is only in `/versions/1`.
 No licence or size: fetch the item for those.
 
 `defined_type_name` counts on 2026-12-01 (260 items): dataset 138, presentation 48,

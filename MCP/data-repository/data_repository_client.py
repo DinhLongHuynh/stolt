@@ -46,6 +46,14 @@ DESCRIPTION_CHARS = 1500
 SEARCH_FIELDS = ("title", "description", "author", "keyword", "category")
 # Verified 2026-12-01: these selectors work in search_for; ':tag:' gives "unknown selector".
 KNOWN_SELECTORS = ("title", "description", "author", "keyword", "category", "doi", "resource_title")
+# Figshare item types (defined_type_name). /v2/item_types omits some that the group uses.
+ITEM_TYPES = (
+    "dataset", "presentation", "educational resource", "online resource", "journal contribution",
+    "poster", "software", "figure", "workflow", "media", "preprint", "thesis", "book",
+    "conference contribution", "chapter", "report", "peer review", "model", "event", "service",
+    "standard", "composition", "funding", "physical object", "data management plan", "monograph",
+    "performance",
+)
 
 
 class DataRepositoryError(Exception):
@@ -54,12 +62,28 @@ class DataRepositoryError(Exception):
 
 # --------------------------------------------------------------------------- HTTP
 
+_CACHE: Dict[str, Tuple[float, Any]] = {}
+CACHE_SECONDS = 600
+
+
 def _request(url: str, body: Optional[Dict[str, Any]] = None, timeout: float = TIMEOUT) -> Optional[Any]:
     """GET (or POST JSON when body is given). Returns None on 404.
 
+    Successful responses (and 404s) are cached in memory for 10 minutes, keyed by method, URL
+    and body, so repeated tool calls don't trip Figshare's rate limit.
     Retries once on a timeout, connection error or 5xx. Raises DataRepositoryError otherwise.
     """
-    data = json.dumps(body).encode("utf-8") if body is not None else None
+    data = json.dumps(body, sort_keys=True).encode("utf-8") if body is not None else None
+    key = f"{'POST' if data else 'GET'} {url} {data.decode('utf-8') if data else ''}"
+    hit = _CACHE.get(key)
+    if hit and time.monotonic() - hit[0] < CACHE_SECONDS:
+        return hit[1]
+    result = _fetch(url, data, timeout)
+    _CACHE[key] = (time.monotonic(), result)
+    return result
+
+
+def _fetch(url: str, data: Optional[bytes], timeout: float) -> Optional[Any]:
     headers = {"User-Agent": USER_AGENT, "Accept": "application/json"}
     if data is not None:
         headers["Content-Type"] = "application/json"
@@ -186,6 +210,8 @@ def parse_reference(ref: Any) -> Tuple[int, Optional[int]]:
     'https://doi.org/10.17044/scilifelab.35038009.v1' and
     'https://figshare.scilifelab.se/articles/dataset/<slug>/35038009[/1]'.
     """
+    if isinstance(ref, int) and not isinstance(ref, bool):
+        return ref, None
     text = str(ref).strip()
     if text.isdigit():
         return int(text), None
@@ -218,11 +244,34 @@ def _summary(a: Dict[str, Any]) -> Dict[str, Any]:
     }
 
 
+def normalise_type(item_type: Optional[str]) -> Optional[str]:
+    """'Datasets', 'online_resources' -> 'dataset', 'online resource'. Unknown types raise."""
+    if not item_type or not item_type.strip():
+        return None
+    t = re.sub(r"[\s_-]+", " ", item_type.strip().lower())
+    for cand in (t, t[:-1] if t.endswith("s") else t):
+        if cand in ITEM_TYPES:
+            return cand
+    raise DataRepositoryError(
+        f"Unknown item_type '{item_type}'. Valid types: {', '.join(ITEM_TYPES)}. "
+        "This repository mostly has dataset, presentation, educational resource, online resource, "
+        "journal contribution, poster, software, figure and workflow."
+    )
+
+
 def _filter_type(items: List[Dict[str, Any]], item_type: Optional[str]) -> List[Dict[str, Any]]:
     if not item_type:
         return items
-    want = item_type.strip().lower()
-    return [a for a in items if (a.get("defined_type_name") or "").lower() == want]
+    return [a for a in items if (a.get("defined_type_name") or "").lower() == item_type]
+
+
+def _drop_unpublished(items: List[Dict[str, Any]], notes: List[str]) -> List[Dict[str, Any]]:
+    """Search can return items with no published_date; their public pages are 404."""
+    kept = [a for a in items if a.get("published_date")]
+    if len(kept) < len(items):
+        ids = ", ".join(str(a.get("id")) for a in items if not a.get("published_date"))
+        notes.append(f"Dropped {len(items) - len(kept)} unpublished item(s) without a public page (id {ids}).")
+    return kept
 
 
 def _clamp(limit: int, hi: int = MAX_PAGE_SIZE) -> int:
@@ -308,22 +357,31 @@ def overview() -> Dict[str, Any]:
     }
 
 
+def _norm_title(text: str) -> str:
+    return re.sub(r"[\W_]+", " ", strip_html(text).lower()).strip()
+
+
 def search(query: str, limit: int = 10, item_type: Optional[str] = None,
            field: Optional[str] = None) -> Dict[str, Any]:
     """Search item metadata (title, description, keywords, categories, authors) in group 26201.
 
-    item_type (e.g. 'dataset', 'software', 'presentation') is applied before the limit.
-    field ('title', 'description', 'author', 'keyword', 'category') restricts the search.
+    item_type (e.g. 'dataset', 'software', 'presentation'; plurals are fine) is applied before
+    the limit. field ('title', 'description', 'author', 'keyword', 'category') restricts the
+    search; several words are searched as one phrase ('Emma Lundberg', 'ancient DNA').
+    published_date in the results is the date of the item's latest version.
     """
     q = (query or "").strip()
     if not q:
         raise DataRepositoryError("Empty search query.")
+    item_type = normalise_type(item_type)
     notes: List[str] = []
-    if field:
-        if field not in SEARCH_FIELDS:
-            raise DataRepositoryError(f"field must be one of {SEARCH_FIELDS}, not '{field}'.")
-        q = f":{field}: {q}"
-    for sel in re.findall(r":(\w+):", q):
+    if field and field not in SEARCH_FIELDS:
+        raise DataRepositoryError(f"field must be one of {SEARCH_FIELDS}, not '{field}'.")
+    # A query written as ':author: Emma Lundberg' is treated like field='author'.
+    m = re.fullmatch(r":(\w+):\s*(.+)", q)
+    if not field and m and m.group(1) in SEARCH_FIELDS and not re.search(r"(?:^|\s):\w+:", m.group(2)):
+        field, q = m.group(1), m.group(2).strip()
+    for sel in re.findall(r"(?:^|\s):(\w+):", q):
         if sel not in KNOWN_SELECTORS:
             hint = " Use ':keyword:' for tags." if sel == "tag" else ""
             raise DataRepositoryError(
@@ -339,13 +397,31 @@ def search(query: str, limit: int = 10, item_type: Optional[str] = None,
     if re.search(r"\bNOT\b", q):
         notes.append("Figshare does not honour 'NOT' (results still contain the excluded term); "
                      "filter the results yourself.")
-    if field and " " in q.split(":", 2)[-1].strip():
-        notes.append(f"With a :{field}: selector, several words match items having ANY of them in "
-                     "that field; use one distinctive word for a precise field search.")
+
+    title_phrase = None
+    if field:
+        words = q.strip('"').strip()
+        if " " not in words:
+            q = f":{field}: {words}"
+        elif field == "title":
+            # ':title: "a b"' only matches whole titles, and ':title: a b' matches ANY word.
+            # Search the words as free text, then keep titles containing the phrase.
+            title_phrase, q = _norm_title(words), words
+            notes.append(f"Title phrase search: searched '{words}' in all metadata, then kept items "
+                         "whose title contains that phrase.")
+        else:
+            # Unquoted words after a selector match ANY word: 'Emma Lundberg' would also find
+            # 'Emma Torell'. Quoted, the phrase is matched (verified for author/keyword/category/description).
+            q = f':{field}: "{words}"'
+        if field == "author":
+            notes.append("Author search matches names in the author list; confirm with get_item.")
 
     body = {"search_for": q, "group": GROUP_ID, "page_size": MAX_PAGE_SIZE}
     url = f"{API}/articles/search"
     rows = [a for a in (_request(url, body) or []) if a.get("group_id") == GROUP_ID]
+    rows = _drop_unpublished(rows, notes)
+    if title_phrase:
+        rows = [a for a in rows if title_phrase in _norm_title(a.get("title") or "")]
     matched = _filter_type(rows, item_type)
     limit = _clamp(limit)
 
@@ -371,8 +447,13 @@ def search(query: str, limit: int = 10, item_type: Optional[str] = None,
 
 
 def recent(limit: int = 10, item_type: Optional[str] = None) -> Dict[str, Any]:
-    """Most recently published items, newest first; item_type is applied before the limit."""
+    """Most recently published items, newest first; item_type is applied before the limit.
+
+    Ordered by the date of each item's latest version, so a new version of an old item counts
+    as recent.
+    """
     limit = _clamp(limit)
+    item_type = normalise_type(item_type)
     if item_type:
         rows, url = _all_group_items(order=True)
     else:
@@ -380,21 +461,31 @@ def recent(limit: int = 10, item_type: Optional[str] = None) -> Dict[str, Any]:
                "&order=published_date&order_direction=desc")
         rows = _request(url) or []
     rows = _filter_type(rows, item_type)
+    notes = ["published_date is the date of the latest version; use list_versions for the first."]
+    if not item_type:
+        notes.append("Items of all types; pass item_type='dataset' for datasets only.")
     return {
         "item_type": item_type,
         "shown": min(limit, len(rows)),
         "items": [_summary(a) for a in rows[:limit]],
-        "notes": [] if item_type else ["Items of all types; pass item_type='dataset' for datasets only."],
+        "notes": notes,
         "provenance": _provenance(url),
     }
 
 
 def item(ref: Any, description_chars: int = DESCRIPTION_CHARS) -> Dict[str, Any]:
-    """Cleaned metadata for one item. A DOI ending in .vN (or URL ending in /N) pins that version."""
+    """Cleaned metadata for one item. A DOI ending in .vN (or URL ending in /N) pins that version.
+
+    published_date is the date of the returned version (for the latest version, not the first
+    publication; list_versions has every version's date).
+    """
     article_id, version = parse_reference(ref)
     d, url = _fetch_item(article_id, version)
-    vlist = _request(f"{API}/articles/{article_id}/versions") or []
-    latest = max((v["version"] for v in vlist), default=d.get("version"))
+    if version:
+        vlist = _request(f"{API}/articles/{article_id}/versions") or []
+        latest = max((v["version"] for v in vlist), default=d.get("version"))
+    else:
+        latest = d.get("version")
     desc, truncated = _truncate(strip_html(d.get("description")), description_chars)
     file_rows = d.get("files") or []
     biggest = max(file_rows, key=lambda f: f.get("size") or 0) if file_rows else None
@@ -402,6 +493,9 @@ def item(ref: Any, description_chars: int = DESCRIPTION_CHARS) -> Dict[str, Any]
     if d.get("version") != latest:
         notes.append(f"This is version {d.get('version')}; the latest is version {latest}. "
                      "Metadata such as the licence can differ between versions.")
+    elif (latest or 1) > 1:
+        notes.append(f"Latest of {latest} versions; published_date is this version's date, not the first "
+                     "publication. Licence and files can differ between versions (see list_versions).")
     if not file_rows and d.get("size"):
         notes.append(f"No files are listed although Figshare reports {human_size(d.get('size'))} of data: "
                      "the files are hidden (embargo or restricted access).")
@@ -416,7 +510,6 @@ def item(ref: Any, description_chars: int = DESCRIPTION_CHARS) -> Dict[str, Any]
         "doi_url": f"https://doi.org/{d['doi']}" if d.get("doi") else None,
         "version": d.get("version"),
         "latest_version": latest,
-        "versions_available": [v["version"] for v in vlist],
         "published_date": (d.get("published_date") or "")[:10] or None,
         "modified_date": (d.get("modified_date") or "")[:10] or None,
         "url": d.get("url_public_html"),
@@ -477,6 +570,9 @@ def files(ref: Any, limit: int = 50, sort: str = "size") -> Dict[str, Any]:
     total = sum(f.get("size") or 0 for f in rows)
     limit = _clamp(limit)
     notes = _access_notes(d)
+    if not rows and d.get("size"):
+        notes.append(f"No public files, but Figshare declares {human_size(d.get('size'))} of data for this "
+                     "item (hidden by embargo or restricted access).")
     if not rows and not notes:
         notes.append("No files listed for this item.")
     if len(rows) > limit:
@@ -493,6 +589,8 @@ def files(ref: Any, limit: int = 50, sort: str = "size") -> Dict[str, Any]:
         "file_count": len(rows),
         "total_size_bytes": total,
         "total_size": human_size(total),
+        "declared_size_bytes": d.get("size"),
+        "declared_size": human_size(d.get("size")),
         "files": [
             {
                 "name": f.get("name"),
@@ -515,9 +613,10 @@ def versions(ref: Any) -> Dict[str, Any]:
     article_id, _ = parse_reference(ref)
     d, _ = _fetch_item(article_id, None)  # also the scope check
     url = f"{API}/articles/{article_id}/versions"
-    rows = []
+    rows, urls = [], [url]
     for v in _request(url) or []:
         vd = _request(v["url"]) or {}
+        urls.append(v["url"])
         rows.append({
             "version": v["version"],
             "doi": vd.get("doi"),
@@ -526,13 +625,16 @@ def versions(ref: Any) -> Dict[str, Any]:
             "file_count": len(vd.get("files") or []),
             "total_size": human_size(vd.get("size")),
         })
+    prov = _provenance(url, licence=_licence(d))
+    prov["api_urls"] = urls
     return {
         "id": article_id,
         "title": strip_html(d.get("title")),
         "latest_version": d.get("version"),
+        "first_published": min((r["published_date"] for r in rows if r["published_date"]), default=None),
         "versions": rows,
         "notes": ["Cite the version used (DOI suffix .vN). A DOI without .vN resolves to the latest version."],
-        "provenance": _provenance(url, licence=_licence(d)),
+        "provenance": prov,
     }
 
 
