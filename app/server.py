@@ -220,29 +220,91 @@ def _zip_folder(folder: Path) -> bytes:
     return buf.getvalue()
 
 
+REPORT_LABELS = ("BROKEN", "STALE", "UNREACHABLE", "GREEN")
+FINDING_DETAILS = {
+    "ok": "",
+    "skip": "",
+    "stale": "This check needs attention. See the local report for details.",
+    "unreachable": "The check could not reach its upstream service.",
+    "broken": "This check failed. See the local report for details.",
+}
+FINDING_LABELS = {"ok": "GREEN", "skip": "GREEN", "stale": "STALE",
+                  "unreachable": "UNREACHABLE", "broken": "BROKEN"}
+FINDING_LAYERS = {"contract", "skill", "shape", "eval", "builtin"}
+
+
+def public_maintainer_report(data: object) -> dict:
+    """Build the public report from structured fields and fixed diagnostic text."""
+    if not isinstance(data, dict):
+        raise ValueError("Expected a JSON report object")
+    checked_at, mode, overall, services, findings = (
+        data[key] for key in ("checked_at", "mode", "overall", "services", "findings")
+    )
+    if not (
+        isinstance(checked_at, str) and re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z", checked_at)
+        and mode in ("live", "replay", "record")
+        and overall in REPORT_LABELS
+        and isinstance(services, dict) and services
+        and all(re.fullmatch(r"[a-z0-9][a-z0-9-]*", name) and label in REPORT_LABELS
+                for name, label in services.items())
+        and overall == next(label for label in REPORT_LABELS if label in services.values())
+        and isinstance(findings, list)
+    ):
+        raise ValueError("Invalid maintainer report fields")
+
+    drift = data.get("drift")
+    if drift is not None and not (isinstance(drift, str) and re.fullmatch(r"[a-z0-9-]+", drift)):
+        raise ValueError("Invalid drift name")
+
+    projected = []
+    service_labels = {}
+    for finding in findings:
+        if not isinstance(finding, dict):
+            raise ValueError("Invalid maintainer finding")
+        service, layer, check, status, seconds = (
+            finding[key] for key in ("service", "layer", "check", "status", "seconds")
+        )
+        if (service not in services or layer not in FINDING_LAYERS or status not in FINDING_DETAILS
+                or not isinstance(check, str) or type(seconds) not in (int, float)):
+            raise ValueError("Invalid maintainer finding fields")
+        label = FINDING_LABELS[status]
+        service_labels[service] = min(
+            label, service_labels.get(service, "GREEN"), key=REPORT_LABELS.index
+        )
+        detail = FINDING_DETAILS[status]
+        if (layer, check, status) == ("contract", "__main__ transport", "stale"):
+            detail = "Server entry point misses the MCP_TRANSPORT default of streamable-http."
+        elif layer in ("shape", "eval") and check == "baseline" and status == "stale":
+            raw_detail = finding.get("detail")
+            detail = "Service baseline needs to be refreshed."
+            if isinstance(raw_detail, str) and raw_detail.startswith("not learned yet:"):
+                detail = "Service baseline has not been learned yet."
+        # Built-in hooks can supply check names. Keep those labels local as well.
+        if layer == "builtin" or not re.fullmatch(r"[A-Za-z0-9_ .():-]{1,120}", check):
+            check = "built-in check" if layer == "builtin" else "check"
+        projected.append({"service": service, "layer": layer, "check": check,
+                          "status": status, "detail": detail, "seconds": seconds})
+    if service_labels != services:
+        raise ValueError("Service labels do not match maintainer findings")
+    return {"checked_at": checked_at, "mode": mode, "drift": drift,
+            "overall": overall, "services": services, "findings": projected}
+
+
+def read_public_maintainer_report(path: Path) -> dict:
+    def invalid_constant(value: str) -> None:
+        raise ValueError(f"Invalid JSON constant: {value}")
+
+    data = json.loads(path.read_text(encoding="utf-8"), parse_constant=invalid_constant)
+    return public_maintainer_report(data)
+
+
 def maintainer_report() -> bytes:
     report_path = Path(os.getenv("MAINTAINER_REPORT") or ROOT / "maintainer/report/latest.json")
     try:
-        data = json.loads(report_path.read_text(encoding="utf-8"))
-        if not isinstance(data, dict):
-            raise ValueError("Expected a JSON report object")
-        report = {key: data[key] for key in ("checked_at", "mode", "drift", "overall", "services")}
-        if not isinstance(data["findings"], list):
-            raise ValueError("Expected a list of maintainer findings")
-
-        # Local evidence can include absolute paths and command output.
-        paths = {ROOT, APP_DIR.parent, Path.home(), report_path.resolve().parent}
-        prefixes = sorted((str(path) for path in paths if path != path.parent), key=len, reverse=True)
-        report["findings"] = []
-        for finding in data["findings"]:
-            public = {key: finding[key] for key in ("service", "layer", "check", "status", "detail", "seconds")}
-            for prefix in prefixes:
-                public["detail"] = public["detail"].replace(prefix, "[local path]")
-            report["findings"].append(public)
-        return json.dumps(report, allow_nan=False).encode()
+        return json.dumps(read_public_maintainer_report(report_path), allow_nan=False).encode()
     except FileNotFoundError:
         return b'{"status": "no report yet"}'
-    except (OSError, ValueError, RecursionError, TypeError, KeyError, AttributeError):
+    except (OSError, ValueError, RecursionError, TypeError, KeyError):
         return b'{"status": "report unavailable"}'
 
 

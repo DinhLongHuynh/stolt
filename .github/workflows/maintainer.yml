@@ -35,41 +35,42 @@ jobs:
           for mode in replay live; do
             rc=0
             uv run --python 3.12 --with 'fastmcp>=4.2.6,<5' \
-              python -m maintainer.check --mode "$mode" --json "$mode.json" || rc=$?
+              python -m maintainer.check --mode "$mode" --json "$mode.json" > "$mode.log" 2>&1 || rc=$?
             echo "${mode}=$rc" >> "$GITHUB_OUTPUT"
           done
 
-      - name: Summarize reports
+      - name: Prepare public reports and summary
         if: always()
         run: |
-          python - <<'PY'
+          uv run --python 3.12 python - <<'PY'
           import html
           import json
           import os
           from pathlib import Path
 
+          from app.server import read_public_maintainer_report
+
           def cell(value):
-              return html.escape(" ".join(str(value).split())).replace("|", "&#124;")
+              escaped = html.escape(" ".join(str(value).split()))
+              return escaped.translate(str.maketrans({ch: f"&#{ord(ch)};" for ch in "|[]()`*_!~\\#"}))
 
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
               for mode in ("replay", "live"):
                   print(f"## {mode.title()}", file=summary)
                   try:
-                      report = json.loads(Path(f"{mode}.json").read_text())
-                      services = report["services"]
-                      findings = report["findings"]
-                  except (OSError, ValueError, TypeError, KeyError):
-                      print("Report unavailable.\n", file=summary)
-                      continue
-                  if not isinstance(services, dict) or not isinstance(findings, list):
+                      report = read_public_maintainer_report(Path(f"{mode}.json"))
+                      if report["mode"] != mode:
+                          raise ValueError("Unexpected report mode")
+                      Path(f"public-{mode}.json").write_text(json.dumps(report, indent=2, allow_nan=False))
+                  except (OSError, ValueError, TypeError, KeyError, RecursionError):
                       print("Report unavailable.\n", file=summary)
                       continue
                   print("| Service | Status | Findings |\n| --- | --- | --- |", file=summary)
-                  for service, status in sorted(services.items()):
+                  for service, status in sorted(report["services"].items()):
                       reasons = [
                           cell(f"{f.get('layer')}/{f.get('check')}: {f.get('detail')}")
-                          for f in findings
-                          if isinstance(f, dict) and f.get("service") == service
+                          for f in report["findings"]
+                          if f["service"] == service
                           and f.get("status") in ("broken", "stale", "unreachable")
                       ]
                       print(f"| {cell(service)} | {cell(status)} | {'<br>'.join(reasons)} |", file=summary)
@@ -81,14 +82,14 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: maintainer-replay
-          path: replay.json
+          path: public-replay.json
 
       - name: Upload live report
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: maintainer-live
-          path: live.json
+          path: public-live.json
 
       - name: Enforce maintainer policy
         if: always()
@@ -101,15 +102,16 @@ jobs:
           import os
           from pathlib import Path
 
+          expected_exit = {"GREEN": "0", "STALE": "1", "UNREACHABLE": "1", "BROKEN": "2"}
           failed = False
           for mode in ("replay", "live"):
               rc = os.environ.get(f"{mode.upper()}_EXIT")
               try:
-                  report = json.loads(Path(f"{mode}.json").read_text())
+                  report = json.loads(Path(f"public-{mode}.json").read_text())
                   overall = report["overall"]
               except (OSError, ValueError, TypeError, KeyError):
                   overall = None
-              if rc not in ("0", "1", "2") or overall not in ("GREEN", "STALE", "UNREACHABLE", "BROKEN"):
+              if not isinstance(overall, str) or overall not in expected_exit or rc != expected_exit[overall]:
                   print(f"::error::{mode}: checker did not produce a valid report (exit {rc})")
                   failed = True
               elif overall == "BROKEN":
