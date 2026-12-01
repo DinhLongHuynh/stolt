@@ -28,9 +28,10 @@
   .card .actions { margin-top: 16px; }
   .tag { display: inline-block; font-size: 12px; padding: 2px 8px; border: 1px solid var(--line); border-radius: 5px; margin-bottom: 8px; }
   .toolkit { margin-top: 16px; }
-  .health-list { margin: 12px 0 0; padding: 0; list-style: none; }
-  .health-list > li { padding: 10px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
-  .health-label { margin-left: 8px; padding: 2px 6px; border-radius: 4px; font-size: 12px; font-weight: 700; }
+  .health-table { width: 100%; margin-top: 12px; border-collapse: collapse; text-align: left; }
+  .health-table th, .health-table td { padding: 8px 6px; border-bottom: 1px solid var(--line); vertical-align: top; overflow-wrap: anywhere; }
+  .health-table ul { margin: 0; }
+  .health-label { display: inline-block; padding: 2px 6px; border-radius: 4px; font-size: 12px; font-weight: 700; }
   .health-label.green { color: #155734; background: #e1f3e7; }
   .health-label.stale { color: #725105; background: #fff0c9; }
   .health-label.broken { color: #882329; background: #ffe4e4; }
@@ -93,7 +94,10 @@
   <section class="toolkit" aria-labelledby="health-title">
     <h2 id="health-title">Toolkit health</h2>
     <p id="health-report" class="empty" role="status">Loading maintainer report…</p>
-    <ul class="health-list" id="health-services" hidden></ul>
+    <table class="health-table" id="health-table" aria-labelledby="health-title" aria-describedby="health-report" hidden>
+      <thead><tr><th scope="col">Service</th><th scope="col">Status</th><th scope="col">Findings</th></tr></thead>
+      <tbody id="health-services"></tbody>
+    </table>
   </section>
 </main>
 <script>
@@ -393,18 +397,21 @@ fetch("/api/maintainer").then(response => {
     throw new Error("Report unavailable");
   }
   summary.textContent = `${report.mode} report · Checked ${report.checked_at}`;
-  const list = document.getElementById("health-services");
+  const rows = document.getElementById("health-services");
   const statuses = new Set(["GREEN", "STALE", "BROKEN", "UNREACHABLE"]);
   const problems = new Set(["broken", "stale", "unreachable"]);
   for (const [service, status] of Object.entries(report.services).sort()) {
     if (!statuses.has(status)) continue;
-    const row = document.createElement("li");
-    const name = document.createElement("strong");
+    const row = document.createElement("tr");
+    const name = document.createElement("th");
+    name.scope = "row";
     name.textContent = service;
+    const state = document.createElement("td");
     const label = document.createElement("span");
     label.className = `health-label ${status.toLowerCase()}`;
     label.textContent = status;
-    row.append(name, label);
+    state.append(label);
+    const notes = document.createElement("td");
     const findings = report.findings.filter(f => f?.service === service && problems.has(f.status)).slice(0, 2);
     if (findings.length) {
       const details = document.createElement("ul");
@@ -413,11 +420,12 @@ fetch("/api/maintainer").then(response => {
         item.textContent = `${finding.layer}/${finding.check}: ${finding.detail}`;
         details.append(item);
       }
-      row.append(details);
+      notes.append(details);
     }
-    list.append(row);
+    row.append(name, state, notes);
+    rows.append(row);
   }
-  list.hidden = list.childElementCount === 0;
+  document.getElementById("health-table").hidden = rows.childElementCount === 0;
 }).catch(() => {
   document.getElementById("health-report").textContent = "Report unavailable.";
 });
