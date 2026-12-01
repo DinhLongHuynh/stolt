@@ -79,7 +79,7 @@ def main(argv=None) -> int:
     p.add_argument("-s", "--service", action="append", help="service folder name (repeatable); default all")
     p.add_argument("--layers", default=",".join(LAYERS))
     p.add_argument("--mode", choices=["live", "record", "replay"], default="live")
-    p.add_argument("--drift", help="drift case name (replay only), see fixtures/<svc>/drift/")
+    p.add_argument("--drift", help="drift case name (replay only), see maintainer/drift/<svc>/ (python -m maintainer.drift)")
     p.add_argument("--json", help="write the full report JSON here")
     a = p.parse_args(argv)
     if a.drift and a.mode != "replay":
