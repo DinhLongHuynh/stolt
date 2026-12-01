@@ -14,7 +14,11 @@ mcp = FastMCP(
         "These tools read METADATA only. The images are 'Controlled access': never claim you "
         "can download or show them. Explain the dataset's own access route instead (REMS "
         "application, emailing the provider, or the SCAPIS procedure) and give its links. "
-        "Report every licence a dataset has (e.g. Controlled access + AIDA BY license). "
+        "Report every licence a dataset has (e.g. Controlled access + AIDA BY license); if a "
+        "licence carries a note (page text and license[] disagree, e.g. MEGRE, CTPEL), "
+        "report both and point to the dataset page. "
+        "numberOfAnnotations 0 often means no count was reported: read the annotation text. "
+        "If search returns 'spelling_corrected', tell the user what was searched. "
         "Modality codes are DICOM: SM = whole-slide pathology (WSI), CR/DX = X-ray, "
         "MG = mammography, MR = MRI, CT; 'Synthetic CT' is generated from MR. "
         "'not reported' means the field is empty: say so, never guess or show it as 0. "
@@ -39,27 +43,38 @@ def list_datasets(
     modality: Optional[str] = None,
     organ: Optional[str] = None,
     area: Optional[str] = None,
-    status: Optional[Literal["Ongoing", "Completed"]] = None,
+    status: Optional[str] = None,
     limit: int = 100,
+    sort: Optional[Literal["size", "scans", "published"]] = None,
+    published_year: Optional[int] = None,
 ) -> dict:
     """List AIDA Data Hub datasets as compact rows (DOI, short name, name, area, modality,
-    organ, status, scans, size, licences, page URL), optionally filtered.
+    organ, status, scans, size, size_bytes, published date, licences, page URL), optionally
+    filtered and sorted. A 'licence_note' flags datasets whose page text names a different
+    licence than license[].
 
     modality: DICOM code (CT, MR, CR, DX, MG, SM, 'Synthetic CT') or a word: 'WSI' /
     'whole slide' / 'histology' -> SM, 'x-ray' -> CR/DX, 'mammography' -> MG, 'MRI' -> MR.
-    organ: catalogue organ name, case-insensitive substring (e.g. Breast, Lung, Heart, Femur).
-    area: 'radiology' (includes 'Radiology/Radiotherapy'), 'pathology' or 'radiotherapy'.
-    The 48 SCAPIS CT datasets are listed last. Use summary() to see valid values.
+    organ: catalogue organ name, case-insensitive substring (e.g. Breast, Lung, Heart, Femur);
+    plurals work ('lungs'); a misspelling returns 'did_you_mean_organ'.
+    area: 'radiology' (includes 'Radiology/Radiotherapy'), 'pathology', 'radiotherapy' or
+    'Radiology/Radiotherapy'.
+    status: 'Ongoing' or 'Completed' (any case). published_year: year of publication (2024).
+    sort: 'size' or 'scans' (largest first), 'published' (newest first); datasets without a
+    number go last. Without sort, the 48 SCAPIS CT datasets are listed last.
+    Use summary() to see valid values.
     """
-    return _safe(aida.list_datasets, modality, organ, area, status, limit)
+    return _safe(aida.list_datasets, modality, organ, area, status, limit, sort, published_year)
 
 
 @mcp.tool()
 def search_datasets(query: str, limit: int = 15) -> dict:
     """Free-text search (e.g. 'femur fracture', 'breast whole slide', 'coronary calcium').
 
-    Matches short name, title, keywords, organ, area, description and annotation text,
-    case-insensitively, tolerant of plurals and UK/US spelling. Modality words in the query
+    Matches short name, title, keywords, organ, area, author and institution names
+    (copyright holders, e.g. 'Karolinska', 'Linköping'), description and annotation text;
+    case- and accent-insensitive ('linkoping' = 'Linköping'), tolerant of plurals and UK/US
+    spelling. With no hits, a close spelling is tried once ('spelling_corrected'). Modality words in the query
     ('WSI', 'x-ray', 'MRI', 'CT') become modality filters. Datasets matching every term come
     first; if none do, partial matches are returned with a 'note'. 'matched_in' shows where.
     """

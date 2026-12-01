@@ -46,7 +46,7 @@ schema. Always use `.get()` and treat `None`, `""`, `"-"` and `[]` as "not repor
 | `age-span` | str | `50-64` 48, null 8, `""` 4, `15+` 4, `-` 2, others |
 | `bytes` | int | Present in all 77. 0.33 GB … 11.22 TB (BCCC); total 68.22 TB |
 | `numberOfScans` | int / null / **str** | int 52, null 24 (all SCAPIS RE-EXAMINATION-600), str 1 (BRGANDI: `"100000 4-channel MR images per generative model"`) |
-| `numberOfAnnotations` | int / null | int 25 (0 means none), null/missing 52 |
+| `numberOfAnnotations` | int / null | int 25, null/missing 52. 0 in 7 (BCCC, BRLN, BRMBR, CTSKULL, EJR2023, MBTST-DM, MICROMEN), but BCCC, EJR2023, MBTST-DM and MICROMEN describe labels in `annotation`: 0 often means "no in-image annotation count reported" |
 | `resolution` | str | Free text (`20x`, `x40`, `Typically 0.5 isotropic`); missing 48, null 6, `""` 1 |
 | `modality[]` | [str] | DICOM codes, see below |
 | `scanner` | **list** / null | list 18, null 11, missing 48 |
@@ -71,6 +71,12 @@ section decides the access route:
 
 General access page: https://datahub.aida.scilifelab.se/data/ . "AIDA BY license" sections hold
 the attribution terms (use within AIDA; cite the listed dataset and paper).
+
+**Licence mismatch.** The licence heading in `additional` can differ from `license[]`:
+CTPEL and CTSKULL list "AIDA license" but the page text says "AIDA BY license"; MEGRE lists
+"AIDA BY license" but the page says "AIDA BY CA license" (attribution + co-authorship). The
+client reports both, with notes "listed in page text but not in license[]" /
+"listed in license[] but not as a heading in the page text", and list rows get `licence_note`.
 
 ## Modality codes (DICOM)
 
@@ -135,5 +141,10 @@ for x in json.load(sys.stdin):
 ```
 
 The MCP client (`MCP/aida-datahub/aida_datahub_client.py`) implements these rules and runs
-as a CLI: `summary`, `list --modality SM --organ breast`, `search "femur fracture"`,
-`get AFFAI`.
+as a CLI: `summary`, `list --modality SM --organ breast`,
+`list --published-year 2024 --sort size` (sort: size | scans | published; status any case;
+`--area Radiology/Radiotherapy` = LUND-PROBE only), `search "femur fracture"` (also matches
+author/institution names, accent-insensitive: `search linkoping`; retries once with a close
+spelling), `get AFFAI`.
+
+- Published in 2024: 25 (ANKLEFX + 24 SCAPIS-CT-SITE). Largest: BCCC 11.22 TB.

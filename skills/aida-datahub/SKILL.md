@@ -49,8 +49,11 @@ don't answer from memory.
    provider** from an institutional account to request a data sharing agreement (8, e.g.
    AFFAI); **SCAPIS** (48): apply to SCAPIS first, then AIDA verifies the PI
    (`https://datahub.aida.scilifelab.se/datasets/scapis/#access`).
-3. **Report every licence.** `license[]` can hold several, e.g. "Controlled access" + "AIDA BY
-   license" (attribution; publications must cite the listed works).
+3. **Report every licence, and check the page text.** `license[]` can hold several, e.g.
+   "Controlled access" + "AIDA BY license" (attribution; publications must cite the listed
+   works). In 3 datasets the licence heading in `additional` differs from `license[]`:
+   CTPEL and CTSKULL ("AIDA license" vs page "AIDA BY license") and MEGRE ("AIDA BY license"
+   vs page "AIDA BY CA license", which adds co-authorship). Report both and point to the page.
 4. **Modality codes are DICOM.** `SM` = slide microscopy = whole-slide pathology (users say
    WSI; there is no `WSI` code), `CR`/`DX` = X-ray, `MG` = mammography, `MR` = MRI, `CT`,
    `Synthetic CT` = CT generated from MR. Translate user words, explain codes in the answer.
@@ -60,7 +63,9 @@ don't answer from memory.
    RE-EXAMINATION-600) and text in BRGANDI ("100000 4-channel MR images per generative
    model"). Keep text as text. Catalogue totals are lower bounds: give the coverage ("52 of 77
    report a number"). Scans are images/series, not patients; patient counts appear only in
-   the description. `numberOfAnnotations` 0 means "no annotations", null means unknown.
+   the description. `numberOfAnnotations` 0 often means no in-image annotation count was
+   reported, not "no labels": BCCC, EJR2023, MBTST-DM and MICROMEN report 0 but their
+   `annotation` text describes labels. Read `annotation`; null/missing means unknown.
 7. **Area labels.** `about` is "Radiology" (65), "Pathology" (11) or "Radiology/Radiotherapy"
    (1, LUND-PROBE). Include the last when filtering radiology, but report the label as is.
 8. **Read organ and modality together.** organ "Breast" covers both WSI (BRLN, BRMBR, DRBR)
@@ -74,6 +79,10 @@ don't answer from memory.
 
 - **"Is there a dataset on X?"** `search_datasets("X")` (or keyword/description match), then
   `get_dataset` for the hits you report. Use modality/organ filters for "all WSI of breast".
+  Search also matches author and institution names ("Karolinska", "Linköping"; accents
+  optional) and retries once with a close spelling (`spelling_corrected`: tell the user).
+- **"Largest / newest / published in 2024?"** `list_datasets(sort="size"|"scans"|"published",
+  published_year=2024)`; rows carry `size_bytes` and `published`.
 - **"How many ...?"** `summary()`: counts by area, modality, organ, status, licence, route;
   scan totals with coverage.
 - **"How do I get access?"** `get_dataset` → `access.route`, `instructions`, `links`, and
