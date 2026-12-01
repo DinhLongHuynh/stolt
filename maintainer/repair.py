@@ -154,10 +154,10 @@ def pick_target(findings: List[Dict[str, Any]], forced: Optional[str] = None) ->
 
 def sync_maintainer_state(wt: str) -> List[str]:
     """Copy uncommitted maintainer/ files (fresh baselines, fixtures, drift cases) into the worktree."""
-    out = git("status", "--porcelain", "--untracked-files=all", "--", "maintainer")
+    out = sh(["git", "status", "--porcelain", "--untracked-files=all", "--", "maintainer"]).stdout
     copied = []
     for line in out.splitlines():
-        rel = line[3:].split(" -> ")[-1].strip('"')
+        rel = line[3:].split(" -> ")[-1].strip('"')  # porcelain: "XY path"; don't strip the line
         if rel.startswith("maintainer/report/") or "__pycache__" in rel or rel.endswith(".pyc"):
             continue
         src, dst = os.path.join(ROOT, rel), os.path.join(wt, rel)
@@ -176,11 +176,15 @@ def make_worktree(service: str, ts: str) -> Tuple[str, str, str, List[str]]:
     wt = os.path.join(parent, f"fix-{service}-{ts}")
     os.makedirs(parent, exist_ok=True)
     git("worktree", "add", "-q", "-b", branch, wt, "HEAD")
-    synced = sync_maintainer_state(wt)
-    if synced:
-        git("add", "-A", "--", *synced, cwd=wt)
-        git("commit", "-q", "--no-verify", "-m",
-            f"maintainer: repair base for {service} (uncommitted maintainer state)", cwd=wt)
+    try:
+        synced = sync_maintainer_state(wt)
+        if synced:
+            git("add", "-A", "--", *synced, cwd=wt)
+            git("commit", "-q", "--no-verify", "-m",
+                f"maintainer: repair base for {service} (uncommitted maintainer state)", cwd=wt)
+    except Exception:
+        remove_worktree(wt, branch)
+        raise
     return branch, wt, git("rev-parse", "HEAD", cwd=wt), synced
 
 
@@ -209,7 +213,7 @@ def changes(wt: str, base: str) -> Tuple[List[str], str]:
 
 # --------------------------------------------------------------------------- prompt
 
-def _trim(obj: Any, n: int = 3500) -> str:
+def _trim(obj: Any, n: int = 2500) -> str:
     s = json.dumps(obj, indent=1, default=str)
     return s if len(s) <= n else s[:n] + "\n... (truncated)"
 
