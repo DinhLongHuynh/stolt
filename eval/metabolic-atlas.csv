@@ -1,0 +1,2 @@
+id,service,question,reference_answer,source_url,checked_on
+ma-1,metabolic-atlas,"Which organism does Human-GEM represent, and what model version is listed?","The public model record describes a generic Homo sapiens cell. The listed version was 2.1.1 on the check date.",https://metabolicatlas.org/api/v2/repository/integrated_models/Human-GEM,2026-12-01
