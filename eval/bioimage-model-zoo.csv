@@ -1,0 +1,2 @@
+id,service,question,reference_answer,source_url,checked_on
+bmz-1,bioimage-model-zoo,"Find a 2D fluorescence microscopy nucleus segmentation model and report its catalogue ID and licence.","NucleiSegmentationBoundaryModel is one valid result. Its catalogue ID is 10.5281/zenodo.5764892 and its licence is CC-BY-4.0.",https://bioimage-io.github.io/collection-bioimage-io/rdfs/10.5281/zenodo.5764892/6647674/rdf.yaml,2026-12-01
