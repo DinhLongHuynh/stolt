@@ -7,6 +7,10 @@ import sys
 import time
 from typing import Any, Dict, List, Optional
 
+# Never leave .pyc files in other teams' service folders (also inherited by subprocesses).
+sys.dont_write_bytecode = True
+os.environ.setdefault("PYTHONDONTWRITEBYTECODE", "1")
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MCP_DIR = os.path.join(ROOT, "MCP")
 SKILLS_DIR = os.path.join(ROOT, "skills")
