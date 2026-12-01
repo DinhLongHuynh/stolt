@@ -13,14 +13,16 @@ Public read access, no login: add `.json` to a page URL. The site is **slow and 
 
 ## Calling the API
 
-Base `B=https://publications.scilifelab.se`. Use `curl -s --max-time 30`.
+Base `B=https://publications.scilifelab.se`. Use `curl -sf --retry 1 --retry-delay 3 --max-time 30`
+(fail on HTTP errors, retry once). If it still fails, say the DB is unavailable; don't parse an
+empty or HTML response.
 
 | Goal | GET |
 |---|---|
 | Facility labels + all-time counts | `$B/labels.json` |
 | Papers per year (all labels) | `$B/publications/years.json` → `year_counts` |
 | One year, compact & fast (no authors) | `$B/publications/{YYYY}.json?full=false` |
-| One facility, all years (with authors) | `$B/label/{url-encoded label}.json` |
+| One facility, all years (with authors) | `$B/label/{url-encoded label}.json`: only for labels ≤500 papers |
 | Keyword search (also DOI, PMID, ORCID) | `$B/search.json?terms=...` |
 | One paper by DB id | `$B/publication/{32-hex iuid}.json` |
 | A researcher's papers | `$B/researcher/{ORCID}.json` |
@@ -28,12 +30,17 @@ Base `B=https://publications.scilifelab.se`. Use `curl -s --max-time 30`.
 Count one facility in one year (filter, then count):
 
 ```bash
-curl -s --max-time 30 "https://publications.scilifelab.se/publications/2024.json?full=false" | python3 -c '
+if J=$(curl -sf --retry 1 --retry-delay 3 --max-time 30 \
+        "https://publications.scilifelab.se/publications/2024.json?full=false"); then
+  echo "$J" | python3 -c '
 import json, sys
 pubs = json.load(sys.stdin)["publications"]
 hits = [p for p in pubs if "Cryo-EM" in (p.get("labels") or {})]
 print(len(hits), "of", len(pubs))
 for p in hits[:3]: print(p["published"], p["doi"], p["title"][:80])'
+else
+  echo "Publications DB unavailable (timeout or server error); try again in a minute."
+fi
 ```
 
 With the MCP client (cache, retries, label resolution):
@@ -51,7 +58,8 @@ the DB is unavailable; don't estimate counts.
    `publications-affiliated.scilifelab.se`. A paper missing here may be there.
 2. **Labels must match exactly.** `label/Cryo-EN.json` silently redirects to the HTML home page.
    Resolve the user's wording against `labels.json` first: "Swedish NMR Center" is
-   `Swedish NMR Centre`; "NGI Stockholm" is two labels (Genomics Applications / Production).
+   `Swedish NMR Centre`; "NGI" means the umbrella `National Genomics Infrastructure`; "NBIS" is
+   `Bioinformatics (NBIS)`; "NGI Stockholm" is two labels (Genomics Applications / Production).
    If the match is unclear, show the candidates instead of guessing.
 3. **Labels overlap.** A paper can have several labels (NGI papers carry the umbrella
    `National Genomics Infrastructure` *and* unit labels such as `NGI Short read`). Label counts
@@ -64,13 +72,16 @@ the DB is unavailable; don't estimate counts.
    "so far".
 6. **Search is metadata-only and ORs words.** It prefix-matches each word in titles, author
    names, journal, DOI, PMID and label words; no abstracts. `single cell` returns every paper with
-   "single" *or* "cell" (1,631); keep only hits containing all words. Quoted phrases return
-   nothing. No hits does not mean no papers.
+   "single" *or* "cell" (1,631); keep only hits where every word starts a word (so "rna" must
+   not match "jou*rna*l"). Quoted phrases return nothing: send plain words. No hits does not mean
+   no papers.
 7. **DOI/PMID have no direct route.** Use `search.json?terms=<doi or pmid>` and keep the hit whose
    `doi`/`pmid` equals the input exactly.
-8. **Slow site.** Big files (a full year ≈ 3.5 MB, `National Genomics Infrastructure` label >10
-   MB) can time out. Prefer `?full=false` year listings for counting; fetch authors only for the
-   few papers you show. Don't re-fetch: reuse what you have.
+8. **Slow site.** Big files time out and slow the site for everyone: a full year ≈ 3.5 MB, the
+   `National Genomics Infrastructure` label file >10 MB. Never download label files for labels
+   with more than 500 papers (`publications_count` in `labels.json`); use the `?full=false` year
+   listings (~0.5 MB) instead. Fetch authors only for the few papers you show, and reuse what you
+   already fetched.
 
 ## Steps
 
@@ -81,8 +92,11 @@ the DB is unavailable; don't estimate counts.
   mention the overlap.
 - **"Which facility is credited on DOI/PMID Z?"** search → exact match → labels with qualifiers.
 - **"Papers on topic T from facility X"** search T → filter by exact label (and year).
-- **Trend over years:** `/publications/years.json` (all) or the label file grouped by
-  `published[:4]`.
+- **Trend over years:** all papers: `/publications/years.json`. One label: if it has ≤500 papers,
+  group its label file by `published[:4]`; otherwise fetch each year's `?full=false` listing
+  (years from `years.json`, one call at a time) and count the label in each.
+- **Latest papers of a big label (e.g. NGI):** walk the `?full=false` year listings newest first
+  until you have enough; take the all-time total from `labels.json`.
 
 ## Answer format
 

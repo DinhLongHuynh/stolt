@@ -13,7 +13,7 @@ mcp = FastMCP(
         "infrastructure units, each labelled with the facilities involved (e.g. 'Cryo-EM', "
         "'National Genomics Infrastructure'). It is NOT all SciLifeLab research: papers by "
         "SciLifeLab-affiliated researchers are in publications-affiliated.scilifelab.se (not "
-        "covered). Facility labels must match exactly: tools resolve case/spelling variants and "
+        "covered). Facility labels must match exactly: tools resolve case/spelling variants, common names (NGI, NBIS) and "
         "suggest close matches; check list_labels when unsure. A paper can carry several labels "
         "(NGI has an umbrella label plus unit labels), so label counts overlap. 'year' is the year "
         "of the published date, which can be partial or a future issue date; the current year is "
@@ -34,10 +34,11 @@ def _safe(fn, *args, **kwargs) -> Any:
 
 @mcp.tool()
 def list_labels(query: Optional[str] = None) -> dict:
-    """List the facility labels (71) with all-time publication counts and active years.
+    """List the facility labels with all-time publication counts and active years.
 
-    query filters by substring (e.g. 'NGI', 'proteomics'). Use it to find the exact label
-    before counting a facility's output.
+    query keeps labels with a word starting with it, case-insensitive (e.g. 'NGI', 'proteom').
+    Use it to find the exact label before counting a facility's output. Other tools also
+    accept common names ('NGI', 'NBIS', 'cryo electron microscopy').
     """
     return _safe(pc.list_labels, query)
 
@@ -53,7 +54,8 @@ def search_publications(
     """Keyword search over title words, author names, journal, DOI, PMID, label words or ORCID.
 
     The server ORs words with prefix matching; all_words=True (default) keeps only hits that
-    contain every word. Don't wrap phrases in quotes (that returns nothing). label and year
+    contain every word (word-start match). Quotes are stripped (the server can't search
+    phrases). label and year
     filter the hits. Returns matched_count (after filtering) and the newest `limit` records.
     """
     return _safe(pc.search_publications, terms, label, year, limit, all_words)
@@ -63,8 +65,8 @@ def search_publications(
 def publications_by_label(label: str, year: Optional[int] = None, limit: int = 20) -> dict:
     """Papers credited to one facility label, optionally in one year, newest first.
 
-    matched_count is the total for label (and year). Big labels (>1000 papers, e.g. National
-    Genomics Infrastructure) with a year are served from the fast year listing (no authors).
+    matched_count is the total for label (and year). Big labels (>500 papers, e.g. National
+    Genomics Infrastructure, NBIS) are served from the fast per-year listings, without authors.
     """
     return _safe(pc.publications_by_label, label, year, limit)
 

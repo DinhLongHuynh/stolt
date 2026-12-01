@@ -53,7 +53,36 @@ SCOPE = ("Only papers that used SciLifeLab infrastructure units (facility-labell
 ATTEMPT_TIMEOUT = 30.0   # seconds per attempt
 DEADLINE = 65.0          # seconds for a whole GET, retry included
 RETRY_BACKOFF = 3.0      # seconds before retrying after a 5xx
-BIG_LABEL = 1000         # label files above this many papers are multi-MB and often time out
+BIG_LABEL = 500          # label files above this many papers are multi-MB: never download them
+
+# Common names -> exact label. Keys are compared after _norm(); targets must exist in labels.json.
+ALIASES = {
+    "ngi": "National Genomics Infrastructure",
+    "nationalgenomicsinfrastructurengi": "National Genomics Infrastructure",
+    "nbis": "Bioinformatics (NBIS)",
+    "nationalbioinformaticsinfrastructuresweden": "Bioinformatics (NBIS)",
+    "cryoem": "Cryo-EM",
+    "cryoelectronmicroscopy": "Cryo-EM",
+    "cryoelectronmicroscope": "Cryo-EM",
+    "nmr": "Swedish NMR Centre",
+    "nmrcenter": "Swedish NMR Centre",
+    "smc": "Swedish Metabolomics Centre",
+    "metabolomics": "Swedish Metabolomics Centre",
+    "cbcs": "Chemical Biology Consortium Sweden",
+    "ddd": "Drug Discovery and Development",
+    "sddc": "Drug Discovery and Development",
+    "wabi": "Bioinformatics Long-term Support WABI",
+    "aida": "AIDA Data Hub",
+    "snpseq": "NGI Uppsala (SNP&SEQ Technology Platform)",
+    "snpseqtechnologyplatform": "NGI Uppsala (SNP&SEQ Technology Platform)",
+    "uppsalagenomecenter": "NGI Uppsala (Uppsala Genome Center)",
+    "ugc": "NGI Uppsala (Uppsala Genome Center)",
+    "iss": "In Situ Sequencing",
+    "crispr": "CRISPR Functional Genomics",
+    "nanosims": "NanoSIMS",
+    "bioimageinformatics": "BioImage Informatics",
+}
+_NOISE = re.compile(r"\b(scilifelab|the|facility|platform|unit|infrastructure unit)\b", re.IGNORECASE)
 CACHE_TTL = 24 * 3600
 CACHE_DIR = os.environ.get("STOLT_CACHE_DIR") or os.path.join(
     os.path.expanduser("~"), ".cache", "stolt", "publications")
@@ -315,14 +344,29 @@ def resolve_label(name: str, calls: Optional[List[Dict[str, Any]]] = None) -> Di
     text = (name or "").strip()
     if not text:
         raise PublicationsError("Empty label. Call list_labels to see the facility labels.")
-    for test in (lambda v: v == text, lambda v: v.lower() == text.lower(),
-                 lambda v: _norm(v) == _norm(text)):
-        hits = [v for v in values if test(v)]
-        if len(hits) == 1:
-            res = {"label": hits[0], "publications_count": sizes[hits[0]]}
-            if hits[0] != text:
-                res["note"] = f"Resolved '{text}' to the exact label '{hits[0]}'."
-            return res
+    def found(value: str, how: str = "") -> Dict[str, Any]:
+        res: Dict[str, Any] = {"label": value, "publications_count": sizes[value]}
+        if value != text:
+            res["note"] = f"Resolved '{text}' to the exact label '{value}'{how}."
+        return res
+
+    stripped = _NOISE.sub(" ", text).strip() or text
+    for cand in dict.fromkeys((text, stripped)):
+        for test in (lambda v: v == cand, lambda v: v.lower() == cand.lower(),
+                     lambda v: _norm(v) == _norm(cand)):
+            hits = [v for v in values if test(v)]
+            if len(hits) == 1:
+                return found(hits[0])
+        alias = ALIASES.get(_norm(cand))
+        if alias in sizes:
+            how = (" (the umbrella label; unit labels such as 'NGI Short read' are separate)"
+                   if alias == "National Genomics Infrastructure" else " (alias)")
+            return found(alias, how)
+        # Acronyms in parentheses: 'BEA' -> 'Bioinformatics and Expression Analysis (BEA)'.
+        acro = [v for v in values if re.search(r"\(([^)]*)\)\s*$", v)
+                and _norm(re.search(r"\(([^)]*)\)\s*$", v).group(1)) == _norm(cand)]
+        if len(acro) == 1:
+            return found(acro[0], " (acronym)")
     norm_map = {_norm(v): v for v in values}
     close = [norm_map[m] for m in difflib.get_close_matches(_norm(text), list(norm_map), n=5, cutoff=0.6)]
     contains = [v for v in values if text.lower() in v.lower() and v not in close]
@@ -393,6 +437,30 @@ def _optional_label(label: Optional[str], calls: List[Dict[str, Any]]) -> tuple:
     return res["label"], res.get("note")
 
 
+def _years(calls: List[Dict[str, Any]]) -> List[int]:
+    """Years that have papers, newest first (from /publications/years.json)."""
+    url = _url("publications/years.json")
+    return sorted((int(y) for y, n in _require(_get(url, calls), "year_counts", url) if int(n)),
+                  reverse=True)
+
+
+def _label_from_years(label: str, calls: List[Dict[str, Any]], need: Optional[int] = None
+                      ) -> List[Dict[str, Any]]:
+    """A label's papers from the compact per-year listings (~0.5 MB each, cached), newest
+    year first. Stops once `need` papers are collected; need=None walks every year."""
+    found: List[Dict[str, Any]] = []
+    for y in _years(calls):
+        if need is not None and len(found) >= need:
+            break
+        found += [p for p in _year_pubs(y, False, calls) if label in _labels(p.get("labels"))]
+    return found
+
+
+_COMPACT_NOTE = ("Big label: served from the compact per-year listings (the label file is "
+                 "multi-MB and times out), so authors and IUIDs are omitted; use "
+                 "get_publication(doi) for authors.")
+
+
 def publications_by_label(label: str, year: Optional[int] = None, limit: int = 20) -> Dict[str, Any]:
     """Papers credited to one facility label, optionally in one year, newest first."""
     calls: List[Dict[str, Any]] = []
@@ -402,25 +470,26 @@ def publications_by_label(label: str, year: Optional[int] = None, limit: int = 2
     res = resolve_label(label, calls)
     exact = res["label"]
     notes = [res["note"]] if res.get("note") else []
-    pubs = None
-    if year is None or res["publications_count"] <= BIG_LABEL:
-        try:
-            pubs = _label_pubs(exact, calls)
-        except PublicationsError as e:
-            if year is None:
-                if res["publications_count"] > BIG_LABEL:
-                    raise PublicationsError(
-                        f"{e} '{exact}' has {res['publications_count']} papers, a multi-MB file. "
-                        "Give a year (served from the fast per-year listing) or use "
-                        "publication_counts.") from e
-                raise
-            notes.append(f"The label file failed ({e}); fell back to the {year} listing.")
-    if pubs is None:
-        # Big label (or label file down) with a year: the compact year listing is fast and has
-        # the same records, minus authors and IUIDs.
+    big = res["publications_count"] > BIG_LABEL
+    if not big:
+        pubs = _label_pubs(exact, calls)
+    elif year is not None:
         pubs = _year_pubs(year, False, calls)
-        notes.append("Served from the compact year listing: authors and IUIDs are omitted; "
-                     "use get_publication(doi) for authors.")
+        notes.append(_COMPACT_NOTE)
+    else:
+        # Walk years newest -> oldest until `limit` papers; the all-time total comes from labels.json.
+        pubs = _label_from_years(exact, calls, need=_limit(limit))
+        sel = _select(pubs, exact, None, limit)
+        sel["matched_count"] = res["publications_count"]
+        if sel["matched_count"] > sel["returned_count"]:
+            sel["truncated"] = (f"Showing the newest {sel['returned_count']} of "
+                                f"{sel['matched_count']}; raise limit (max {MAX_LIMIT}) or give a year.")
+        else:
+            sel.pop("truncated", None)
+        notes.append(_COMPACT_NOTE + " matched_count is the all-time total from labels.json.")
+        out = {"label": exact, "year": None, **sel, "note": " ".join(notes),
+               "provenance": _provenance(calls)}
+        return out
     out = {"label": exact, "year": year, **_select(pubs, exact, year, limit)}
     if notes:
         out["note"] = " ".join(notes)
@@ -449,6 +518,11 @@ def publications_by_year(year: int, label: Optional[str] = None, limit: int = 20
     return out
 
 
+def _word_in(word: str, hay: str) -> bool:
+    """Word-start match, like the server's prefix match ('rna' hits 'RNA-seq', not 'journal')."""
+    return re.search(r"(?<![a-z0-9])" + re.escape(word), hay) is not None
+
+
 def _haystack(pub: Dict[str, Any]) -> str:
     journal = pub.get("journal") or {}
     parts = [pub.get("title") or "", pub.get("doi") or "", str(pub.get("pmid") or ""),
@@ -468,7 +542,8 @@ def search_publications(terms: str, label: Optional[str] = None, year: Optional[
     all_words=True (default) keeps only hits containing every word; label/year filter the
     hits locally. Filtering happens before counting.
     """
-    words = (terms or "").split()
+    # Quotes make the server match one exact key, so a quoted phrase finds nothing: drop them.
+    words = [w for w in (t.strip("\"'") for t in (terms or "").split()) if w]
     if not words:
         raise PublicationsError("Empty search terms.")
     calls: List[Dict[str, Any]] = []
@@ -483,8 +558,8 @@ def search_publications(terms: str, label: Optional[str] = None, year: Optional[
     hits = pubs
     if len(words) > 1:
         if all_words:
-            needles = [w.strip('"').lower() for w in words]
-            hits = [p for p in pubs if all(n in _haystack(p) for n in needles)]
+            needles = [w.lower() for w in words]
+            hits = [p for p in pubs if all(_word_in(n, _haystack(p)) for n in needles)]
             notes.append(f"The server ORs words ({len(pubs)} hits); kept the {len(hits)} that "
                          "contain every word.")
         else:
@@ -558,19 +633,29 @@ def publication_counts(by: str = "year", year: Optional[int] = None, label: Opti
     year = _check_year(year)
     out: Dict[str, Any] = {"by": by}
     if by == "year":
-        exact, note = _optional_label(label, calls)
-        if exact:
-            pubs = _label_pubs(exact, calls)
+        res = resolve_label(label, calls) if label else None
+        if res:
+            exact = res["label"]
+            notes = [res["note"]] if res.get("note") else []
+            if res["publications_count"] <= BIG_LABEL:
+                pubs = _label_pubs(exact, calls)
+            elif year is not None:
+                pubs = [p for p in _year_pubs(year, False, calls) if exact in _labels(p.get("labels"))]
+                notes.append("Big label: counted from the compact year listing.")
+            else:
+                pubs = _label_from_years(exact, calls)
+                notes.append("Big label: counted from the compact per-year listings (cached).")
             counter = collections.Counter(_year(p.get("published")) for p in pubs)
-            out.update(label=exact, total=len(pubs))
-            if note:
-                out["note"] = note
+            out["label"] = exact
+            if notes:
+                out["note"] = " ".join(notes)
         else:
             url = _url("publications/years.json")
             data = _get(url, calls)
             counter = collections.Counter(
                 {int(y): int(n) for y, n in _require(data, "year_counts", url)})
-            out["total"] = sum(counter.values())
+        if year is None:
+            out["all_years_total"] = sum(counter.values())
         counts = [{"year": y, "count": n}
                   for y, n in sorted(counter.items(), key=lambda kv: -(kv[0] or 0))]
         if year is not None:
@@ -594,8 +679,8 @@ def publication_counts(by: str = "year", year: Optional[int] = None, label: Opti
             counts = [c for c in counts if c["label"] == exact] or [{"label": exact, "count": 0}]
         counts.sort(key=lambda c: (-c["count"], c["label"].lower()))
         out["labels_with_publications"] = sum(1 for c in counts if c["count"])
-        if top:
-            counts = counts[:int(top)]
+        if top is not None:
+            counts = counts[:max(1, int(top))]
         out["counts"] = counts
         out["caveat"] = ("A paper can carry several labels, so label counts overlap and do not sum "
                          "to the number of papers. NGI has both an umbrella label and unit labels.")

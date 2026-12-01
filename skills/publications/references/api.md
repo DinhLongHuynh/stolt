@@ -13,7 +13,7 @@ seconds, and cache what you fetched.
 | Route | Returns | Size / speed |
 |---|---|---|
 | `$B/labels.json` | `labels[]`: `value`, `started`, `ended`, `publications_count` (all-time) | 35 KB, fast |
-| `$B/label/{label}.json` | `value`, `started`, `ended`, `publications_count`, `publications[]` (full) | ~3 KB per paper: Cryo-EM 0.9 MB; NGI >10 MB (times out) |
+| `$B/label/{label}.json` | `value`, `started`, `ended`, `publications_count`, `publications[]` (full) | ~3 KB per paper: Cryo-EM 0.9 MB, NGI Short read 18 s, NGI >10 MB (times out). Don't fetch labels >500 papers |
 | `$B/publications/years.json` | `year_counts`: `[["2026", 931], ...]` | tiny, fast |
 | `$B/publications/{YYYY}.json` | `year`, `publications_count`, `full: true`, `publications[]` | ~3.5 MB, 5-15 s |
 | `$B/publications/{YYYY}.json?full=false` | same papers without `authors`, `iuid`, `abstract` | ~0.5 MB, <1 s |
@@ -72,18 +72,21 @@ So label counts overlap. To count papers for a family, take the union of IUIDs/D
   published date, ISSN, journal, xrefs, notes and label words. Results are the **union** (OR).
 - An ORCID-shaped term also returns that researcher's papers.
 - `"quoted"` disables prefix matching for one whole key: a multi-word phrase returns nothing.
+  Send plain words.
 - Results are sorted by `published`, newest first. Abstracts are not indexed.
 
-So: `TP53` → 16 papers; `single cell` → 1,631 (either word); filter locally for all words.
+So: `TP53` → 16 papers; `single cell` → 1,631 (either word). Filter locally for all words, matching
+at word starts: `RNA sequencing` → 590 server hits, 69 with both words (a plain substring test
+gives false hits such as "jou-rna-l", "inte-rna-l").
 
 ### Filter: all words, one label, one year
 
 ```bash
-curl -s --max-time 30 "https://publications.scilifelab.se/search.json?terms=single+cell" | python3 -c '
-import json, sys
+curl -sf --retry 1 --retry-delay 3 --max-time 30 "https://publications.scilifelab.se/search.json?terms=single+cell" | python3 -c '
+import json, re, sys
 words = ["single", "cell"]
 pubs = json.load(sys.stdin)["publications"]
-keep = [p for p in pubs if all(w in p["title"].lower() for w in words)
+keep = [p for p in pubs if all(re.search(r"(?<![a-z0-9])" + w, p["title"].lower()) for w in words)
         and "National Genomics Infrastructure" in (p.get("labels") or {})
         and p["published"].startswith("2025")]
 print(len(pubs), "server hits;", len(keep), "kept")
@@ -93,7 +96,7 @@ for p in keep[:5]: print(p["published"], p["doi"], p["title"][:80])'
 ### Filter: label counts for one year
 
 ```bash
-curl -s --max-time 30 "https://publications.scilifelab.se/publications/2023.json?full=false" | python3 -c '
+curl -sf --retry 1 --retry-delay 3 --max-time 30 "https://publications.scilifelab.se/publications/2023.json?full=false" | python3 -c '
 import json, sys, collections
 pubs = json.load(sys.stdin)["publications"]
 c = collections.Counter(l for p in pubs for l in (p.get("labels") or {}))
@@ -107,7 +110,7 @@ Resources 231, NGI Short read 181.
 ### DOI or PMID → paper
 
 ```bash
-curl -s --max-time 30 "https://publications.scilifelab.se/search.json?terms=10.1111/nph.71745" | python3 -c '
+curl -sf --retry 1 --retry-delay 3 --max-time 30 "https://publications.scilifelab.se/search.json?terms=10.1111/nph.71745" | python3 -c '
 import json, sys
 for p in json.load(sys.stdin)["publications"]:
     if (p["doi"] or "").lower() == "10.1111/nph.71745":
@@ -119,8 +122,9 @@ for p in json.load(sys.stdin)["publications"]:
 ## The MCP client
 
 `MCP/publications/publications_client.py` (standard library) wraps all of this: label
-resolution with suggestions, filter-then-count with `matched_count`/`returned_count`, a 24 h disk
-cache in `~/.cache/stolt/publications/`, 30 s per attempt + one retry + a 65 s deadline, and a
+resolution (aliases such as NGI, NBIS, "cryo electron microscopy"; close-match suggestions),
+filter-then-count with `matched_count`/`returned_count`, a 24 h disk
+cache in `~/.cache/stolt/publications/`, per-year compact listings instead of big label files, 30 s per attempt + one retry + a 65 s deadline, and a
 stale-cache fallback when the site is down. Every result has `provenance.calls[]` with the exact
 URLs and retrieval times.
 
