@@ -156,6 +156,11 @@ Matching rules: `--organ` matches the start of a word of the organ name (`lungs`
 `www.`, `?query` or `#fragment` (e.g. the `license[].id` values), quotes and `_` for `-`.
 Blank filters count as unset; `limit` < 0 and non-four-digit years are errors. In search, a
 modality named in the query outranks an organ reached only through an alias, so
-"chest x-rays" lists the CR datasets first (no chest X-ray dataset exists).
+"chest x-rays" lists the CR datasets first (no chest X-ray dataset exists). Search
+`total_matching` counts datasets matching every term; partial hits are counted in
+`partial_matches`. Non-SCAPIS datasets rank before SCAPIS. Modality and status filters also
+accept any value present in the catalogue (a new code such as `XA` works). `provenance`
+gains `schema_warnings` when a relied-on key (`datacite.@id/name/about/license`,
+`other.shortName/modality/organ/bytes/status`, `additional`) is missing or in < 90% of records.
 
 - Published in 2024: 25 (ANKLEFX + 24 SCAPIS-CT-SITE). Largest: BCCC 11.22 TB.

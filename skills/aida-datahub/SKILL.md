@@ -5,7 +5,7 @@ description: Find and describe medical imaging datasets for AI research in Swede
 
 # AIDA Data Hub: medical imaging datasets for AI
 
-AIDA Data Hub (SciLifeLab/NBIS) shares de-identified medical imaging datasets for AI research:
+AIDA Data Hub (SciLifeLab/NBIS) shares medical imaging datasets for AI research:
 radiology (CT, MR, X-ray, mammography) and pathology (whole-slide images). **The metadata is
 public; the images are not.** Every dataset is "Controlled access" and needs an approved
 application or data sharing agreement. You can describe datasets, never fetch images.
@@ -87,7 +87,12 @@ don't answer from memory.
   organ groups. If no dataset matches every word it retries once with a close spelling of
   the unmatched word (`spelling_corrected`: tell the user). A modality absent from the
   catalogue (e.g. PET in "PET/CT") is flagged in `note`. A DOI or page URL as query puts
-  that dataset first.
+  that dataset first. "us", "pt", "nm" count as modalities only in capitals (US, PT, NM).
+  Ranking: datasets matching every term, non-SCAPIS before SCAPIS, then by score.
+- **Read the counts right.** `total_matching` counts only datasets matching *every* term.
+  When it is 0, `partial_matches` gives the number of partial hits listed: say "no dataset
+  matches X; closest are ...", never "49 datasets match". For counts or "all X" questions,
+  use `list_datasets()` (the catalogue is small) or `summary()`, not search totals.
 - **"Largest / newest / published in 2024?"** `list_datasets(sort="size"|"scans"|"published",
   published_year=2024)`; rows carry `size_bytes` and `published`.
 - **"How many ...?"** `summary()`: counts by area, modality, organ, status, licence, route;
@@ -97,6 +102,9 @@ don't answer from memory.
 - **Citing:** give the dataset DOI, `cite_dataset_as`, and related paper DOIs (`citation[]`).
 
 ## Answer format
+
+For several datasets: say how many match fully (`total_matching`) and list them; if only
+partial matches exist, say so explicitly and name the closest few. For one dataset:
 
 > **AFFAI**: X-ray examinations of atypical femoral fractures
 > ([doi:10.23698/aida/affai](https://doi.org/10.23698/aida/affai))

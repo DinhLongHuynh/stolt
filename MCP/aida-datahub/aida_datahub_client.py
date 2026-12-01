@@ -32,6 +32,7 @@ import math
 import os
 import re
 import sys
+import threading
 import time
 import unicodedata
 import urllib.error
@@ -97,10 +98,15 @@ ORGAN_ALIASES = {
 _SPELLING = [(r"tumour", "tumor"), (r"colour", "color"), (r"haem", "hem"),
              (r"\boes(?=oph|trog)", "es"), (r"\boedem", "edem"), (r"paed", "ped")]
 
+# Two-letter codes that are also English words: modality only when written in capitals.
+ENGLISH_WORD_CODES = {"us", "pt", "nm"}
+
 STOPWORDS = {
     "a", "an", "and", "the", "of", "on", "in", "for", "with", "to", "from", "by", "or",
     "data", "dataset", "datasets", "image", "images", "imaging", "aida", "any", "all",
-    "about", "is", "are", "which", "what", "find", "show", "me", "scan", "scans",
+    "about", "is", "are", "which", "what", "find", "show", "me", "scan", "scans", "us",
+    "can", "you", "there", "have", "has", "do", "does", "please", "list", "give", "pt", "nm",
+    "tissue", "tissues",
 }
 
 
@@ -198,12 +204,28 @@ def _get(url: str, timeout: float = TIMEOUT) -> Optional[Any]:
     raise AidaDataHubError(f"Could not reach {url} after 2 attempts: {last}.{hint}")
 
 
+_lock = threading.Lock()
+
+
+def _fresh(blob: Optional[Dict[str, Any]]) -> bool:
+    return bool(blob) and time.time() < float(blob.get("valid_until", 0))
+
+
 def _load(refresh: bool = False) -> Dict[str, Any]:
     """The full metadata list plus provenance. Memory -> disk -> network, both caches with a
-    24 h TTL. After a failed refresh, stale data is reused and the next try is in 10 min."""
+    24 h TTL. After a failed refresh, stale data is reused and the next try is in 10 min.
+    Thread-safe: one fetch at a time; waiting callers reuse its result."""
     mem = _cache.get("blob")
-    if not refresh and mem and time.time() < float(mem.get("valid_until", 0)):
+    if not refresh and _fresh(mem):
         return mem
+    with _lock:
+        mem = _cache.get("blob")
+        if not refresh and _fresh(mem):
+            return mem
+        return _load_locked(refresh, mem)
+
+
+def _load_locked(refresh: bool, mem: Optional[Dict[str, Any]]) -> Dict[str, Any]:
     blob = None if refresh else _read_disk(CACHE_TTL)
     origin = "disk cache"
     if blob is None:
@@ -240,15 +262,46 @@ def _records(refresh: bool = False) -> List[Dict[str, Any]]:
     return [r for r in _load(refresh)["data"] if isinstance(r, dict)]
 
 
+# Keys this client relies on; all are present in every record as of 2026-12-01.
+_SCHEMA_KEYS = [("datacite", "@id"), ("datacite", "name"), ("datacite", "about"),
+                ("datacite", "license"), ("other", "shortName"), ("other", "modality"),
+                ("other", "organ"), ("other", "bytes"), ("other", "status"),
+                (None, "additional")]
+SCHEMA_MIN_COVERAGE = 0.9
+
+
+def _schema_check() -> List[str]:
+    """Warnings when the API schema seems to have drifted (cached per loaded data)."""
+    data = _load()["data"]
+    if _cache.get("schema_id") == id(data):
+        return _cache["schema_warnings"]
+    recs = [r for r in data if isinstance(r, dict)]
+    warnings = []
+    for sec, key in _SCHEMA_KEYS:
+        n = sum(1 for r in recs if not _blank((_d(r, sec) if sec else r).get(key)))
+        name = f"{sec}.{key}" if sec else key
+        if n == 0:
+            warnings.append(f"'{name}' is missing in every record: the API schema may have "
+                            "changed; results that depend on it are unreliable.")
+        elif n < SCHEMA_MIN_COVERAGE * len(recs):
+            warnings.append(f"'{name}' is present in only {n} of {len(recs)} records.")
+    _cache.update({"schema_id": id(data), "schema_warnings": warnings})
+    return warnings
+
+
 def provenance() -> Dict[str, Any]:
     b = _load()
-    return {
+    out = {
         "source": SOURCE_NAME,
         "url": METADATA_URL,
         "retrieved_at": b.get("retrieved_at"),
         "served_from": b.get("origin"),
         "licence": METADATA_LICENCE,
     }
+    warnings = _schema_check()
+    if warnings:
+        out["schema_warnings"] = warnings
+    return out
 
 
 # --------------------------------------------------------------------------- field helpers
@@ -638,12 +691,23 @@ _MOD_LOOKUP: Dict[str, List[str]] = {
 }
 
 
+def _mod_lookup() -> Dict[str, List[str]]:
+    """Static aliases plus every modality value present in the catalogue (so a new code,
+    e.g. 'XA', works without a code change)."""
+    data = _load()["data"]
+    if _cache.get("mod_id") != id(data):
+        live = {_norm_words(m): [m] for r in _records() for m in _modalities(r)}
+        _cache.update({"mod_id": id(data), "mod_lookup": {**live, **_MOD_LOOKUP}})
+    return _cache["mod_lookup"]
+
+
 def _modality_lookup(t: str) -> Optional[List[str]]:
     """Exact normalised term, then without a trailing 'scan(s)' / 'image(s)', then singular."""
+    lookup = _mod_lookup()
     for cand in (t, re.sub(r"\s+(?:scan|image|imaging|exam)s?$", "", t)):
         for c in (cand, cand[:-1] if cand.endswith("s") else cand):
-            if c in _MOD_LOOKUP:
-                return _MOD_LOOKUP[c]
+            if c in lookup:
+                return lookup[c]
     return None
 
 
@@ -657,9 +721,10 @@ def resolve_modality(term: str) -> List[str]:
             continue
         found = _modality_lookup(t)
         if found is None:
+            in_use = sorted({m for r in _records() for m in _modalities(r)})
             raise AidaDataHubError(
-                f"Unknown modality '{part.strip()}'. Use a DICOM code "
-                f"({', '.join(MODALITIES)}) or a word such as 'whole slide', 'x-ray', "
+                f"Unknown modality '{part.strip()}'. Use a code in the catalogue "
+                f"({', '.join(in_use)}) or a word such as 'whole slide', 'x-ray', "
                 "'mammography', 'MRI'.")
         codes += [c for c in found if c not in codes]
     if not codes:
@@ -710,8 +775,13 @@ def _check_list_args(status: Optional[str], sort: Optional[str], limit: int,
         raise AidaDataHubError("limit must be 0 or more.")
     if published_year is not None and not 1000 <= published_year <= 9999:
         raise AidaDataHubError(f"published_year must be a four-digit year, got {published_year}.")
-    if status and status.strip().lower() not in {x.lower() for x in STATUSES}:
-        raise AidaDataHubError(f"Unknown status '{status}'. Use one of {', '.join(STATUSES)}.")
+    if status:
+        allowed = {x.lower(): x for x in STATUSES}
+        allowed.update({str(_d(r, "other").get("status")).lower(): str(_d(r, "other")["status"])
+                        for r in _records() if not _blank(_d(r, "other").get("status"))})
+        if status.strip().lower() not in allowed:
+            raise AidaDataHubError(f"Unknown status '{status}'. Use one of "
+                                   f"{', '.join(sorted(set(allowed.values())))}.")
     if sort and sort.strip().lower() not in SORTS:
         raise AidaDataHubError(f"Unknown sort '{sort}'. Use one of {', '.join(SORTS)}.")
 
@@ -823,18 +893,23 @@ def _query_terms(query: str) -> Tuple[List[str], List[List[str]]]:
     alternatives separated by '|' (organ aliases: 'chest' -> 'chest|lung|heart')."""
     q = _norm_query(query)
     groups: List[List[str]] = []
-    for phrase in sorted((k for k in _MOD_LOOKUP if " " in k), key=len, reverse=True):
+    for phrase in sorted((k for k in _mod_lookup() if " " in k), key=len, reverse=True):
         pat = rf"\b{re.escape(phrase)}s?\b"
         if re.search(pat, q):
-            groups.append(_MOD_LOOKUP[phrase])
+            groups.append(_mod_lookup()[phrase])
             q = re.sub(pat, " ", q)
     words = []
+    lookup = _mod_lookup()
     for w in re.findall(r"\w+", q):
-        if w in STOPWORDS or len(w) < 2:
+        if len(w) < 2:
             continue
-        found = _MOD_LOOKUP.get(w) or (_MOD_LOOKUP.get(w[:-1]) if w.endswith("s") else None)
-        if found:
-            groups.append(found)
+        key = w if w in lookup else (w[:-1] if w.endswith("s") and w[:-1] in lookup else None)
+        if key in ENGLISH_WORD_CODES and not re.search(rf"\b{key.upper()}s?\b", query):
+            key = None  # 'show us', 'pts' are words, not ultrasound / PET
+        if key:
+            groups.append(lookup[key])
+            continue
+        if w in STOPWORDS:
             continue
         w = PLACE_ALIASES.get(w, w)
         alts = [_stem(w)] + [_fold(a) for a in ORGAN_ALIASES.get(w, [])]
@@ -947,7 +1022,8 @@ def search_datasets(query: str, limit: int = 15, _retry: bool = False) -> Dict[s
     n_terms = len(words) + (1 if codes else 0)
     full = [] if missing else [s for s in scored if s[0] == n_terms]
     pool = full or scored
-    pool.sort(key=lambda s: (-s[0], -s[1], *_sort_key(s[2])))
+    # matched terms, then non-SCAPIS first (as in list_datasets), then score
+    pool.sort(key=lambda s: (-s[0], _sort_key(s[2])[0], -s[1], _sort_key(s[2])[1]))
     exact = _find(query)
     if exact is not None:
         pool = [(0, 0, exact, ["identifier"])] + [p for p in full if p[2] is not exact]
@@ -964,7 +1040,7 @@ def search_datasets(query: str, limit: int = 15, _retry: bool = False) -> Dict[s
             fixed.append(w)
         if changed:
             res = search_datasets(" ".join(fixed), limit, _retry=True)
-            if res["total_matching"]:
+            if res["total_matching"] or res.get("partial_matches"):
                 res["query"] = query
                 res["spelling_corrected"] = changed
                 res["note"] = (f"No dataset matched every word of '{query}'; searched for "
@@ -974,10 +1050,12 @@ def search_datasets(query: str, limit: int = 15, _retry: bool = False) -> Dict[s
         "query": query,
         "terms": words,
         "modality_codes_from_query": codes,
-        "total_matching": len(pool),
+        "total_matching": len(pool) if exact is not None else len(full),
         "datasets": [{**_row(r), "matched_in": where, "score": sc}
                      for _, sc, r, where in pool[:max(limit, 0)]],
     }
+    if not full and exact is None:
+        out["partial_matches"] = len(scored)
     notes = []
     if exact is not None:
         notes.append(f"The query is the identifier of {_d(exact, 'other').get('shortName')} "

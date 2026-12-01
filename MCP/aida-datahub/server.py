@@ -15,16 +15,20 @@ mcp = FastMCP(
         "can download or show them. Explain the dataset's own access route instead (REMS "
         "application, emailing the provider, or the SCAPIS procedure) and give its links. "
         "Report every licence a dataset has (e.g. Controlled access + AIDA BY license); if a "
-        "licence carries a note (page text and license[] disagree, e.g. MEGRE, CTPEL), "
-        "report both and point to the dataset page. "
-        "numberOfAnnotations 0 often means no count was reported: read the annotation text. "
+        "licence carries a note (page text and license[] disagree), report both and point "
+        "to the dataset page. "
+        "numberOfAnnotations 0 is ambiguous (none, or not counted): read the annotation text. "
+        "For counts or 'all X' questions, or when search returns partial matches "
+        "(total_matching 0, partial_matches > 0), call list_datasets() (the whole catalogue "
+        "is small) and filter rows yourself; use summary() for totals. "
         "If search returns 'spelling_corrected', tell the user what was searched. "
         "Modality codes are DICOM: SM = whole-slide pathology (WSI), CR/DX = X-ray, "
         "MG = mammography, MR = MRI, CT; 'Synthetic CT' is generated from MR. "
         "'not reported' means the field is empty: say so, never guess or show it as 0. "
-        "Scans are images/series, not patients; some counts are text (BRGANDI), keep them as "
-        "text. Totals over the catalogue are lower bounds: give the coverage. "
-        "origin 'Synthetic' (BRGANDI, SHBAMRI) means generated images, not patients. "
+        "Scans are images/series, not patients; some counts are text, keep them as text. "
+        "Totals over the catalogue are lower bounds: give the coverage from summary(). "
+        "origin 'Synthetic' means generated images, not patients. "
+        "If provenance has 'schema_warnings', mention that the source format changed. "
         "Status 'Ongoing' does not mean unavailable. Cite the DOI (10.23698/aida/...) and "
         "dataset page, and the retrieval time from provenance."
     ),
@@ -66,8 +70,8 @@ def list_datasets(
     'Radiology/Radiotherapy'.
     status: 'Ongoing' or 'Completed' (any case). published_year: year of publication (2024).
     sort: 'size' or 'scans' (largest first), 'published' (newest first); datasets without a
-    number go last. Without sort, the 48 SCAPIS CT datasets are listed last.
-    Use summary() to see valid values.
+    number go last. Without sort, the SCAPIS CT datasets are listed last.
+    Any modality or status value present in the catalogue is accepted; summary() lists them.
     """
     return _safe(aida.list_datasets, modality, organ, area, status, limit, sort, published_year)
 
@@ -81,9 +85,11 @@ def search_datasets(query: str, limit: int = 15) -> dict:
     ('H&E', 'NanoZoomer'), description and annotation text; case- and accent-insensitive,
     tolerant of plurals and UK/US spelling ('tumour' = 'tumor'). Modality words ('WSI',
     'x-rays', 'MRI', 'CTs') become modality filters; a modality not in the catalogue
-    (PET) is flagged in 'note'. Datasets matching every term come first; if none do, an
-    unmatched word is retried once with a close spelling ('spelling_corrected'), else partial
-    matches are returned with a 'note'. A DOI / URL query lists that dataset first.
+    (PET) is flagged in 'note'; 'us' / 'pt' / 'nm' count as modalities only in capitals.
+    'total_matching' counts datasets matching every term (non-SCAPIS ranked first). If none
+    do, an unmatched word is retried once with a close spelling ('spelling_corrected'), else
+    the closest partial matches are listed with 'partial_matches' and a 'note'. A DOI / URL
+    query lists that dataset first. For counts or 'all X' questions use list_datasets().
     """
     return _safe(aida.search_datasets, query, limit)
 
@@ -106,8 +112,8 @@ def get_dataset(dataset: str) -> dict:
 def summary() -> dict:
     """Catalogue overview: number of datasets; counts by area, modality (with code meanings),
     organ, status, origin, licence and access route; total scans and annotations as the sum
-    of numeric values with coverage ('52 of 77 report a number') and text-only counts listed
-    separately; total size. Use it for 'how many ...' questions and to find valid filters."""
+    of numeric values with coverage ('N of M report a number'), text-only, zero-valued and
+    synthetic counts listed separately; total size. Use it for 'how many ...' questions and to find valid filters."""
     return _safe(aida.summary)
 
 
