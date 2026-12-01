@@ -28,9 +28,10 @@ mcp = FastMCP(
 
 
 async def _safe(fn, *args, **kwargs) -> Any:
-    # FunCoup calls block for minutes; run them in a thread so other requests are still served.
+    # FunCoup calls block for minutes; run them in a thread so other requests are still served,
+    # under one deadline for the whole tool call (about 9.5 min) so the client gets an answer.
     try:
-        return await asyncio.to_thread(fn, *args, **kwargs)
+        return await asyncio.to_thread(fc.run_with_budget, fn, *args, **kwargs)
     except fc.FunCoupError as e:
         return {"error": str(e)}
 
@@ -110,7 +111,7 @@ async def get_link(gene_a: str, gene_b: str, taxid: str, details: bool = False) 
 
     details=True adds the data behind each evidence type (PubMed IDs, shared GO terms,
     ChIP-seq experiments); it adds about 100 s and is skipped, with 'evidence_details_error',
-    if FunCoup is too slow (the tool stops within about 9 minutes). A 'no_link' result is a real answer: say
+    if FunCoup is too slow. Every tool stops within about 9.5 minutes. A 'no_link' result is a real answer: say
     'no link in FunCoup', not 'unrelated'.
     """
     return await _safe(fc.link, gene_a, gene_b, taxid, details)
