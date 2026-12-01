@@ -1,0 +1,3 @@
+#!/bin/sh
+# Maintainer shim: run curl through Python urllib so maintainer.net record/replay/drift applies.
+exec "${MT_PYTHON:-python3}" "$MT_ROOT/agents/maintainer/sitecustom/curl_shim.py" "$@"

@@ -1,0 +1,63 @@
+{
+ "service": "bioimage-model-zoo",
+ "tools": [
+  {
+   "name": "search_models",
+   "description": "Search the legacy index by model name, ID, tags or description. Returns licence and RDF links.",
+   "input_schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "query": {
+      "maxLength": 160,
+      "minLength": 1,
+      "type": "string"
+     },
+     "limit": {
+      "default": 5,
+      "maximum": 25,
+      "minimum": 1,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "query"
+    ]
+   }
+  }
+ ],
+ "eval_csv": "eval/bioimage-model-zoo.csv",
+ "eval_rows": [
+  {
+   "id": "bmz-1",
+   "service": "bioimage-model-zoo",
+   "question": "Find a 2D fluorescence microscopy nucleus segmentation model and report its catalogue ID and licence.",
+   "reference_answer": "NucleiSegmentationBoundaryModel is one valid result. Its catalogue ID is 10.5281/zenodo.5764892 and its licence is CC-BY-4.0.",
+   "source_url": "https://bioimage-io.github.io/collection-bioimage-io/rdfs/10.5281/zenodo.5764892/6647674/rdf.yaml",
+   "checked_on": "2026-12-01"
+  }
+ ],
+ "client": null,
+ "hash": "730721e826acc41c34cbe9541a810a146fdbe716f918478497eb143de022622f",
+ "skill": {
+  "path": "skills/bioimage-model-zoo/SKILL.md",
+  "frontmatter": {
+   "name": "bioimage-model-zoo",
+   "description": "Find public BioImage Model Zoo models for microscopy tasks and inspect their resource metadata, licence and compatibility. Use for model discovery and reproducibility checks."
+  },
+  "code_blocks": [
+   {
+    "lang": "bash",
+    "code": "curl -fsS --max-time 30 https://bioimage-io.github.io/collection-bioimage-io/collection.json |\n  python3 -c 'import json,sys; items=json.load(sys.stdin)[\"collection\"]; print(json.dumps([{\"name\": i[\"name\"], \"id\": i[\"id\"], \"license\": i.get(\"license\"), \"rdf_source\": i.get(\"rdf_source\")} for i in items if i.get(\"type\") == \"model\" and {\"nuclei\",\"2d\"} <= set(i.get(\"tags\", []))][:5], indent=2))'\n"
+   }
+  ],
+  "mentioned_tools": []
+ },
+ "eval_row_hashes": {
+  "bmz-1": "88b483c2fe06c497"
+ },
+ "eval_assertion_hashes": {
+  "bmz-1": "a7023cfdad26b6fd"
+ },
+ "learned_at": "2026-12-01T12:28:41Z"
+}

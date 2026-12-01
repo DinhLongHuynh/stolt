@@ -1,0 +1,3 @@
+#!/bin/sh
+# Maintainer shim: drop -I/-E/-s so sitecustomize (record/replay) still loads.
+exec "${MT_PYTHON}" "$MT_ROOT/agents/maintainer/sitecustom/py_shim.py" "$@"

@@ -1,0 +1,431 @@
+{
+ "resolve-lynx": {
+  "types": {
+   "$": [
+    "dict"
+   ],
+   "$.authorship": [
+    "str"
+   ],
+   "$.classification": [
+    "dict"
+   ],
+   "$.classification.classs": [
+    "str"
+   ],
+   "$.classification.family": [
+    "str"
+   ],
+   "$.classification.genus": [
+    "str"
+   ],
+   "$.classification.kingdom": [
+    "str"
+   ],
+   "$.classification.order": [
+    "str"
+   ],
+   "$.classification.phylum": [
+    "str"
+   ],
+   "$.found": [
+    "bool"
+   ],
+   "$.match_type": [
+    "str"
+   ],
+   "$.note": [
+    "str"
+   ],
+   "$.query": [
+    "str"
+   ],
+   "$.rank": [
+    "str"
+   ],
+   "$.scientific_name": [
+    "str"
+   ],
+   "$.species_groups": [
+    "list"
+   ],
+   "$.species_groups[*]": [
+    "str"
+   ],
+   "$.taxon_id": [
+    "str"
+   ],
+   "$.vernacular_name": [
+    "str"
+   ],
+   "$.warnings": [
+    "list"
+   ],
+   "$.warnings[*]": [
+    "str"
+   ]
+  },
+  "nonempty": [
+   "$",
+   "$.authorship",
+   "$.classification",
+   "$.classification.classs",
+   "$.classification.family",
+   "$.classification.genus",
+   "$.classification.kingdom",
+   "$.classification.order",
+   "$.classification.phylum",
+   "$.match_type",
+   "$.note",
+   "$.query",
+   "$.rank",
+   "$.scientific_name",
+   "$.species_groups",
+   "$.species_groups[*]",
+   "$.taxon_id",
+   "$.vernacular_name",
+   "$.warnings",
+   "$.warnings[*]"
+  ]
+ },
+ "lynx-count-by-county": {
+  "types": {
+   "$": [
+    "dict"
+   ],
+   "$.breakdown": [
+    "dict"
+   ],
+   "$.breakdown.by": [
+    "str"
+   ],
+   "$.breakdown.not_supplied": [
+    "number"
+   ],
+   "$.breakdown.truncated_to": [
+    "number"
+   ],
+   "$.breakdown.values": [
+    "list"
+   ],
+   "$.breakdown.values[*]": [
+    "dict"
+   ],
+   "$.breakdown.values[*].count": [
+    "number"
+   ],
+   "$.breakdown.values[*].value": [
+    "str"
+   ],
+   "$.filters": [
+    "dict"
+   ],
+   "$.filters.country": [
+    "str"
+   ],
+   "$.filters.quality_profile": [
+    "str"
+   ],
+   "$.filters.taxon": [
+    "str"
+   ],
+   "$.notes": [
+    "list"
+   ],
+   "$.notes[*]": [
+    "str"
+   ],
+   "$.portal_url": [
+    "str"
+   ],
+   "$.retrieved": [
+    "str"
+   ],
+   "$.source": [
+    "str"
+   ],
+   "$.taxon": [
+    "dict"
+   ],
+   "$.taxon.rank": [
+    "str"
+   ],
+   "$.taxon.scientific_name": [
+    "str"
+   ],
+   "$.taxon.taxon_id": [
+    "str"
+   ],
+   "$.taxon.vernacular_name": [
+    "str"
+   ],
+   "$.top_data_sources": [
+    "list"
+   ],
+   "$.top_data_sources[*]": [
+    "dict"
+   ],
+   "$.top_data_sources[*].count": [
+    "number"
+   ],
+   "$.top_data_sources[*].name": [
+    "str"
+   ],
+   "$.total_records": [
+    "number"
+   ]
+  },
+  "nonempty": [
+   "$",
+   "$.breakdown",
+   "$.breakdown.by",
+   "$.breakdown.values",
+   "$.breakdown.values[*]",
+   "$.breakdown.values[*].value",
+   "$.filters",
+   "$.filters.country",
+   "$.filters.quality_profile",
+   "$.filters.taxon",
+   "$.notes",
+   "$.notes[*]",
+   "$.portal_url",
+   "$.retrieved",
+   "$.source",
+   "$.taxon",
+   "$.taxon.rank",
+   "$.taxon.scientific_name",
+   "$.taxon.taxon_id",
+   "$.taxon.vernacular_name",
+   "$.top_data_sources",
+   "$.top_data_sources[*]",
+   "$.top_data_sources[*].name"
+  ]
+ },
+ "lynx-latest-records": {
+  "types": {
+   "$": [
+    "dict"
+   ],
+   "$.filters": [
+    "dict"
+   ],
+   "$.filters.country": [
+    "str"
+   ],
+   "$.filters.quality_profile": [
+    "str"
+   ],
+   "$.filters.taxon": [
+    "str"
+   ],
+   "$.notes": [
+    "list"
+   ],
+   "$.notes[*]": [
+    "str"
+   ],
+   "$.portal_url": [
+    "str"
+   ],
+   "$.records": [
+    "list"
+   ],
+   "$.records[*]": [
+    "dict"
+   ],
+   "$.records[*].basis_of_record": [
+    "str"
+   ],
+   "$.records[*].coordinate_uncertainty_m": [
+    "number"
+   ],
+   "$.records[*].county": [
+    "str"
+   ],
+   "$.records[*].data_source": [
+    "str"
+   ],
+   "$.records[*].data_source_uid": [
+    "str"
+   ],
+   "$.records[*].date": [
+    "str"
+   ],
+   "$.records[*].latitude": [
+    "number"
+   ],
+   "$.records[*].license": [
+    "str"
+   ],
+   "$.records[*].locality": [
+    "null"
+   ],
+   "$.records[*].longitude": [
+    "number"
+   ],
+   "$.records[*].scientific_name": [
+    "str"
+   ],
+   "$.records[*].url": [
+    "str"
+   ],
+   "$.records[*].uuid": [
+    "str"
+   ],
+   "$.records[*].vernacular_name": [
+    "str"
+   ],
+   "$.records[*].year": [
+    "number"
+   ],
+   "$.retrieved": [
+    "str"
+   ],
+   "$.returned": [
+    "number"
+   ],
+   "$.source": [
+    "str"
+   ],
+   "$.total_records": [
+    "number"
+   ]
+  },
+  "nonempty": [
+   "$",
+   "$.filters",
+   "$.filters.country",
+   "$.filters.quality_profile",
+   "$.filters.taxon",
+   "$.notes",
+   "$.notes[*]",
+   "$.portal_url",
+   "$.records",
+   "$.records[*]",
+   "$.records[*].basis_of_record",
+   "$.records[*].county",
+   "$.records[*].data_source",
+   "$.records[*].data_source_uid",
+   "$.records[*].date",
+   "$.records[*].license",
+   "$.records[*].scientific_name",
+   "$.records[*].url",
+   "$.records[*].uuid",
+   "$.records[*].vernacular_name",
+   "$.retrieved",
+   "$.source"
+  ]
+ },
+ "lynx-status": {
+  "types": {
+   "$": [
+    "dict"
+   ],
+   "$.alien_risk_assessed_2018": [
+    "bool"
+   ],
+   "$.invasive": [
+    "bool"
+   ],
+   "$.notes": [
+    "list"
+   ],
+   "$.notes[*]": [
+    "str"
+   ],
+   "$.other_lists": [
+    "list"
+   ],
+   "$.other_lists[*]": [
+    "str"
+   ],
+   "$.red_list_2020": [
+    "bool"
+   ],
+   "$.restricted_access": [
+    "dict"
+   ],
+   "$.restricted_access.dyntaxa_id": [
+    "str"
+   ],
+   "$.restricted_access.generalisation": [
+    "str"
+   ],
+   "$.restricted_access.swedish_name": [
+    "str"
+   ],
+   "$.source": [
+    "str"
+   ],
+   "$.taxon": [
+    "dict"
+   ],
+   "$.taxon.rank": [
+    "str"
+   ],
+   "$.taxon.scientific_name": [
+    "str"
+   ],
+   "$.taxon.taxon_id": [
+    "str"
+   ],
+   "$.taxon.vernacular_name": [
+    "str"
+   ],
+   "$.warnings": [
+    "list"
+   ],
+   "$.warnings[*]": [
+    "str"
+   ]
+  },
+  "nonempty": [
+   "$",
+   "$.notes",
+   "$.notes[*]",
+   "$.other_lists",
+   "$.other_lists[*]",
+   "$.restricted_access",
+   "$.restricted_access.dyntaxa_id",
+   "$.restricted_access.generalisation",
+   "$.restricted_access.swedish_name",
+   "$.source",
+   "$.taxon",
+   "$.taxon.rank",
+   "$.taxon.scientific_name",
+   "$.taxon.taxon_id",
+   "$.taxon.vernacular_name",
+   "$.warnings",
+   "$.warnings[*]"
+  ]
+ },
+ "ottenby-reserve": {
+  "types": {
+   "$": [
+    "dict"
+   ],
+   "$.kind": [
+    "str"
+   ],
+   "$.layer": [
+    "str"
+   ],
+   "$.matches": [
+    "number"
+   ],
+   "$.names": [
+    "list"
+   ],
+   "$.names[*]": [
+    "str"
+   ]
+  },
+  "nonempty": [
+   "$",
+   "$.kind",
+   "$.layer",
+   "$.names",
+   "$.names[*]"
+  ]
+ }
+}

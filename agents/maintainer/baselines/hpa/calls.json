@@ -1,0 +1,48 @@
+[
+  {
+    "id": "resolve-alb",
+    "tool": "resolve_gene",
+    "args": {
+      "query": "ALB"
+    },
+    "why": "Resolve a stable, well-known gene and exercise exact-match identity metadata."
+  },
+  {
+    "id": "alb-summary",
+    "tool": "gene_summary",
+    "args": {
+      "gene": "ALB"
+    },
+    "why": "Fetch the broad RNA, IHC, mass-spectrometry, subcellular, and plasma overview."
+  },
+  {
+    "id": "tp53-single-cell",
+    "tool": "expression_panel",
+    "args": {
+      "gene": "TP53",
+      "panel": "sc",
+      "top": 3
+    },
+    "why": "Exercise ranked single-cell expression with a small response."
+  },
+  {
+    "id": "alb-liver-ihc",
+    "tool": "tissue_ihc",
+    "args": {
+      "gene": "ALB",
+      "tissues": [
+        "liver"
+      ]
+    },
+    "why": "Check normal-tissue antibody staining, reliability, and named-tissue cell types."
+  },
+  {
+    "id": "ca9-renal-prognostics",
+    "tool": "cancer_prognostics",
+    "args": {
+      "gene": "CA9",
+      "cancer": "renal"
+    },
+    "why": "Exercise filtered survival associations with TCGA and validation cohort details."
+  }
+]

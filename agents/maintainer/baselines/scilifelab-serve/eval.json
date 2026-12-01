@@ -1,0 +1,14 @@
+[
+  {
+    "id": "serve-1",
+    "tool": "get_public_app",
+    "args": {
+      "app_id": 5684
+    },
+    "path": "app.id",
+    "op": "eq",
+    "expected": 5684,
+    "tolerance": null,
+    "note": "Verify that the public record itself has the expected numeric ID."
+  }
+]

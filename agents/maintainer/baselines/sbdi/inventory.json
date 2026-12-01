@@ -1,0 +1,705 @@
+{
+ "service": "sbdi",
+ "tools": [
+  {
+   "name": "resolve_name",
+   "description": "Match a scientific name, a Swedish or English common name (e.g. 'lodjur', 'bl\u00e5b\u00e4r'),\nor a taxon ID to the taxon SBDI uses.\n\nReturns taxon_id (a GBIF backbone key), accepted name, rank, match type and classification.\nRead 'warnings': a misspelled species can silently match only its genus ('higherMatch'),\nsynonyms resolve to the accepted name, and common names may be ambiguous.",
+   "input_schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "name": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "name"
+    ]
+   }
+  },
+  {
+   "name": "count_occurrences",
+   "description": "Count occurrence records, optionally broken down by year, month, county, municipality,\nnational park, nature reserve, data source, basis of record, species or species group.\n\ntaxon: scientific/common name or taxon ID; includes all lower taxa (a genus counts its species).\nAreas: county ('Uppsala' or 'Uppsala l\u00e4n'), municipality ('Ume\u00e5'), national_park, nature_reserve\n(use find_area for valid names), or a circle (lat, lon, radius_km). Area filters need coordinates.\nyear_from/year_to are inclusive. basis_of_record e.g. HUMAN_OBSERVATION, PRESERVED_SPECIMEN.\nspecies_group e.g. Birds, Mammals, Plants, Insects. on_list restricts to species on the Swedish\nRed List 2020, invasive list, alien-risk list or restricted-access list.\nquality_profile 'SBDI' (default, as in the web portal) drops suspect records; 'none' keeps all.\nReturns total_records, the breakdown, top data sources, notes to read, and portal_url.",
+   "input_schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "taxon": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "breakdown": {
+      "anyOf": [
+       {
+        "enum": [
+         "year",
+         "month",
+         "county",
+         "municipality",
+         "national_park",
+         "nature_reserve",
+         "data_source",
+         "basis_of_record",
+         "species",
+         "species_group"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "county": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "municipality": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "national_park": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "nature_reserve": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "lat": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "lon": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "radius_km": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "year_from": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "year_to": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "data_source": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "basis_of_record": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "species_group": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "on_list": {
+      "anyOf": [
+       {
+        "enum": [
+         "red_list",
+         "invasive",
+         "alien_risk",
+         "restricted"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "sweden_only": {
+      "default": true,
+      "type": "boolean"
+     },
+     "quality_profile": {
+      "default": "SBDI",
+      "enum": [
+       "SBDI",
+       "CSDM",
+       "re-usable",
+       "none"
+      ],
+      "type": "string"
+     },
+     "limit": {
+      "default": 25,
+      "type": "integer"
+     }
+    }
+   }
+  },
+  {
+   "name": "list_species",
+   "description": "Which species have been recorded in an area or under other filters, most-recorded first.\n\nUse taxon for a higher group (e.g. 'Aves', 'Bombus', 'Orchidaceae') or species_group\n(e.g. Birds). on_list='red_list' gives red-listed species only. Returns species_count\n(distinct species with at least one record) and the top `limit` species with record counts.\nRecord counts measure reporting, not abundance.",
+   "input_schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "taxon": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "county": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "municipality": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "national_park": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "nature_reserve": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "lat": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "lon": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "radius_km": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "year_from": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "year_to": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "data_source": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "basis_of_record": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "species_group": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "on_list": {
+      "anyOf": [
+       {
+        "enum": [
+         "red_list",
+         "invasive",
+         "alien_risk",
+         "restricted"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "sweden_only": {
+      "default": true,
+      "type": "boolean"
+     },
+     "quality_profile": {
+      "default": "SBDI",
+      "enum": [
+       "SBDI",
+       "CSDM",
+       "re-usable",
+       "none"
+      ],
+      "type": "string"
+     },
+     "limit": {
+      "default": 50,
+      "type": "integer"
+     }
+    }
+   }
+  },
+  {
+   "name": "search_occurrences",
+   "description": "Individual occurrence records (max 100): date, coordinates and their uncertainty,\ncounty, data source, licence and a link to each record. Same filters as count_occurrences.\n\nUse it for 'latest sightings' or examples; use count_occurrences for numbers.",
+   "input_schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "taxon": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "county": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "municipality": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "national_park": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "nature_reserve": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "lat": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "lon": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "radius_km": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "year_from": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "year_to": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "data_source": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "basis_of_record": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "species_group": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "on_list": {
+      "anyOf": [
+       {
+        "enum": [
+         "red_list",
+         "invasive",
+         "alien_risk",
+         "restricted"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "sweden_only": {
+      "default": true,
+      "type": "boolean"
+     },
+     "quality_profile": {
+      "default": "SBDI",
+      "enum": [
+       "SBDI",
+       "CSDM",
+       "re-usable",
+       "none"
+      ],
+      "type": "string"
+     },
+     "sort": {
+      "default": "newest",
+      "enum": [
+       "newest",
+       "oldest"
+      ],
+      "type": "string"
+     },
+     "limit": {
+      "default": 10,
+      "type": "integer"
+     }
+    }
+   }
+  },
+  {
+   "name": "species_status",
+   "description": "Is a species on the Swedish Red List 2020, the invasive species list, the 2018 alien\nspecies risk assessment, or the restricted-access (sensitive) list?\n\nThe Red List category (CR/EN/VU/NT/DD) is NOT in SBDI: report membership only and refer to\nSLU Artdatabanken (artfakta.se) for the category and the current edition. Restricted-access\nspecies have their coordinates generalised (e.g. 25 km) and many records withheld.",
+   "input_schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "taxon": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "taxon"
+    ]
+   }
+  },
+  {
+   "name": "find_area",
+   "description": "Valid names for area filters: county (21 l\u00e4n), municipality (kommuner), national_park,\nnature_reserve or biogeographic_region. Use 'contains' to search, e.g. kind='nature_reserve',\ncontains='Ottenby'.",
+   "input_schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "kind": {
+      "enum": [
+       "county",
+       "municipality",
+       "national_park",
+       "nature_reserve",
+       "biogeographic_region"
+      ],
+      "type": "string"
+     },
+     "contains": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "limit": {
+      "default": 50,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "kind"
+    ]
+   }
+  },
+  {
+   "name": "dataset_info",
+   "description": "Citation, licence, DOI and data currency of a data source, by uid (e.g. 'dr5') or name\n(e.g. 'Artportalen'). Use it to cite the main sources behind a number.",
+   "input_schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "data_source": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "data_source"
+    ]
+   }
+  }
+ ],
+ "eval_csv": null,
+ "eval_rows": [],
+ "client": "MCP/sbdi/sbdi_client.py",
+ "hash": "d7f194eb256b7d50f868296174d32f60e61c6bd493d936b63445db485ecc459d",
+ "skill": {
+  "path": "skills/sbdi/SKILL.md",
+  "frontmatter": {
+   "name": "sbdi",
+   "description": "Query species occurrence records for Sweden from SBDI, the Swedish Biodiversity Data Infrastructure (biodiversitydata.se, incl. Artportalen, bird ringing, forest inventory, museum collections). Use when asked where or when a species has been observed in Sweden, how many records exist per county, municipality, national park, nature reserve or year, which species are recorded in a place, whether a species is on the Swedish Red List, invasive or sensitive, or for the source and licence of Swedish biodiversity data. Accepts Swedish common names (lodjur, bl\u00e5b\u00e4r)."
+  },
+  "code_blocks": [
+   {
+    "lang": "bash",
+    "code": "ID=$(curl -s \"https://namematching.biodiversitydata.se/api/search?q=lodjur\" | python3 -c 'import json,sys; r=json.load(sys.stdin); print(r[\"taxonConceptID\"]); print(r[\"scientificName\"], r[\"matchType\"], file=sys.stderr)')\ncurl -s -G https://records.biodiversitydata.se/ws/occurrences/search \\\n  --data-urlencode \"q=lsid:$ID\" --data-urlencode \"fq=country:Sweden\" \\\n  --data-urlencode \"qualityProfile=SBDI\" --data-urlencode \"pageSize=0\" \\\n  --data-urlencode \"facets=cl10097\" --data-urlencode \"facets=dataResourceName\" \\\n  --data-urlencode \"flimit=10\" --data-urlencode \"fsort=count\" | python3 -c '\nimport json, sys\nd = json.load(sys.stdin); print(\"total\", d[\"totalRecords\"])\nfor f in d[\"facetResults\"]:\n    print(f[\"fieldName\"]); [print(\"  \", r[\"label\"], r[\"count\"]) for r in f[\"fieldResult\"]]'\n"
+   }
+  ],
+  "mentioned_tools": []
+ },
+ "learned_at": "2026-12-01T11:43:40Z"
+}

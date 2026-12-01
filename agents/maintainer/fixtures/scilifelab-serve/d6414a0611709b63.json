@@ -1,0 +1,20 @@
+{
+ "method": "GET",
+ "url": "https://serve.scilifelab.se/openapi/v1/are-you-there",
+ "accept": null,
+ "body": null,
+ "status": 200,
+ "headers": {
+  "Server": "nginx",
+  "Date": "Tue, 01 Dec 2026 12:28:42 GMT",
+  "Content-Type": "application/json",
+  "Content-Length": "16",
+  "Connection": "close",
+  "Vary": "origin, Cookie",
+  "X-Frame-Options": "DENY",
+  "X-Content-Type-Options": "nosniff",
+  "Referrer-Policy": "same-origin",
+  "Cross-Origin-Opener-Policy": "same-origin"
+ },
+ "data": "eyJzdGF0dXMiOiB0cnVlfQ=="
+}

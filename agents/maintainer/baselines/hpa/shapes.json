@@ -1,0 +1,725 @@
+{
+ "resolve-alb": {
+  "types": {
+   "$": [
+    "dict"
+   ],
+   "$.build": [
+    "str"
+   ],
+   "$.exact": [
+    "list"
+   ],
+   "$.exact[*]": [
+    "dict"
+   ],
+   "$.exact[*].description": [
+    "str"
+   ],
+   "$.exact[*].ensembl": [
+    "str"
+   ],
+   "$.exact[*].symbol": [
+    "str"
+   ],
+   "$.exact[*].synonyms": [
+    "list"
+   ],
+   "$.exact[*].uniprot": [
+    "list"
+   ],
+   "$.exact[*].uniprot[*]": [
+    "str"
+   ],
+   "$.license": [
+    "str"
+   ],
+   "$.other_hits": [
+    "list"
+   ],
+   "$.query": [
+    "str"
+   ],
+   "$.release": [
+    "str"
+   ],
+   "$.source": [
+    "str"
+   ],
+   "$.status": [
+    "str"
+   ],
+   "$.synonym": [
+    "list"
+   ],
+   "$.synonym[*]": [
+    "dict"
+   ],
+   "$.synonym[*].description": [
+    "str"
+   ],
+   "$.synonym[*].ensembl": [
+    "str"
+   ],
+   "$.synonym[*].symbol": [
+    "str"
+   ],
+   "$.synonym[*].synonyms": [
+    "list"
+   ],
+   "$.synonym[*].synonyms[*]": [
+    "str"
+   ],
+   "$.synonym[*].uniprot": [
+    "list"
+   ],
+   "$.synonym[*].uniprot[*]": [
+    "str"
+   ]
+  },
+  "nonempty": [
+   "$",
+   "$.build",
+   "$.exact",
+   "$.exact[*]",
+   "$.exact[*].description",
+   "$.exact[*].ensembl",
+   "$.exact[*].symbol",
+   "$.exact[*].uniprot",
+   "$.exact[*].uniprot[*]",
+   "$.license",
+   "$.query",
+   "$.release",
+   "$.source",
+   "$.status",
+   "$.synonym",
+   "$.synonym[*]",
+   "$.synonym[*].description",
+   "$.synonym[*].ensembl",
+   "$.synonym[*].symbol",
+   "$.synonym[*].synonyms",
+   "$.synonym[*].synonyms[*]",
+   "$.synonym[*].uniprot",
+   "$.synonym[*].uniprot[*]"
+  ]
+ },
+ "alb-summary": {
+  "types": {
+   "$": [
+    "dict"
+   ],
+   "$.build": [
+    "str"
+   ],
+   "$.cancer_prognostics_significant": [
+    "list"
+   ],
+   "$.cancer_prognostics_significant[*]": [
+    "dict"
+   ],
+   "$.cancer_prognostics_significant[*].TCGA": [
+    "dict"
+   ],
+   "$.cancer_prognostics_significant[*].TCGA.is_prognostic": [
+    "bool"
+   ],
+   "$.cancer_prognostics_significant[*].TCGA.label": [
+    "str"
+   ],
+   "$.cancer_prognostics_significant[*].TCGA.p_value": [
+    "number"
+   ],
+   "$.cancer_prognostics_significant[*].cancer": [
+    "str"
+   ],
+   "$.cancer_prognostics_significant[*].validation": [
+    "dict"
+   ],
+   "$.cancer_prognostics_significant[*].validation.is_prognostic": [
+    "bool"
+   ],
+   "$.cancer_prognostics_significant[*].validation.label": [
+    "str"
+   ],
+   "$.cancer_prognostics_significant[*].validation.p_value": [
+    "number"
+   ],
+   "$.ensembl": [
+    "str"
+   ],
+   "$.gene": [
+    "str"
+   ],
+   "$.gene_page": [
+    "str"
+   ],
+   "$.identity": [
+    "dict"
+   ],
+   "$.identity.Chromosome": [
+    "str"
+   ],
+   "$.identity.Evidence": [
+    "str"
+   ],
+   "$.identity.Gene": [
+    "str"
+   ],
+   "$.identity.Gene description": [
+    "str"
+   ],
+   "$.identity.Gene synonym": [
+    "list"
+   ],
+   "$.identity.Position": [
+    "str"
+   ],
+   "$.identity.Protein class": [
+    "list"
+   ],
+   "$.identity.Protein class[*]": [
+    "str"
+   ],
+   "$.identity.Uniprot": [
+    "list"
+   ],
+   "$.identity.Uniprot[*]": [
+    "str"
+   ],
+   "$.license": [
+    "str"
+   ],
+   "$.notes": [
+    "list"
+   ],
+   "$.notes[*]": [
+    "str"
+   ],
+   "$.protein_ihc": [
+    "dict"
+   ],
+   "$.protein_ihc.Antibody": [
+    "list"
+   ],
+   "$.protein_ihc.Antibody[*]": [
+    "str"
+   ],
+   "$.protein_ihc.Reliability (IH)": [
+    "str"
+   ],
+   "$.protein_mass_spec_not_ihc": [
+    "dict"
+   ],
+   "$.protein_mass_spec_not_ihc.Protein cell type specific Intensity": [
+    "null"
+   ],
+   "$.protein_mass_spec_not_ihc.Protein cell type specificity": [
+    "str"
+   ],
+   "$.protein_mass_spec_not_ihc.Protein tissue specific Intensity": [
+    "null"
+   ],
+   "$.protein_mass_spec_not_ihc.Protein tissue specificity": [
+    "str"
+   ],
+   "$.release": [
+    "str"
+   ],
+   "$.rna_blood_immune_cells": [
+    "dict"
+   ],
+   "$.rna_blood_immune_cells.RNA blood cell specific nTPM": [
+    "null"
+   ],
+   "$.rna_blood_immune_cells.RNA blood cell specificity": [
+    "str"
+   ],
+   "$.rna_blood_immune_cells.RNA blood lineage specific nTPM": [
+    "null"
+   ],
+   "$.rna_blood_immune_cells.RNA blood lineage specificity": [
+    "str"
+   ],
+   "$.rna_brain": [
+    "dict"
+   ],
+   "$.rna_brain.RNA brain regional specific nTPM": [
+    "null"
+   ],
+   "$.rna_brain.RNA brain regional specificity": [
+    "str"
+   ],
+   "$.rna_brain.RNA single nuclei brain specific nCPM": [
+    "null"
+   ],
+   "$.rna_brain.RNA single nuclei brain specificity": [
+    "str"
+   ],
+   "$.rna_cancer_tcga": [
+    "dict"
+   ],
+   "$.rna_cancer_tcga.RNA cancer specific pTPM": [
+    "dict"
+   ],
+   "$.rna_cancer_tcga.RNA cancer specific pTPM.Liver Hepatocellular Carcinoma (TCGA)": [
+    "str"
+   ],
+   "$.rna_cancer_tcga.RNA cancer specificity": [
+    "str"
+   ],
+   "$.rna_single_cell": [
+    "dict"
+   ],
+   "$.rna_single_cell.RNA single cell type distribution": [
+    "str"
+   ],
+   "$.rna_single_cell.RNA single cell type specific nCPM": [
+    "dict"
+   ],
+   "$.rna_single_cell.RNA single cell type specific nCPM.Hepatocytes": [
+    "str"
+   ],
+   "$.rna_single_cell.RNA single cell type specificity": [
+    "str"
+   ],
+   "$.rna_single_cell.RNA single cell type specificity score": [
+    "str"
+   ],
+   "$.rna_tissue": [
+    "dict"
+   ],
+   "$.rna_tissue.RNA tissue distribution": [
+    "str"
+   ],
+   "$.rna_tissue.RNA tissue specific nTPM": [
+    "dict"
+   ],
+   "$.rna_tissue.RNA tissue specific nTPM.liver": [
+    "str"
+   ],
+   "$.rna_tissue.RNA tissue specificity": [
+    "str"
+   ],
+   "$.rna_tissue.RNA tissue specificity score": [
+    "str"
+   ],
+   "$.rna_tissue_cell_type_enrichment_bulk_deconvolution": [
+    "dict"
+   ],
+   "$.rna_tissue_cell_type_enrichment_bulk_deconvolution.RNA tissue cell type enrichment": [
+    "list"
+   ],
+   "$.rna_tissue_cell_type_enrichment_bulk_deconvolution.RNA tissue cell type enrichment[*]": [
+    "str"
+   ],
+   "$.secretion_and_blood": [
+    "dict"
+   ],
+   "$.secretion_and_blood.Blood concentration - Conc. blood IM [pg/L]": [
+    "number"
+   ],
+   "$.secretion_and_blood.Blood concentration - Conc. blood MS [pg/L]": [
+    "null"
+   ],
+   "$.secretion_and_blood.Secretome function": [
+    "str"
+   ],
+   "$.secretion_and_blood.Secretome location": [
+    "str"
+   ],
+   "$.source": [
+    "str"
+   ],
+   "$.subcellular_if": [
+    "dict"
+   ],
+   "$.subcellular_if.CCD Protein": [
+    "str"
+   ],
+   "$.subcellular_if.CCD Transcript": [
+    "str"
+   ],
+   "$.subcellular_if.Reliability (IF)": [
+    "str"
+   ],
+   "$.subcellular_if.Subcellular additional location": [
+    "null"
+   ],
+   "$.subcellular_if.Subcellular main location": [
+    "list"
+   ],
+   "$.subcellular_if.Subcellular main location[*]": [
+    "str"
+   ]
+  },
+  "nonempty": [
+   "$",
+   "$.build",
+   "$.cancer_prognostics_significant",
+   "$.cancer_prognostics_significant[*]",
+   "$.cancer_prognostics_significant[*].TCGA",
+   "$.cancer_prognostics_significant[*].TCGA.label",
+   "$.cancer_prognostics_significant[*].cancer",
+   "$.cancer_prognostics_significant[*].validation",
+   "$.cancer_prognostics_significant[*].validation.label",
+   "$.ensembl",
+   "$.gene",
+   "$.gene_page",
+   "$.identity",
+   "$.identity.Chromosome",
+   "$.identity.Evidence",
+   "$.identity.Gene",
+   "$.identity.Gene description",
+   "$.identity.Position",
+   "$.identity.Protein class",
+   "$.identity.Protein class[*]",
+   "$.identity.Uniprot",
+   "$.identity.Uniprot[*]",
+   "$.license",
+   "$.notes",
+   "$.notes[*]",
+   "$.protein_ihc",
+   "$.protein_ihc.Antibody",
+   "$.protein_ihc.Antibody[*]",
+   "$.protein_ihc.Reliability (IH)",
+   "$.protein_mass_spec_not_ihc",
+   "$.protein_mass_spec_not_ihc.Protein cell type specificity",
+   "$.protein_mass_spec_not_ihc.Protein tissue specificity",
+   "$.release",
+   "$.rna_blood_immune_cells",
+   "$.rna_blood_immune_cells.RNA blood cell specificity",
+   "$.rna_blood_immune_cells.RNA blood lineage specificity",
+   "$.rna_brain",
+   "$.rna_brain.RNA brain regional specificity",
+   "$.rna_brain.RNA single nuclei brain specificity",
+   "$.rna_cancer_tcga",
+   "$.rna_cancer_tcga.RNA cancer specific pTPM",
+   "$.rna_cancer_tcga.RNA cancer specific pTPM.Liver Hepatocellular Carcinoma (TCGA)",
+   "$.rna_cancer_tcga.RNA cancer specificity",
+   "$.rna_single_cell",
+   "$.rna_single_cell.RNA single cell type distribution",
+   "$.rna_single_cell.RNA single cell type specific nCPM",
+   "$.rna_single_cell.RNA single cell type specific nCPM.Hepatocytes",
+   "$.rna_single_cell.RNA single cell type specificity",
+   "$.rna_single_cell.RNA single cell type specificity score",
+   "$.rna_tissue",
+   "$.rna_tissue.RNA tissue distribution",
+   "$.rna_tissue.RNA tissue specific nTPM",
+   "$.rna_tissue.RNA tissue specific nTPM.liver",
+   "$.rna_tissue.RNA tissue specificity",
+   "$.rna_tissue.RNA tissue specificity score",
+   "$.rna_tissue_cell_type_enrichment_bulk_deconvolution",
+   "$.rna_tissue_cell_type_enrichment_bulk_deconvolution.RNA tissue cell type enrichment",
+   "$.rna_tissue_cell_type_enrichment_bulk_deconvolution.RNA tissue cell type enrichment[*]",
+   "$.secretion_and_blood",
+   "$.secretion_and_blood.Secretome function",
+   "$.secretion_and_blood.Secretome location",
+   "$.source",
+   "$.subcellular_if",
+   "$.subcellular_if.CCD Protein",
+   "$.subcellular_if.CCD Transcript",
+   "$.subcellular_if.Reliability (IF)",
+   "$.subcellular_if.Subcellular main location",
+   "$.subcellular_if.Subcellular main location[*]"
+  ]
+ },
+ "tp53-single-cell": {
+  "types": {
+   "$": [
+    "dict"
+   ],
+   "$.build": [
+    "str"
+   ],
+   "$.dataset": [
+    "str"
+   ],
+   "$.ensembl": [
+    "str"
+   ],
+   "$.gene": [
+    "str"
+   ],
+   "$.gene_page": [
+    "str"
+   ],
+   "$.hpa_classification": [
+    "dict"
+   ],
+   "$.hpa_classification.RNA single cell type distribution": [
+    "str"
+   ],
+   "$.hpa_classification.RNA single cell type specific nCPM": [
+    "null"
+   ],
+   "$.hpa_classification.RNA single cell type specificity": [
+    "str"
+   ],
+   "$.hpa_classification.RNA single cell type specificity score": [
+    "null"
+   ],
+   "$.hpa_classification.TAU score - Single Cell Type": [
+    "str"
+   ],
+   "$.license": [
+    "str"
+   ],
+   "$.n_below_1_nCPM": [
+    "number"
+   ],
+   "$.n_measured": [
+    "number"
+   ],
+   "$.n_not_measured": [
+    "number"
+   ],
+   "$.note": [
+    "str"
+   ],
+   "$.panel": [
+    "str"
+   ],
+   "$.release": [
+    "str"
+   ],
+   "$.source": [
+    "str"
+   ],
+   "$.top": [
+    "list"
+   ],
+   "$.top[*]": [
+    "dict"
+   ],
+   "$.top[*].name": [
+    "str"
+   ],
+   "$.top[*].value": [
+    "number"
+   ],
+   "$.unit": [
+    "str"
+   ]
+  },
+  "nonempty": [
+   "$",
+   "$.build",
+   "$.dataset",
+   "$.ensembl",
+   "$.gene",
+   "$.gene_page",
+   "$.hpa_classification",
+   "$.hpa_classification.RNA single cell type distribution",
+   "$.hpa_classification.RNA single cell type specificity",
+   "$.hpa_classification.TAU score - Single Cell Type",
+   "$.license",
+   "$.note",
+   "$.panel",
+   "$.release",
+   "$.source",
+   "$.top",
+   "$.top[*]",
+   "$.top[*].name",
+   "$.unit"
+  ]
+ },
+ "alb-liver-ihc": {
+  "types": {
+   "$": [
+    "dict"
+   ],
+   "$.assay": [
+    "str"
+   ],
+   "$.build": [
+    "str"
+   ],
+   "$.cell_types": [
+    "dict"
+   ],
+   "$.cell_types.liver - cholangiocytes": [
+    "str"
+   ],
+   "$.cell_types.liver - hepatocytes": [
+    "str"
+   ],
+   "$.cell_types_note": [
+    "str"
+   ],
+   "$.ensembl": [
+    "str"
+   ],
+   "$.gene": [
+    "str"
+   ],
+   "$.gene_page": [
+    "str"
+   ],
+   "$.license": [
+    "str"
+   ],
+   "$.notes": [
+    "list"
+   ],
+   "$.notes[*]": [
+    "str"
+   ],
+   "$.release": [
+    "str"
+   ],
+   "$.reliability_ih": [
+    "str"
+   ],
+   "$.secretome_location": [
+    "str"
+   ],
+   "$.source": [
+    "str"
+   ],
+   "$.tissues_by_level": [
+    "dict"
+   ],
+   "$.tissues_by_level.high": [
+    "list"
+   ],
+   "$.tissues_by_level.low": [
+    "list"
+   ],
+   "$.tissues_by_level.medium": [
+    "list"
+   ],
+   "$.tissues_by_level.medium[*]": [
+    "str"
+   ],
+   "$.tissues_by_level.not annotated": [
+    "list"
+   ],
+   "$.tissues_by_level.not annotated[*]": [
+    "str"
+   ],
+   "$.tissues_by_level.not detected": [
+    "list"
+   ],
+   "$.tissues_by_level.not detected[*]": [
+    "str"
+   ]
+  },
+  "nonempty": [
+   "$",
+   "$.assay",
+   "$.build",
+   "$.cell_types",
+   "$.cell_types.liver - cholangiocytes",
+   "$.cell_types.liver - hepatocytes",
+   "$.cell_types_note",
+   "$.ensembl",
+   "$.gene",
+   "$.gene_page",
+   "$.license",
+   "$.notes",
+   "$.notes[*]",
+   "$.release",
+   "$.reliability_ih",
+   "$.secretome_location",
+   "$.source",
+   "$.tissues_by_level",
+   "$.tissues_by_level.medium",
+   "$.tissues_by_level.medium[*]",
+   "$.tissues_by_level.not annotated",
+   "$.tissues_by_level.not annotated[*]",
+   "$.tissues_by_level.not detected",
+   "$.tissues_by_level.not detected[*]"
+  ]
+ },
+ "ca9-renal-prognostics": {
+  "types": {
+   "$": [
+    "dict"
+   ],
+   "$.build": [
+    "str"
+   ],
+   "$.cancers": [
+    "list"
+   ],
+   "$.cancers[*]": [
+    "dict"
+   ],
+   "$.cancers[*].TCGA": [
+    "dict"
+   ],
+   "$.cancers[*].TCGA.is_prognostic": [
+    "bool"
+   ],
+   "$.cancers[*].TCGA.label": [
+    "str"
+   ],
+   "$.cancers[*].TCGA.p_value": [
+    "number"
+   ],
+   "$.cancers[*].cancer": [
+    "str"
+   ],
+   "$.cancers[*].validation": [
+    "dict",
+    "str"
+   ],
+   "$.cancers[*].validation.is_prognostic": [
+    "bool"
+   ],
+   "$.cancers[*].validation.label": [
+    "str"
+   ],
+   "$.cancers[*].validation.p_value": [
+    "number"
+   ],
+   "$.ensembl": [
+    "str"
+   ],
+   "$.gene": [
+    "str"
+   ],
+   "$.gene_page": [
+    "str"
+   ],
+   "$.license": [
+    "str"
+   ],
+   "$.method": [
+    "str"
+   ],
+   "$.notes": [
+    "list"
+   ],
+   "$.notes[*]": [
+    "str"
+   ],
+   "$.release": [
+    "str"
+   ],
+   "$.source": [
+    "str"
+   ]
+  },
+  "nonempty": [
+   "$",
+   "$.build",
+   "$.cancers",
+   "$.cancers[*]",
+   "$.cancers[*].TCGA",
+   "$.cancers[*].TCGA.label",
+   "$.cancers[*].cancer",
+   "$.cancers[*].validation",
+   "$.cancers[*].validation.label",
+   "$.ensembl",
+   "$.gene",
+   "$.gene_page",
+   "$.license",
+   "$.method",
+   "$.notes",
+   "$.notes[*]",
+   "$.release",
+   "$.source"
+  ]
+ }
+}

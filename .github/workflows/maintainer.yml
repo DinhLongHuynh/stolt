@@ -1,0 +1,121 @@
+name: STOLT maintainer
+
+on:
+  schedule:
+    - cron: "0 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: maintainer-nightly
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      DO_NOT_TRACK: "1"
+      PYTHONDONTWRITEBYTECODE: "1"
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.12"
+
+      - name: Run replay and live checks
+        id: checks
+        shell: bash
+        run: |
+          for mode in replay live; do
+            rc=0
+            uv run --python 3.12 --with 'fastmcp>=4.2.6,<5' \
+              python -m agents.maintainer.check --mode "$mode" --json "$mode.json" > "$mode.log" 2>&1 || rc=$?
+            echo "${mode}=$rc" >> "$GITHUB_OUTPUT"
+          done
+
+      - name: Prepare public reports and summary
+        if: always()
+        run: |
+          uv run --python 3.12 python - <<'PY'
+          import html
+          import json
+          import os
+          from pathlib import Path
+
+          from app.server import read_public_maintainer_report
+
+          def cell(value):
+              escaped = html.escape(" ".join(str(value).split()))
+              return escaped.translate(str.maketrans({ch: f"&#{ord(ch)};" for ch in "|[]()`*_!~\\#"}))
+
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
+              for mode in ("replay", "live"):
+                  print(f"## {mode.title()}", file=summary)
+                  try:
+                      report = read_public_maintainer_report(Path(f"{mode}.json"))
+                      if report["mode"] != mode:
+                          raise ValueError("Unexpected report mode")
+                      Path(f"public-{mode}.json").write_text(json.dumps(report, indent=2, allow_nan=False))
+                  except (OSError, ValueError, TypeError, KeyError, RecursionError):
+                      print("Report unavailable.\n", file=summary)
+                      continue
+                  print("| Service | Status | Findings |\n| --- | --- | --- |", file=summary)
+                  for service, status in sorted(report["services"].items()):
+                      reasons = [
+                          cell(f"{f.get('layer')}/{f.get('check')}: {f.get('detail')}")
+                          for f in report["findings"]
+                          if f["service"] == service
+                          and f.get("status") in ("broken", "stale", "unreachable")
+                      ]
+                      print(f"| {cell(service)} | {cell(status)} | {'<br>'.join(reasons)} |", file=summary)
+                  print(file=summary)
+          PY
+
+      - name: Upload replay report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: maintainer-replay
+          path: public-replay.json
+
+      - name: Upload live report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: maintainer-live
+          path: public-live.json
+
+      - name: Enforce maintainer policy
+        if: always()
+        env:
+          REPLAY_EXIT: ${{ steps.checks.outputs.replay }}
+          LIVE_EXIT: ${{ steps.checks.outputs.live }}
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          expected_exit = {"GREEN": "0", "STALE": "1", "UNREACHABLE": "1", "BROKEN": "2"}
+          failed = False
+          for mode in ("replay", "live"):
+              rc = os.environ.get(f"{mode.upper()}_EXIT")
+              try:
+                  report = json.loads(Path(f"public-{mode}.json").read_text())
+                  overall = report["overall"]
+              except (OSError, ValueError, TypeError, KeyError):
+                  overall = None
+              if not isinstance(overall, str) or overall not in expected_exit or rc != expected_exit[overall]:
+                  print(f"::error::{mode}: checker did not produce a valid report (exit {rc})")
+                  failed = True
+              elif overall == "BROKEN":
+                  print(f"::error::{mode}: BROKEN")
+                  failed = True
+              elif overall in ("STALE", "UNREACHABLE"):
+                  print(f"::warning::{mode}: {overall}")
+          raise SystemExit(int(failed))
+          PY

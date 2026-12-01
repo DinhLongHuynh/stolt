@@ -1,0 +1,21 @@
+{
+ "method": "GET",
+ "url": "https://www.proteinatlas.org/api/search_download.php?search=gene_name%3AHER2&format=json&columns=g%2Cgs%2Ceg%2Cup%2Cgd&compress=no",
+ "body": null,
+ "status": 200,
+ "headers": {
+  "Date": "Tue, 01 Dec 2026 11:38:02 GMT",
+  "Server": "Apache",
+  "X-Total-Results": "1",
+  "Strict-Transport-Security": "max-age=31536000;",
+  "Access-Control-Allow-Origin": "*",
+  "Upgrade": "h2",
+  "Connection": "Upgrade, close",
+  "Vary": "Accept-Encoding",
+  "Content-Security-Policy": "upgrade-insecure-requests;",
+  "Cache-Control": "max-age=0, no-cache, no-store, must-revalidate",
+  "Transfer-Encoding": "chunked",
+  "Content-Type": "application/json"
+ },
+ "data": "W3siR2VuZSI6IkVSQkIyIiwiR2VuZSBzeW5vbnltIjpbImMtRVJCLTIiLCJjLUVSQjIiLCJDRDM0MCIsIkhFUi0yIiwiSEVSMiIsIk1MTi0xOSIsIk5FVSIsIk5HTCIsInAxODUoZXJiQjIpIl0sIkVuc2VtYmwiOiJFTlNHMDAwMDAxNDE3MzYiLCJHZW5lIGRlc2NyaXB0aW9uIjoiRXJiLWIyIHJlY2VwdG9yIHR5cm9zaW5lIGtpbmFzZSAyIiwiVW5pcHJvdCI6WyJQMDQ2MjYiXX1d"
+}

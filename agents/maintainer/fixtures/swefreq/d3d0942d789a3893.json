@@ -1,0 +1,16 @@
+{
+ "method": "GET",
+ "url": "https://swefreq.nbis.se/api/dataset/SweGen/browser/search/zzzzqqq",
+ "body": null,
+ "status": 200,
+ "headers": {
+  "server": "nginx/1.14.0 (Ubuntu)",
+  "date": "Tue, 01 Dec 2026 11:38:15 GMT",
+  "content-type": "application/json; charset=UTF-8",
+  "content-length": "62",
+  "etag": "\"b2e134ec7b3dd05e354f6cc1d3d09bf790fc4a3f\"",
+  "set-cookie": "_xsrf=2|f4d5d719|f64a61116991522c308c5aaddf5f4ef2|1796125095; Path=/",
+  "connection": "close"
+ },
+ "data": "eyJkYXRhc2V0IjogIlN3ZUdlbiIsICJ2YWx1ZSI6ICJaWlpaUVFRIiwgInR5cGUiOiAibm90X2ZvdW5kIn0="
+}
