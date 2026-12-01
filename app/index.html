@@ -3,95 +3,140 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>STOLT | SciLifeLab service catalogue</title>
+<title>STOLT | SciLifeLab's Agent ToolKit</title>
 <style>
-  :root { --ink: #162d27; --muted: #47605a; --green: #08624f; --line: #cddbd5; --paper: #fff; }
+  /* Colours sampled from the STOLT presentation slide, which uses the SciLifeLab palette. */
+  :root {
+    --band: #173a40; --teal: #275b63; --teal-dark: #1c454b; --aqua: #5f959e;
+    --lime: #aec85b; --lime-tint: #f2f6e5; --olive: #5e6d2c; --olive-line: #8d9a49;
+    --lilac: #c3a4d3; --panel: #f3f6f6; --tile-line: #dfe6e7;
+    --ink: #212a2e; --muted: #4d5a5e;
+  }
   * { box-sizing: border-box; }
-  body { margin: 0; font: 15px/1.5 system-ui, sans-serif; color: var(--ink); background: #f4f7f5; }
-  header { background: #103f36; color: white; }
-  .intro { max-width: 1060px; margin: 0 auto; padding: 40px 24px; }
-  header h1 { margin: 0; font-size: clamp(32px, 5vw, 46px); line-height: 1.1; letter-spacing: -.035em; }
-  header p { margin: 12px 0 0; max-width: 58ch; color: #e2f0e9; }
-  main { max-width: 1060px; margin: 0 auto; padding: 28px 24px 48px; }
-  h2 { font-size: 22px; margin: 0 0 8px; }
-  h3 { font-size: 18px; margin: 0 0 4px; }
-  h4 { font-size: 15px; margin: 0 0 4px; }
+  body { margin: 0; font: 16px/1.45 "Helvetica Neue", Helvetica, Arial, sans-serif; color: var(--ink); background: #fff; }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 0 24px; }
+  header { background: var(--band); color: #fff; }
+  header .wrap { display: flex; align-items: end; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding-block: 26px 22px; }
+  header h1 { margin: 0; font-size: clamp(28px, 4.4vw, 44px); line-height: 1.1; font-weight: 700; }
+  header h1 .hl { color: var(--lime); }
+  header p { margin: 8px 0 0; max-width: 62ch; color: #d5e0e1; }
+  header .repo { color: #fff; font-weight: 700; white-space: nowrap; }
+  main.wrap { padding-block: 24px 56px; }
+  h2 { font-size: 24px; font-weight: 700; margin: 0 0 8px; color: var(--teal); }
+  h3 { font-size: 21px; font-weight: 700; margin: 0 0 4px; color: var(--teal); }
+  h4 { font-size: 16px; font-weight: 700; margin: 0 0 4px; }
   p { margin: 4px 0; }
+  a { color: var(--teal); }
   [hidden] { display: none !important; }
-  :focus-visible { outline: 3px solid #ad5700; outline-offset: 3px; }
-  .catalog-heading { display: flex; align-items: end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 16px; }
-  .search { display: grid; gap: 4px; width: min(100%, 290px); font-weight: 600; }
-  .search input { min-width: 0; border: 1px solid #809b91; border-radius: 8px; padding: 9px 12px; background: var(--paper); color: var(--ink); font: inherit; font-weight: 400; }
-  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 16px; }
-  .card, .toolkit { background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 20px; }
-  .card p, .empty { color: var(--muted); }
-  .card .actions { margin-top: 16px; }
-  .tag { display: inline-block; font-size: 12px; padding: 2px 8px; border: 1px solid var(--line); border-radius: 5px; margin-bottom: 8px; }
-  .toolkit { margin-top: 16px; }
-  .health-table { width: 100%; margin-top: 12px; border-collapse: collapse; text-align: left; }
-  .health-table th, .health-table td { padding: 8px 6px; border-bottom: 1px solid var(--line); vertical-align: top; overflow-wrap: anywhere; }
+  :focus-visible { outline: 3px solid var(--aqua); outline-offset: 2px; }
+
+  /* Set up multiple services: the dashed lime box from the slide */
+  .bulk { background: var(--lime-tint); border: 2px dashed var(--olive-line); border-radius: 10px; padding: 14px 18px; margin-bottom: 28px; }
+  .bulk > summary { color: var(--olive); font-size: 19px; }
+  .bulk .panel { border-top-color: #d3dcb4; }
+  .bulk .panel > h2 { color: var(--olive); }
+
+  /* The STOLT box: teal frame, grey fill, white service tiles */
+  .stolt { border: 2px solid var(--teal); border-radius: 12px; background: var(--panel); padding: 16px 18px 18px; }
+  .catalog-heading { display: flex; align-items: end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 14px; }
+  .catalog-heading h2 { margin: 0; }
+  .catalog-heading small { display: block; color: var(--muted); font-size: 14px; }
+  .search { display: grid; gap: 4px; width: min(100%, 300px); font-size: 14px; color: var(--muted); }
+  .search input { min-width: 0; border: 1px solid #9aabae; border-radius: 8px; padding: 9px 12px; background: #fff; color: var(--ink); font: 16px inherit; font-family: inherit; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+  .tile { min-height: 64px; text-align: left; font: inherit; font-weight: 700; line-height: 1.25; color: var(--teal); background: #fff; border: 1px solid var(--tile-line); border-radius: 10px; padding: 12px 14px; cursor: pointer; }
+  .tile small { display: block; margin-top: 4px; font-size: 13px; font-weight: 400; color: var(--muted); }
+  .tile:hover { border-color: var(--aqua); }
+  .tile:active { background: var(--panel); }
+  .tile.active { color: #fff; background: var(--teal); border-color: var(--teal); }
+  .tile.active small { color: #d5e0e1; }
+  .empty { color: var(--muted); margin-top: 10px; }
+
+  /* Selected service: plain content under the STOLT box, not another box */
+  .detail { margin-top: 28px; }
+  .detail > p { color: var(--muted); max-width: 75ch; }
+  summary { cursor: pointer; color: var(--teal); font-weight: 700; }
+  .setup { margin-top: 12px; }
+  .setup > summary { font-weight: 400; }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .panel, .sub { margin-top: 12px; border-top: 1px solid var(--tile-line); padding-top: 12px; }
+  .panel > h2 { font-size: 19px; }
+
+  /* Toolkit health (maintainer report) */
+  .health { margin-top: 28px; background: var(--panel); border-radius: 12px; padding: 16px 18px; }
+  .health h2 { font-size: 19px; }
+  .health-table { width: 100%; margin-top: 12px; border-collapse: collapse; text-align: left; background: #fff; border-radius: 8px; }
+  .health-table th, .health-table td { padding: 8px 10px; border-bottom: 1px solid var(--tile-line); vertical-align: top; overflow-wrap: anywhere; }
+  .health-table th { color: var(--teal); }
   .health-table ul { margin: 0; }
   .health-label { display: inline-block; white-space: nowrap; overflow-wrap: normal; padding: 2px 6px; border-radius: 4px; font-size: 12px; font-weight: 700; }
   .health-label.green { color: #155734; background: #e1f3e7; }
   .health-label.stale { color: #725105; background: #fff0c9; }
   .health-label.broken { color: #882329; background: #ffe4e4; }
   .health-label.unreachable { color: #354879; background: #e8edfc; }
-  .toolkit h2 { font-size: 18px; margin: 0 0 8px; }
-  summary { cursor: pointer; color: var(--green); font-weight: 650; }
-  .setup { border-top: 1px solid var(--line); margin-top: 16px; padding-top: 12px; }
-  .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
-  .panel, .sub { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 12px; }
-  .panel > h2 { font-size: 18px; }
   .row { display: flex; gap: 8px; align-items: center; margin: 12px 0 4px; flex-wrap: wrap; }
   .row strong { flex: 1; }
-  textarea { width: 100%; min-height: 160px; font: 13px/1.45 ui-monospace, monospace; padding: 8px; border: 1px solid #809b91; border-radius: 8px; background: var(--paper); color: var(--ink); resize: vertical; }
-  .btn { display: inline-flex; align-items: center; min-height: 40px; font: inherit; font-weight: 650; padding: 7px 12px; border: 1px solid #809b91; border-radius: 8px; background: var(--paper); color: var(--ink); cursor: pointer; text-decoration: none; }
-  .btn:hover, .btn.active { background: #e4efe9; }
-  .btn.primary { color: white; background: var(--green); border-color: var(--green); }
-  .btn.primary:hover { background: #064d3e; }
-  button.btn:disabled { color: var(--muted); cursor: default; }
+  textarea { width: 100%; min-height: 180px; font: 13px/1.45 ui-monospace, Menlo, monospace; padding: 10px; border: 1px solid var(--tile-line); border-radius: 8px; background: var(--panel); color: var(--ink); resize: vertical; }
+
+  .btn { display: inline-flex; align-items: center; min-height: 40px; font: 700 15px "Helvetica Neue", Helvetica, Arial, sans-serif; padding: 7px 14px; border: 2px solid var(--teal); border-radius: 8px; background: #fff; color: var(--teal); cursor: pointer; text-decoration: none; }
+  .btn:hover { background: var(--panel); }
+  .btn:active { transform: translateY(1px); }
+  .btn.active, .btn.primary { background: var(--teal); color: #fff; }
+  .btn.primary:hover, .btn.active:hover { background: var(--teal-dark); border-color: var(--teal-dark); }
+  button.btn:disabled { color: #8a9597; border-color: var(--tile-line); background: #fff; cursor: default; }
+
   ul { margin: 4px 0; padding-left: 20px; }
-  code { font: 13px ui-monospace, monospace; overflow-wrap: anywhere; }
+  code { font: 13px ui-monospace, Menlo, monospace; overflow-wrap: anywhere; }
   .tools li { margin-bottom: 4px; }
   .tools small { color: var(--muted); display: block; }
-  a { color: var(--green); }
+  .local-check { margin-top: 28px; background: var(--panel); border-radius: 12px; padding: 16px 18px; }
+  .local-check h2 { font-size: 19px; }
+
   @media (max-width: 680px) {
-    .intro, main { padding-inline: 16px; }
-    .intro { padding-block: 28px; }
-    .grid { grid-template-columns: 1fr; }
-    .card, .toolkit { padding: 16px; }
+    .wrap { padding-inline: 16px; }
+    .stolt { padding-inline: 12px; }
+    .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .tile { padding: 10px; overflow-wrap: anywhere; }
+    .tile.active { padding: 9px; }
   }
 </style>
 </head>
 <body>
 <header>
-  <div class="intro">
-    <h1>STOLT service catalogue</h1>
-    <p>Download SciLifeLab tools for your AI agent. A Skill gives your agent instructions. An MCP server connects it to a service.</p>
+  <div class="wrap">
+    <div>
+      <h1><span class="hl">SciLifeLab’s</span> Agent <span class="hl">To</span>olKit <span class="hl">(STOLT)</span></h1>
+      <p>Download SciLifeLab tools for your AI agent. A Skill gives your agent instructions. An MCP server connects it to a service.</p>
+    </div>
+    <a class="repo" id="repo-link" hidden>GitHub</a>
   </div>
 </header>
-<main>
-  <section aria-labelledby="services-title">
-    <div class="catalog-heading">
-      <h2 id="services-title">Services</h2>
-      <label class="search" for="service-search">Find a service
-        <input id="service-search" type="search" placeholder="Search by name or topic" disabled>
-      </label>
-    </div>
-    <div id="services" class="grid"></div>
-    <p id="service-status" class="empty" role="status">Loading services…</p>
-  </section>
-  <section class="toolkit" id="local-check" hidden>
-    <h2>Check the local MCP server</h2>
-    <button class="btn" type="button" id="run-check">Run Human-GEM check</button>
-    <p id="check-result" role="status"></p>
-  </section>
-  <details class="toolkit" id="bulk-toolkit" hidden>
+<main class="wrap">
+  <details class="bulk" id="bulk-toolkit" hidden>
     <summary>Set up multiple services</summary>
     <div class="actions" id="bulk"></div>
     <section class="panel" id="bulk-detail" hidden></section>
   </details>
-  <section class="toolkit" aria-labelledby="health-title">
+  <section class="stolt" aria-labelledby="services-title">
+    <div class="catalog-heading">
+      <div>
+        <h2 id="services-title">Services</h2>
+        <small>Pick a service to download its Skill or MCP server, or to get an install prompt for your agent.</small>
+      </div>
+      <label class="search" for="service-search">Find a service
+        <input id="service-search" type="search" placeholder="Search by name or topic" disabled>
+      </label>
+    </div>
+    <div id="services" class="tiles"></div>
+    <p id="service-status" class="empty" role="status">Loading services…</p>
+  </section>
+  <article id="service-detail" class="detail" aria-live="polite" hidden></article>
+  <section class="local-check" id="local-check" hidden>
+    <h2>Check the local MCP server</h2>
+    <button class="btn" type="button" id="run-check">Run Human-GEM check</button>
+    <p id="check-result" role="status"></p>
+  </section>
+  <section class="health" aria-labelledby="health-title">
     <h2 id="health-title">Toolkit health</h2>
     <p id="health-report" class="empty" role="status">Loading maintainer report…</p>
     <table class="health-table" id="health-table" aria-labelledby="health-title" aria-describedby="health-report" hidden>
@@ -302,9 +347,7 @@ function itemDetail(el, item, kind) {
   const tools = kind === "mcp" ? `
     <div class="row"><strong>Tools (${item.tools.length})</strong></div>
     <ul class="tools">${item.tools.map(t => `<li><code>${esc(t.signature)}</code><small>${esc(firstPara(t.doc))}</small></li>`).join("")}</ul>` : "";
-  el.innerHTML = `
-    <span class="tag">${kind === "skill" ? "Skill" : "MCP server"}</span>
-    <h4>${esc(item.name)}</h4>`;
+  el.innerHTML = "";
   promptBox(el, "Copy and paste this prompt into your agent", kind === "skill" ? skillPrompt(item) : mcpPrompt(item));
   el.insertAdjacentHTML("beforeend", `
     <details class="setup">
@@ -325,11 +368,24 @@ function select(container, el) {
   });
 }
 
-function serviceCard(svc) {
-  const items = [["skill", svc.skill, "Skill"], ["mcp", svc.mcp, "MCP server"]].filter(([, item]) => item);
-  const card = document.createElement("article");
-  card.className = "card";
-  card.innerHTML = `
+const kindsOf = svc => [["skill", svc.skill, "Skill"], ["mcp", svc.mcp, "MCP server"]].filter(([, item]) => item);
+
+function serviceTile(svc, onPick) {
+  const tile = document.createElement("button");
+  tile.type = "button";
+  tile.className = "tile";
+  tile.title = svc.description;
+  tile.setAttribute("aria-pressed", "false");
+  const only = !svc.skill ? "MCP server only" : !svc.mcp ? "Skill only" : "";
+  tile.innerHTML = `${esc(svc.name)}${only ? `<small>${only}</small>` : ""}`;
+  tile.addEventListener("click", () => onPick(tile));
+  return tile;
+}
+
+function showService(el, svc) {
+  const items = kindsOf(svc);
+  el.hidden = false;
+  el.innerHTML = `
     <h3>${esc(svc.name)}</h3>
     <p>${esc(svc.description)}</p>
     <div class="actions">
@@ -337,14 +393,11 @@ function serviceCard(svc) {
         <a class="btn${index === 0 ? " primary" : ""}" href="${packagePath(kind, item.id)}"
            aria-label="Download ${esc(svc.name)} ${label} ZIP" download>Download ${label} ZIP</a>`).join("")}
     </div>
-    <details class="setup">
-      <summary>Installation instructions</summary>
-      <div class="actions"></div>
-      <div class="sub"></div>
-    </details>`;
-  const setup = card.querySelector("details");
-  const choices = setup.querySelector(".actions");
-  const itemEl = setup.querySelector(".sub");
+    <div class="row"><strong>Install with your agent</strong></div>
+    <div class="actions choices"></div>
+    <div class="sub"></div>`;
+  const choices = el.querySelector(".choices");
+  const itemEl = el.querySelector(".sub");
   for (const [kind, item, label] of items) {
     const button = document.createElement("button");
     button.type = "button";
@@ -358,10 +411,7 @@ function serviceCard(svc) {
     choices.appendChild(button);
   }
   choices.hidden = items.length < 2;
-  setup.addEventListener("toggle", () => {
-    if (setup.open && !itemEl.hasChildNodes()) choices.firstElementChild.click();
-  });
-  return card;
+  choices.firstElementChild.click();
 }
 
 function showBulk(btn, title, items, text) {
@@ -441,7 +491,18 @@ fetch("/api/catalog").then(response => {
   const grid = document.getElementById("services");
   const search = document.getElementById("service-search");
   const status = document.getElementById("service-status");
-  const cards = services.map(svc => ({svc, element: grid.appendChild(serviceCard(svc))}));
+  const detail = document.getElementById("service-detail");
+  const pick = (svc, tile) => {
+    select(grid, tile);
+    showService(detail, svc);
+    detail.scrollIntoView({block: "nearest"});
+  };
+  const cards = services.map(svc => ({svc, element: grid.appendChild(serviceTile(svc, tile => pick(svc, tile)))}));
+  if (REPO) {
+    const link = document.getElementById("repo-link");
+    link.href = REPO.url;
+    link.hidden = false;
+  }
   function filterServices() {
     const query = search.value.toLowerCase().trim();
     let matches = 0;
