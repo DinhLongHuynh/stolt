@@ -150,6 +150,10 @@ def run_block(service: str, b: Dict[str, Any], ctx: Dict[str, Any]) -> Tuple[str
             return UNREACHABLE, f"timed out after {BLOCK_TIMEOUT}s (slow/unreachable upstream?)", ev
     finally:
         shutil.rmtree(wd, ignore_errors=True)
+        try:
+            os.rmdir(RUN_DIR)
+        except OSError:
+            pass
     out, err = p.stdout or "", p.stderr or ""
     ev.update(returncode=p.returncode, stdout_tail=out[-600:], stderr_tail=err[-800:],
               stdout_sha1=hashlib.sha1(out.encode()).hexdigest()[:16], stdout_lines=out.count("\n"))
