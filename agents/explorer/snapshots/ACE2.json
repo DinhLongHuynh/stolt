@@ -1,0 +1,4000 @@
+{
+ "gene": "ACE2",
+ "taken": "2026-12-01T13:42:32Z",
+ "results": {
+  "virus_datasets": {
+   "query": "SARS-CoV-2",
+   "item_type": null,
+   "total_matches": 41,
+   "total_is_lower_bound": false,
+   "matches_of_type": null,
+   "shown": 5,
+   "items": [
+    {
+     "id": 35049646,
+     "title": "Data’s Second Life: How the Swedish Pathogens Portal Drives Reusability",
+     "type": "presentation",
+     "doi": "10.17044/scilifelab.35049646.v1",
+     "published_date": "2026-11-19",
+     "url": "https://figshare.scilifelab.se/articles/presentation/Data_s_Second_Life_How_the_Swedish_Pathogens_Portal_Drives_Reusability/35049646"
+    },
+    {
+     "id": 14256317,
+     "title": "Dataset of SARS-CoV-2, RSV, influenza A and influenza B virus content in wastewater samples from wastewater treatment plants in Sweden",
+     "type": "dataset",
+     "doi": "10.17044/scilifelab.14256317.v3",
+     "published_date": "2026-03-31",
+     "url": "https://figshare.scilifelab.se/articles/dataset/Dataset_of_SARS-CoV-2_wastewater_data_from_Uppsala_and_neighbouring_towns_Knivsta_Enk_ping_sthammar_and_lvkarleby_Sweden/14256317"
+    },
+    {
+     "id": 31316779,
+     "title": "Data: Plasma proteomic profile reveals persistent immune activation in post-acute sequelae of SARS-CoV-2 infection (PASC)",
+     "type": "dataset",
+     "doi": "10.17044/scilifelab.31316779.v1",
+     "published_date": "2026-02-13",
+     "url": "https://figshare.scilifelab.se/articles/dataset/Data_Plasma_proteomic_profile_reveals_persistent_immune_activation_in_post-acute_sequelae_of_SARS-CoV-2_infection_PASC_/31316779"
+    },
+    {
+     "id": 28902911,
+     "title": "Exploration of immune phenotypes in self-sampling citizens",
+     "type": "dataset",
+     "doi": "10.17044/scilifelab.28902911.v1",
+     "published_date": "2026-01-08",
+     "url": "https://figshare.scilifelab.se/articles/dataset/Exploration_of_immune_phenotypes_in_self-sampling_citizens/28902911"
+    },
+    {
+     "id": 14124014,
+     "title": "Swedish publications on COVID-19 and SARS-CoV-2 between May 2020 and May 2025",
+     "type": "dataset",
+     "doi": "10.17044/scilifelab.14124014.v2",
+     "published_date": "2025-11-25",
+     "url": "https://figshare.scilifelab.se/articles/dataset/Dataset_of_bibliographic_information_about_publications_on_COVID-19_and_SARS-CoV-19_by_researchers_affiliated_with_a_university_or_research_institute_in_Sweden/14124014"
+    }
+   ],
+   "notes": [],
+   "provenance": {
+    "source": "SciLifeLab Data Repository (Figshare, figshare.scilifelab.se)",
+    "api_url": "https://api.figshare.com/v2/articles/search",
+    "retrieved_at": "2026-12-01T13:41:22Z",
+    "method": "POST",
+    "request_body": {
+     "search_for": "SARS-CoV-2",
+     "institution": 803,
+     "page_size": 1000,
+     "page": 1
+    }
+   }
+  },
+  "variants": {
+   "gene": "ACE2",
+   "gene_id": "ENSG00000130234",
+   "location": "X:15579156-15620271",
+   "strand": "-",
+   "canonical_transcript": "ENST00000427411",
+   "cohort": "SweGen",
+   "release": "20251201",
+   "build": "GRCh37",
+   "variants_total": 0,
+   "variants_non_pass": 0,
+   "filters_applied": {
+    "pass_only": true,
+    "coding_only": false
+   },
+   "variants_shown": 0,
+   "variants_matching": 0,
+   "variants": [],
+   "strand_note": "Gene is on the minus strand: genomic ref/alt are the reverse complement of the coding (c.) alleles, e.g. genomic G>C = c.C>G."
+  },
+  "gene": {
+   "gene": "ACE2",
+   "ensembl": "ENSG00000130234",
+   "identity": {
+    "Gene": "ACE2",
+    "Gene description": "Angiotensin converting enzyme 2",
+    "Gene synonym": [
+     "ACEH"
+    ],
+    "Uniprot": [
+     "Q9BYF1"
+    ],
+    "Chromosome": "X",
+    "Position": "15494566-15607236",
+    "Protein class": [
+     "Enzymes",
+     "Metabolic proteins",
+     "Predicted membrane proteins",
+     "Predicted secreted proteins",
+     "Transporters"
+    ],
+    "Evidence": "Evidence at protein level"
+   },
+   "rna_tissue": {
+    "RNA tissue specificity": "Tissue enhanced",
+    "RNA tissue distribution": "Detected in many",
+    "RNA tissue specificity score": null,
+    "RNA tissue specific nTPM": {
+     "intestine": "230.5"
+    }
+   },
+   "rna_single_cell": {
+    "RNA single cell type specificity": "Cell type enriched",
+    "RNA single cell type distribution": "Detected in many",
+    "RNA single cell type specificity score": "4",
+    "RNA single cell type specific nCPM": {
+     "Enterocytes": "271.3"
+    }
+   },
+   "rna_blood_immune_cells": {
+    "RNA blood cell specificity": "Not detected in immune cells",
+    "RNA blood cell specific nTPM": null,
+    "RNA blood lineage specificity": "Not detected",
+    "RNA blood lineage specific nTPM": null
+   },
+   "rna_brain": {
+    "RNA brain regional specificity": "Low region specificity",
+    "RNA brain regional specific nTPM": null,
+    "RNA single nuclei brain specificity": "Cell type enhanced",
+    "RNA single nuclei brain specific nCPM": {
+     "Choroid plexus epithelial cells": "4.5"
+    }
+   },
+   "rna_cancer_tcga": {
+    "RNA cancer specificity": "Group enriched",
+    "RNA cancer specific pTPM": {
+     "Colon Adenocarcinoma (TCGA)": "21.2",
+     "Kidney Renal Clear Cell Carcinoma (TCGA)": "39.8",
+     "Kidney Renal Papillary Cell Carcinoma (TCGA)": "68.1",
+     "Rectum Adenocarcinoma (TCGA)": "23.8"
+    }
+   },
+   "rna_tissue_cell_type_enrichment_bulk_deconvolution": {
+    "RNA tissue cell type enrichment": [
+     "Kidney - Proximal tubular cells",
+     "Liver - Hepatocytes",
+     "Minor Salivary Gland - Minor salivary glandular cells"
+    ]
+   },
+   "protein_ihc": {
+    "Reliability (IH)": "Enhanced",
+    "Antibody": [
+     "HPA000288",
+     "CAB026174",
+     "CAB026213",
+     "CAB080024",
+     "CAB080025",
+     "CAB080027",
+     "CAB080028"
+    ]
+   },
+   "protein_mass_spec_not_ihc": {
+    "Protein tissue specificity": "Group enriched",
+    "Protein tissue specific Intensity": {
+     "intestine": "6364185.6",
+     "kidney": "9342506.8",
+     "pancreas": "19350961.8"
+    },
+    "Protein cell type specificity": "Cell type enriched",
+    "Protein cell type specific Intensity": {
+     "Proximal tubules": "46530657.6"
+    }
+   },
+   "subcellular_if": {
+    "Subcellular main location": null,
+    "Subcellular additional location": null,
+    "Reliability (IF)": null,
+    "CCD Protein": "NA",
+    "CCD Transcript": "NA"
+   },
+   "secretion_and_blood": {
+    "Secretome location": "Secreted to blood",
+    "Secretome function": "Receptor",
+    "Blood concentration - Conc. blood IM [pg/L]": 4690000,
+    "Blood concentration - Conc. blood MS [pg/L]": "220000"
+   },
+   "cancer_prognostics_significant": [
+    {
+     "cancer": "Kidney Renal Clear Cell Carcinoma",
+     "TCGA": {
+      "label": "Favorable - potential prognostic",
+      "is_prognostic": true,
+      "p_value": 1.88e-10
+     },
+     "validation": {
+      "label": "unprognostic",
+      "is_prognostic": false,
+      "p_value": 0.00109
+     }
+    }
+   ],
+   "notes": [
+    "'... specific nTPM/nCPM' fields list only elevated tissues/cells, and their keys can be tissue GROUPS (GFAP 'brain' = its spinal cord value). Use expression_panel for real levels.",
+    "Protein tissue/cell type specificity is mass spectrometry, not IHC. Report RNA, IHC, MS and plasma as separate sources.",
+    "Reliability (IF) is gene-level; per-location reliability comes from subcellular_location.",
+    "RNA tissue cell type enrichment is bulk deconvolution and can contradict single cell data.",
+    "Blood concentration IM is a literature immunoassay value, not a reference range. Units: pg/L (1e9 pg/L = 1 mg/L)."
+   ],
+   "source": "Human Protein Atlas",
+   "release": "26.0",
+   "build": "GRCh38",
+   "license": "CC BY-SA 4.0",
+   "gene_page": "https://www.proteinatlas.org/ENSG00000130234-ACE2"
+  },
+  "papers": {
+   "terms": "ACE2",
+   "sent_to_server": "ACE2",
+   "label": null,
+   "year": null,
+   "server_hits": 3,
+   "matched_count": 3,
+   "returned_count": 3,
+   "publications": [
+    {
+     "title": "The SARS-CoV-2 receptor ACE2 is expressed in mouse pericytes but not endothelial cells: Implications for COVID-19 vascular research.",
+     "authors": {
+      "first": "Muhl L",
+      "last": "Betsholtz C",
+      "count": 28
+     },
+     "journal": "Stem Cell Reports",
+     "year": 2022,
+     "published": "2022-05-10",
+     "doi": "10.1016/j.stemcr.2022.03.016",
+     "pmid": "35452595",
+     "labels": {
+      "Bioinformatics Support for Computational Resources": "Service"
+     },
+     "iuid": "5dad7c12343547f896bfd2a78f6ed0b3",
+     "url": "https://publications.scilifelab.se/publication/5dad7c12343547f896bfd2a78f6ed0b3"
+    },
+    {
+     "title": "Genetic Landscape of the ACE2 Coronavirus Receptor.",
+     "authors": {
+      "first": "Yang Z",
+      "last": "Shen X",
+      "count": 71
+     },
+     "journal": "Circulation",
+     "year": 2022,
+     "published": "2022-05-03",
+     "doi": "10.1161/CIRCULATIONAHA.121.057888",
+     "pmid": "35387486",
+     "labels": {
+      "National Genomics Infrastructure": "Service",
+      "NGI SNP genotyping": "Service",
+      "NGI Uppsala (SNP&SEQ Technology Platform)": "Service",
+      "Affinity Proteomics Stockholm": "Service"
+     },
+     "iuid": "0f40db40a4a744a193d075e875abdbf1",
+     "url": "https://publications.scilifelab.se/publication/0f40db40a4a744a193d075e875abdbf1"
+    },
+    {
+     "title": "Angiotensin-converting enzyme 2 (ACE2) levels in relation to risk factors for COVID-19 in two large cohorts of patients with atrial fibrillation.",
+     "authors": {
+      "first": "Wallentin L",
+      "last": "Siegbahn A",
+      "count": 11
+     },
+     "journal": "Eur. Heart J.",
+     "year": 2020,
+     "published": "2020-11-01",
+     "doi": "10.1093/eurheartj/ehaa697",
+     "pmid": "32984892",
+     "labels": {
+      "NGI Uppsala (SNP&SEQ Technology Platform)": "Service",
+      "National Genomics Infrastructure": "Service",
+      "Affinity Proteomics Uppsala": "Service"
+     },
+     "iuid": "2fcbe860666e49c1a3a45f5de295f491",
+     "url": "https://publications.scilifelab.se/publication/2fcbe860666e49c1a3a45f5de295f491"
+    }
+   ],
+   "provenance": {
+    "source": "SciLifeLab Publications DB (publications.scilifelab.se)",
+    "calls": [
+     {
+      "url": "https://publications.scilifelab.se/search.json?terms=ACE2",
+      "retrieved_at": "2026-12-01T13:41:22Z",
+      "from_cache": false
+     }
+    ],
+    "licence": "Not stated by the service (bibliographic metadata; cite the original papers).",
+    "scope": "Only papers that used SciLifeLab infrastructure units (facility-labelled). Papers by SciLifeLab-affiliated researchers are in publications-affiliated.scilifelab.se."
+   }
+  },
+  "tissues": {
+   "gene": "ACE2",
+   "ensembl": "ENSG00000130234",
+   "panel": "tissue",
+   "dataset": "RNA, consensus of 51 normal tissues",
+   "unit": "nTPM",
+   "hpa_classification": {
+    "RNA tissue specificity": "Tissue enhanced",
+    "RNA tissue distribution": "Detected in many",
+    "RNA tissue specificity score": null,
+    "RNA tissue specific nTPM": {
+     "intestine": "230.5"
+    },
+    "TAU score - Tissue": "0.77"
+   },
+   "top": [
+    {
+     "name": "small intestine",
+     "value": 230.5
+    },
+    {
+     "name": "duodenum",
+     "value": 173.5
+    },
+    {
+     "name": "kidney",
+     "value": 82.4
+    },
+    {
+     "name": "gallbladder",
+     "value": 62.3
+    },
+    {
+     "name": "testis",
+     "value": 46.7
+    },
+    {
+     "name": "heart muscle",
+     "value": 40.1
+    },
+    {
+     "name": "colon",
+     "value": 9.4
+    },
+    {
+     "name": "adipose tissue",
+     "value": 9.0
+    },
+    {
+     "name": "rectum",
+     "value": 5.6
+    },
+    {
+     "name": "liver",
+     "value": 5.4
+    },
+    {
+     "name": "choroid plexus",
+     "value": 5.3
+    },
+    {
+     "name": "thyroid gland",
+     "value": 4.6
+    },
+    {
+     "name": "breast",
+     "value": 4.5
+    },
+    {
+     "name": "seminal vesicle",
+     "value": 3.9
+    },
+    {
+     "name": "stomach 1",
+     "value": 2.5
+    }
+   ],
+   "n_measured": 51,
+   "n_not_measured": 0,
+   "n_below_1_nTPM": 26,
+   "source": "Human Protein Atlas",
+   "release": "26.0",
+   "build": "GRCh38",
+   "license": "CC BY-SA 4.0",
+   "gene_page": "https://www.proteinatlas.org/ENSG00000130234-ACE2"
+  },
+  "datasets": {
+   "query": "ACE2",
+   "item_type": null,
+   "total_matches": 2,
+   "total_is_lower_bound": false,
+   "matches_of_type": null,
+   "shown": 2,
+   "items": [
+    {
+     "id": 26116974,
+     "title": "Immunofluorescence data of 97 host cell proteins in SARS-CoV-2 infected A549-ACE2 cells",
+     "type": "figure",
+     "doi": "10.17044/scilifelab.26116974.v1",
+     "published_date": "2024-07-02",
+     "url": "https://figshare.scilifelab.se/articles/figure/Immunofluorescence_data_of_97_host_cell_proteins_in_SARS-CoV-2_infected_A549-ACE2_cells/26116974"
+    },
+    {
+     "id": 20517336,
+     "title": "A Multi-Parametric and High-Throughput Platform for Host-Virus Binding Screens",
+     "type": "dataset",
+     "doi": "10.17044/scilifelab.20517336.v1",
+     "published_date": "2023-04-04",
+     "url": "https://figshare.scilifelab.se/articles/dataset/A_Multi-Parametric_and_High-Throughput_Platform_for_Host-Virus_Binding_Screens/20517336"
+    }
+   ],
+   "notes": [],
+   "provenance": {
+    "source": "SciLifeLab Data Repository (Figshare, figshare.scilifelab.se)",
+    "api_url": "https://api.figshare.com/v2/articles/search",
+    "retrieved_at": "2026-12-01T13:41:22Z",
+    "method": "POST",
+    "request_body": {
+     "search_for": "ACE2",
+     "institution": 803,
+     "page_size": 1000,
+     "page": 1
+    }
+   }
+  },
+  "wastewater": {
+   "target": "SARS CoV-2",
+   "weeks": [
+    "2026-04-20",
+    "2026-04-27",
+    "2026-05-04",
+    "2026-05-11",
+    "2026-05-18",
+    "2026-05-25",
+    "2026-06-01",
+    "2026-06-15",
+    "2026-06-29",
+    "2026-07-13",
+    "2026-07-27",
+    "2026-08-10",
+    "2026-08-24",
+    "2026-08-31",
+    "2026-09-07",
+    "2026-09-14",
+    "2026-09-21",
+    "2026-09-28",
+    "2026-10-05",
+    "2026-10-12",
+    "2026-10-19",
+    "2026-10-26",
+    "2026-11-02",
+    "2026-11-09",
+    "2026-11-16",
+    "2026-11-23"
+   ],
+   "series": {
+    "Gavle": {
+     "SARS CoV-2": [
+      {
+       "week_of": "2026-04-20",
+       "pmmov_normalised": 0.093301344,
+       "copies_per_day_per_inhabitant": 2290443.467,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-04-27",
+       "pmmov_normalised": 0.029805253,
+       "copies_per_day_per_inhabitant": 711943.1554,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-05-04",
+       "pmmov_normalised": 0.027819841,
+       "copies_per_day_per_inhabitant": 873397.8018,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-05-11",
+       "pmmov_normalised": 0.064491466,
+       "copies_per_day_per_inhabitant": 1847626.566,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-05-18",
+       "pmmov_normalised": 0.079516703,
+       "copies_per_day_per_inhabitant": 2358016.876,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-05-25",
+       "pmmov_normalised": 0.049317287,
+       "copies_per_day_per_inhabitant": null,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-06-01",
+       "pmmov_normalised": 0.060544976,
+       "copies_per_day_per_inhabitant": 1228068.962,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-07-13",
+       "pmmov_normalised": 0.013687265,
+       "copies_per_day_per_inhabitant": 193480.4494,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-07-27",
+       "pmmov_normalised": 0.006080444,
+       "copies_per_day_per_inhabitant": 196444.0449,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-08-10",
+       "pmmov_normalised": 0.075954415,
+       "copies_per_day_per_inhabitant": 2414882.59,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-08-24",
+       "pmmov_normalised": 0.073770356,
+       "copies_per_day_per_inhabitant": 734971.6854,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-09-07",
+       "pmmov_normalised": 0.013878962,
+       "copies_per_day_per_inhabitant": 1448240.601,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-09-28",
+       "pmmov_normalised": 0.161721965,
+       "copies_per_day_per_inhabitant": 1152215.73,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-10-05",
+       "pmmov_normalised": 0.281536312,
+       "copies_per_day_per_inhabitant": 2255940.263,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-10-12",
+       "pmmov_normalised": 0.0,
+       "copies_per_day_per_inhabitant": 0.0,
+       "category": "Negative sample"
+      },
+      {
+       "week_of": "2026-10-19",
+       "pmmov_normalised": 0.505834771,
+       "copies_per_day_per_inhabitant": 12556637.13,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-10-26",
+       "pmmov_normalised": 0.656914307,
+       "copies_per_day_per_inhabitant": 3871704.62,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-11-02",
+       "pmmov_normalised": 0.825020649,
+       "copies_per_day_per_inhabitant": 4105003.242,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-11-09",
+       "pmmov_normalised": 0.923553265,
+       "copies_per_day_per_inhabitant": 2753428.081,
+       "category": "Positive sample"
+      }
+     ]
+    },
+    "Goteborg": {
+     "SARS CoV-2": [
+      {
+       "week_of": "2026-04-20",
+       "pmmov_normalised": 0.025486187,
+       "copies_per_day_per_inhabitant": 999443.1599,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-04-27",
+       "pmmov_normalised": 0.033258991,
+       "copies_per_day_per_inhabitant": 1268083.344,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-05-04",
+       "pmmov_normalised": 0.022094654,
+       "copies_per_day_per_inhabitant": 1464525.617,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-05-11",
+       "pmmov_normalised": 0.021448123,
+       "copies_per_day_per_inhabitant": 1119073.769,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-05-18",
+       "pmmov_normalised": 0.024794588,
+       "copies_per_day_per_inhabitant": 992864.6332,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-05-25",
+       "pmmov_normalised": 0.029877783,
+       "copies_per_day_per_inhabitant": null,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-06-01",
+       "pmmov_normalised": 0.027130745,
+       "copies_per_day_per_inhabitant": 1280763.641,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-06-15",
+       "pmmov_normalised": 0.048964078,
+       "copies_per_day_per_inhabitant": 1713671.304,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-06-29",
+       "pmmov_normalised": 0.031606023,
+       "copies_per_day_per_inhabitant": 1319798.005,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-08-10",
+       "pmmov_normalised": 0.047439694,
+       "copies_per_day_per_inhabitant": 2483668.39,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-08-31",
+       "pmmov_normalised": 0.160062884,
+       "copies_per_day_per_inhabitant": 2312604.0,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-09-28",
+       "pmmov_normalised": 0.203375207,
+       "copies_per_day_per_inhabitant": 1013968.8,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-10-05",
+       "pmmov_normalised": 0.182036794,
+       "copies_per_day_per_inhabitant": 1471780.8,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-10-12",
+       "pmmov_normalised": 0.573338555,
+       "copies_per_day_per_inhabitant": 2264746.963,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-10-19",
+       "pmmov_normalised": 0.491536146,
+       "copies_per_day_per_inhabitant": 5397811.689,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-10-26",
+       "pmmov_normalised": 1.399035151,
+       "copies_per_day_per_inhabitant": 2933388.0,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-11-02",
+       "pmmov_normalised": 0.577607694,
+       "copies_per_day_per_inhabitant": 6673706.332,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-11-09",
+       "pmmov_normalised": 0.397486198,
+       "copies_per_day_per_inhabitant": 3010259.41,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-11-16",
+       "pmmov_normalised": 0.726554789,
+       "copies_per_day_per_inhabitant": 4568605.578,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-11-23",
+       "pmmov_normalised": null,
+       "copies_per_day_per_inhabitant": 6354961.432,
+       "category": "Positive sample"
+      }
+     ]
+    },
+    "Helsingborg": {
+     "SARS CoV-2": [
+      {
+       "week_of": "2026-04-20",
+       "pmmov_normalised": 0.050598162,
+       "copies_per_day_per_inhabitant": 2334133.212,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-04-27",
+       "pmmov_normalised": 0.013553549,
+       "copies_per_day_per_inhabitant": 457557.926,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-05-04",
+       "pmmov_normalised": 0.008776926,
+       "copies_per_day_per_inhabitant": 275856.3758,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-05-11",
+       "pmmov_normalised": 0.010018205,
+       "copies_per_day_per_inhabitant": 492998.7744,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-05-18",
+       "pmmov_normalised": 0.013530536,
+       "copies_per_day_per_inhabitant": 204052.5839,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-06-15",
+       "pmmov_normalised": 0.019740903,
+       "copies_per_day_per_inhabitant": 604908.7893,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-06-29",
+       "pmmov_normalised": 0.012197874,
+       "copies_per_day_per_inhabitant": 563835.4446,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-08-24",
+       "pmmov_normalised": 0.138875555,
+       "copies_per_day_per_inhabitant": 1241048.322,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-09-07",
+       "pmmov_normalised": 0.090219431,
+       "copies_per_day_per_inhabitant": 3308845.928,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-09-14",
+       "pmmov_normalised": 0.044716552,
+       "copies_per_day_per_inhabitant": 844238.5235,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-09-28",
+       "pmmov_normalised": 0.043958422,
+       "copies_per_day_per_inhabitant": 1759127.429,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-10-26",
+       "pmmov_normalised": 0.679722704,
+       "copies_per_day_per_inhabitant": 6990071.14,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-11-02",
+       "pmmov_normalised": 0.833564445,
+       "copies_per_day_per_inhabitant": 4637147.947,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-11-09",
+       "pmmov_normalised": 0.447732183,
+       "copies_per_day_per_inhabitant": 3091955.454,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-11-23",
+       "pmmov_normalised": null,
+       "copies_per_day_per_inhabitant": 8669627.755,
+       "category": "Positive sample"
+      }
+     ]
+    },
+    "Jonkoping": {
+     "SARS CoV-2": [
+      {
+       "week_of": "2026-04-20",
+       "pmmov_normalised": 0.079398884,
+       "copies_per_day_per_inhabitant": 3171786.326,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-04-27",
+       "pmmov_normalised": 0.091907696,
+       "copies_per_day_per_inhabitant": 1975776.753,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-05-04",
+       "pmmov_normalised": 0.033545837,
+       "copies_per_day_per_inhabitant": 944081.9915,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-05-11",
+       "pmmov_normalised": 0.042895495,
+       "copies_per_day_per_inhabitant": 2131221.303,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-05-18",
+       "pmmov_normalised": 0.037149008,
+       "copies_per_day_per_inhabitant": 1378354.089,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-05-25",
+       "pmmov_normalised": 0.034805129,
+       "copies_per_day_per_inhabitant": null,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-06-01",
+       "pmmov_normalised": 0.074578674,
+       "copies_per_day_per_inhabitant": 3303969.663,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-06-15",
+       "pmmov_normalised": 0.011572074,
+       "copies_per_day_per_inhabitant": 265108.8732,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-07-13",
+       "pmmov_normalised": null,
+       "copies_per_day_per_inhabitant": null,
+       "category": "Invalid sample"
+      },
+      {
+       "week_of": "2026-07-27",
+       "pmmov_normalised": 0.010510559,
+       "copies_per_day_per_inhabitant": 547779.8127,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-08-10",
+       "pmmov_normalised": 0.063292526,
+       "copies_per_day_per_inhabitant": 2304047.463,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-08-24",
+       "pmmov_normalised": 0.090075613,
+       "copies_per_day_per_inhabitant": 948191.5493,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-08-31",
+       "pmmov_normalised": 0.063187571,
+       "copies_per_day_per_inhabitant": 1683115.493,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-09-07",
+       "pmmov_normalised": 0.161502342,
+       "copies_per_day_per_inhabitant": 936648.7324,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-09-14",
+       "pmmov_normalised": 0.06630367,
+       "copies_per_day_per_inhabitant": 922142.8169,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-09-21",
+       "pmmov_normalised": 0.082117234,
+       "copies_per_day_per_inhabitant": 923115.7746,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-09-28",
+       "pmmov_normalised": 0.266894395,
+       "copies_per_day_per_inhabitant": 1437908.451,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-10-05",
+       "pmmov_normalised": 0.345154213,
+       "copies_per_day_per_inhabitant": 3061655.933,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-10-12",
+       "pmmov_normalised": 0.611910896,
+       "copies_per_day_per_inhabitant": 12227370.22,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-10-19",
+       "pmmov_normalised": 0.418219986,
+       "copies_per_day_per_inhabitant": 7123172.471,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-10-26",
+       "pmmov_normalised": 0.85762914,
+       "copies_per_day_per_inhabitant": 7190924.703,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-11-02",
+       "pmmov_normalised": 0.791316237,
+       "copies_per_day_per_inhabitant": 7048843.57,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-11-09",
+       "pmmov_normalised": 0.941387307,
+       "copies_per_day_per_inhabitant": 3905133.75,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-11-16",
+       "pmmov_normalised": 0.58620685,
+       "copies_per_day_per_inhabitant": 8962092.015,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-11-23",
+       "pmmov_normalised": null,
+       "copies_per_day_per_inhabitant": 3960041.982,
+       "category": "Positive sample"
+      }
+     ]
+    },
+    "Kalmar": {
+     "SARS CoV-2": [
+      {
+       "week_of": "2026-04-20",
+       "pmmov_normalised": 0.046416844,
+       "copies_per_day_per_inhabitant": 1243956.77,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-04-27",
+       "pmmov_normalised": 0.016549426,
+       "copies_per_day_per_inhabitant": 468157.4182,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-05-04",
+       "pmmov_normalised": 0.020536651,
+       "copies_per_day_per_inhabitant": 494580.6075,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-05-11",
+       "pmmov_normalised": 0.007749728,
+       "copies_per_day_per_inhabitant": 156904.8485,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-05-18",
+       "pmmov_normalised": 0.0,
+       "copies_per_day_per_inhabitant": 0.0,
+       "category": "Negative sample"
+      },
+      {
+       "week_of": "2026-05-25",
+       "pmmov_normalised": 0.009407802,
+       "copies_per_day_per_inhabitant": null,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-06-15",
+       "pmmov_normalised": 0.021551204,
+       "copies_per_day_per_inhabitant": 335737.2953,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-06-29",
+       "pmmov_normalised": 0.008448887,
+       "copies_per_day_per_inhabitant": 496747.2917,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-07-13",
+       "pmmov_normalised": 0.010757308,
+       "copies_per_day_per_inhabitant": 413083.004,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-07-27",
+       "pmmov_normalised": 0.024572593,
+       "copies_per_day_per_inhabitant": 809038.5902,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-08-10",
+       "pmmov_normalised": 0.052080123,
+       "copies_per_day_per_inhabitant": 1792406.719,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-08-24",
+       "pmmov_normalised": 0.121629395,
+       "copies_per_day_per_inhabitant": 612823.3333,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-08-31",
+       "pmmov_normalised": 0.0,
+       "copies_per_day_per_inhabitant": 0.0,
+       "category": "Negative sample"
+      },
+      {
+       "week_of": "2026-09-07",
+       "pmmov_normalised": 0.085412747,
+       "copies_per_day_per_inhabitant": 553210.9091,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-09-14",
+       "pmmov_normalised": 0.046107995,
+       "copies_per_day_per_inhabitant": 636135.4545,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-09-21",
+       "pmmov_normalised": 0.041315614,
+       "copies_per_day_per_inhabitant": 628475.7576,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-09-28",
+       "pmmov_normalised": 0.05019032,
+       "copies_per_day_per_inhabitant": 610444.5455,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-10-19",
+       "pmmov_normalised": 0.278918644,
+       "copies_per_day_per_inhabitant": 3591080.106,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-10-26",
+       "pmmov_normalised": 0.395142143,
+       "copies_per_day_per_inhabitant": 4671942.89,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-11-02",
+       "pmmov_normalised": 0.286784641,
+       "copies_per_day_per_inhabitant": 2740443.007,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-11-09",
+       "pmmov_normalised": 0.436702166,
+       "copies_per_day_per_inhabitant": 2512031.384,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-11-16",
+       "pmmov_normalised": 0.345970504,
+       "copies_per_day_per_inhabitant": 3497166.527,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-11-23",
+       "pmmov_normalised": null,
+       "copies_per_day_per_inhabitant": 3632581.399,
+       "category": "Positive sample"
+      }
+     ]
+    },
+    "Karlstad": {
+     "SARS CoV-2": [
+      {
+       "week_of": "2026-04-20",
+       "pmmov_normalised": 0.073818911,
+       "copies_per_day_per_inhabitant": 2795458.757,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-04-27",
+       "pmmov_normalised": 0.013344324,
+       "copies_per_day_per_inhabitant": 964772.5459,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-05-04",
+       "pmmov_normalised": 0.018877559,
+       "copies_per_day_per_inhabitant": 1077315.901,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-05-11",
+       "pmmov_normalised": 0.030942709,
+       "copies_per_day_per_inhabitant": 1323478.795,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-05-18",
+       "pmmov_normalised": 0.045577601,
+       "copies_per_day_per_inhabitant": 2046520.114,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-06-01",
+       "pmmov_normalised": 0.0,
+       "copies_per_day_per_inhabitant": 0.0,
+       "category": "Negative sample"
+      },
+      {
+       "week_of": "2026-06-15",
+       "pmmov_normalised": 0.038581072,
+       "copies_per_day_per_inhabitant": 14641300.01,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-06-29",
+       "pmmov_normalised": 0.032019384,
+       "copies_per_day_per_inhabitant": 1060743.348,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-07-13",
+       "pmmov_normalised": 0.012197189,
+       "copies_per_day_per_inhabitant": 319200.0,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-08-10",
+       "pmmov_normalised": 0.046091586,
+       "copies_per_day_per_inhabitant": 2451878.508,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-08-24",
+       "pmmov_normalised": 0.118241973,
+       "copies_per_day_per_inhabitant": 1610932.09,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-08-31",
+       "pmmov_normalised": 0.137184891,
+       "copies_per_day_per_inhabitant": 2493835.267,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-09-07",
+       "pmmov_normalised": 0.052022219,
+       "copies_per_day_per_inhabitant": 1138474.286,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-09-14",
+       "pmmov_normalised": 0.194857099,
+       "copies_per_day_per_inhabitant": 4600366.435,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-09-21",
+       "pmmov_normalised": 0.304526855,
+       "copies_per_day_per_inhabitant": 3565484.968,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-09-28",
+       "pmmov_normalised": 0.093888031,
+       "copies_per_day_per_inhabitant": 854528.5714,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-10-05",
+       "pmmov_normalised": 0.257112128,
+       "copies_per_day_per_inhabitant": 2898237.268,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-10-19",
+       "pmmov_normalised": 0.351024191,
+       "copies_per_day_per_inhabitant": 3064194.755,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-10-26",
+       "pmmov_normalised": 0.297403452,
+       "copies_per_day_per_inhabitant": 2744245.772,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-11-02",
+       "pmmov_normalised": 0.261417864,
+       "copies_per_day_per_inhabitant": 3106347.104,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-11-09",
+       "pmmov_normalised": 0.550124065,
+       "copies_per_day_per_inhabitant": 4746247.098,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-11-16",
+       "pmmov_normalised": 1.03142371,
+       "copies_per_day_per_inhabitant": 10134778.73,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-11-23",
+       "pmmov_normalised": null,
+       "copies_per_day_per_inhabitant": 8394159.77,
+       "category": "Positive sample"
+      }
+     ]
+    },
+    "Linkoping": {
+     "SARS CoV-2": [
+      {
+       "week_of": "2026-04-20",
+       "pmmov_normalised": 0.046655881,
+       "copies_per_day_per_inhabitant": 1609904.799,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-04-27",
+       "pmmov_normalised": 0.036963358,
+       "copies_per_day_per_inhabitant": 855203.3621,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-05-04",
+       "pmmov_normalised": 0.0134024,
+       "copies_per_day_per_inhabitant": 506529.8766,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-05-18",
+       "pmmov_normalised": 0.046859423,
+       "copies_per_day_per_inhabitant": 1530199.92,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-06-01",
+       "pmmov_normalised": 0.027103187,
+       "copies_per_day_per_inhabitant": 801888.9399,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-06-29",
+       "pmmov_normalised": 0.008203682,
+       "copies_per_day_per_inhabitant": 200975.2922,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-07-13",
+       "pmmov_normalised": 0.058579941,
+       "copies_per_day_per_inhabitant": 1420169.952,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-08-10",
+       "pmmov_normalised": 0.044203337,
+       "copies_per_day_per_inhabitant": 2063957.504,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-08-24",
+       "pmmov_normalised": 0.085245438,
+       "copies_per_day_per_inhabitant": 725095.3247,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-08-31",
+       "pmmov_normalised": 0.07520226,
+       "copies_per_day_per_inhabitant": 1339790.596,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-09-07",
+       "pmmov_normalised": 0.065368534,
+       "copies_per_day_per_inhabitant": 729214.026,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-09-14",
+       "pmmov_normalised": 0.056392973,
+       "copies_per_day_per_inhabitant": 752498.961,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-09-21",
+       "pmmov_normalised": 0.086416064,
+       "copies_per_day_per_inhabitant": 720405.7143,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-09-28",
+       "pmmov_normalised": 0.097076529,
+       "copies_per_day_per_inhabitant": 720405.7143,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-10-05",
+       "pmmov_normalised": 0.251602081,
+       "copies_per_day_per_inhabitant": 2338922.37,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-10-12",
+       "pmmov_normalised": 0.300605117,
+       "copies_per_day_per_inhabitant": 2713755.787,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-10-19",
+       "pmmov_normalised": 0.472527166,
+       "copies_per_day_per_inhabitant": 2433230.821,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-11-02",
+       "pmmov_normalised": 0.45566161,
+       "copies_per_day_per_inhabitant": 5454398.494,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-11-16",
+       "pmmov_normalised": 0.396876156,
+       "copies_per_day_per_inhabitant": 7154041.169,
+       "category": "Positive sample"
+      }
+     ]
+    },
+    "Lulea": {
+     "SARS CoV-2": [
+      {
+       "week_of": "2026-04-20",
+       "pmmov_normalised": 0.189780085,
+       "copies_per_day_per_inhabitant": 4035513.802,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-04-27",
+       "pmmov_normalised": 0.018353015,
+       "copies_per_day_per_inhabitant": 429992.5,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-05-04",
+       "pmmov_normalised": null,
+       "copies_per_day_per_inhabitant": null,
+       "category": "Invalid sample"
+      },
+      {
+       "week_of": "2026-05-11",
+       "pmmov_normalised": 0.046937345,
+       "copies_per_day_per_inhabitant": 1249687.921,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-05-18",
+       "pmmov_normalised": 0.008162023,
+       "copies_per_day_per_inhabitant": null,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-06-01",
+       "pmmov_normalised": 0.035213471,
+       "copies_per_day_per_inhabitant": 1035050.566,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-06-15",
+       "pmmov_normalised": null,
+       "copies_per_day_per_inhabitant": null,
+       "category": "Invalid sample"
+      },
+      {
+       "week_of": "2026-06-29",
+       "pmmov_normalised": 0.095170679,
+       "copies_per_day_per_inhabitant": 3425996.687,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-07-13",
+       "pmmov_normalised": 0.043200053,
+       "copies_per_day_per_inhabitant": 1051390.382,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-07-27",
+       "pmmov_normalised": null,
+       "copies_per_day_per_inhabitant": null,
+       "category": "Invalid sample"
+      },
+      {
+       "week_of": "2026-08-10",
+       "pmmov_normalised": 0.044335761,
+       "copies_per_day_per_inhabitant": 2091070.314,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-08-24",
+       "pmmov_normalised": 0.202662208,
+       "copies_per_day_per_inhabitant": 1709685.143,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-08-31",
+       "pmmov_normalised": 0.299366979,
+       "copies_per_day_per_inhabitant": 4151712.164,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-09-07",
+       "pmmov_normalised": 0.094793296,
+       "copies_per_day_per_inhabitant": 1256717.714,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-09-21",
+       "pmmov_normalised": 0.429922169,
+       "copies_per_day_per_inhabitant": 3411170.0,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-09-28",
+       "pmmov_normalised": 0.600226122,
+       "copies_per_day_per_inhabitant": 1715965.143,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-10-05",
+       "pmmov_normalised": 0.493586324,
+       "copies_per_day_per_inhabitant": 2307900.0,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-10-12",
+       "pmmov_normalised": 0.897447835,
+       "copies_per_day_per_inhabitant": 4244573.722,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-10-19",
+       "pmmov_normalised": 0.744597762,
+       "copies_per_day_per_inhabitant": 4343578.622,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-10-26",
+       "pmmov_normalised": 0.533791904,
+       "copies_per_day_per_inhabitant": 6267799.1,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-11-02",
+       "pmmov_normalised": 0.858124598,
+       "copies_per_day_per_inhabitant": 5494143.101,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-11-09",
+       "pmmov_normalised": 0.684674315,
+       "copies_per_day_per_inhabitant": 3805458.349,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-11-16",
+       "pmmov_normalised": 0.705358459,
+       "copies_per_day_per_inhabitant": 6903385.566,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-11-23",
+       "pmmov_normalised": null,
+       "copies_per_day_per_inhabitant": 5335824.847,
+       "category": "Positive sample"
+      }
+     ]
+    },
+    "Malmo": {
+     "SARS CoV-2": [
+      {
+       "week_of": "2026-04-20",
+       "pmmov_normalised": 0.089360509,
+       "copies_per_day_per_inhabitant": 1792344.576,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-04-27",
+       "pmmov_normalised": 0.030852344,
+       "copies_per_day_per_inhabitant": 996843.1401,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-05-04",
+       "pmmov_normalised": 0.022069637,
+       "copies_per_day_per_inhabitant": 534595.203,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-05-11",
+       "pmmov_normalised": null,
+       "copies_per_day_per_inhabitant": null,
+       "category": "Invalid sample"
+      },
+      {
+       "week_of": "2026-05-18",
+       "pmmov_normalised": 0.008751184,
+       "copies_per_day_per_inhabitant": 193692.1348,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-05-25",
+       "pmmov_normalised": 0.00580127,
+       "copies_per_day_per_inhabitant": null,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-06-01",
+       "pmmov_normalised": 0.011325066,
+       "copies_per_day_per_inhabitant": 586548.8011,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-06-15",
+       "pmmov_normalised": 0.016539373,
+       "copies_per_day_per_inhabitant": 720192.6494,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-06-29",
+       "pmmov_normalised": 0.01285228,
+       "copies_per_day_per_inhabitant": 605906.0904,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-07-13",
+       "pmmov_normalised": 0.022452824,
+       "copies_per_day_per_inhabitant": 692249.7325,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-07-27",
+       "pmmov_normalised": 0.022813572,
+       "copies_per_day_per_inhabitant": 1409821.069,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-08-10",
+       "pmmov_normalised": 0.036852892,
+       "copies_per_day_per_inhabitant": 2426808.691,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-08-24",
+       "pmmov_normalised": 0.076298537,
+       "copies_per_day_per_inhabitant": 1275654.782,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-08-31",
+       "pmmov_normalised": 0.04807035,
+       "copies_per_day_per_inhabitant": 1320583.919,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-09-07",
+       "pmmov_normalised": 0.157345432,
+       "copies_per_day_per_inhabitant": 6326758.453,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-09-14",
+       "pmmov_normalised": 0.054912968,
+       "copies_per_day_per_inhabitant": 1424399.606,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-09-21",
+       "pmmov_normalised": 0.066841952,
+       "copies_per_day_per_inhabitant": 2404729.476,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-10-05",
+       "pmmov_normalised": 0.381242607,
+       "copies_per_day_per_inhabitant": 3737903.293,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-10-12",
+       "pmmov_normalised": 0.220322116,
+       "copies_per_day_per_inhabitant": 4871407.646,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-10-19",
+       "pmmov_normalised": 0.292584495,
+       "copies_per_day_per_inhabitant": 2414739.026,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-10-26",
+       "pmmov_normalised": 0.401907983,
+       "copies_per_day_per_inhabitant": 6644536.997,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-11-02",
+       "pmmov_normalised": 0.492527773,
+       "copies_per_day_per_inhabitant": 5838304.386,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-11-09",
+       "pmmov_normalised": 0.466410573,
+       "copies_per_day_per_inhabitant": 5837605.188,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-11-16",
+       "pmmov_normalised": 0.377078169,
+       "copies_per_day_per_inhabitant": 4666767.773,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-11-23",
+       "pmmov_normalised": null,
+       "copies_per_day_per_inhabitant": 4181130.273,
+       "category": "Positive sample"
+      }
+     ]
+    },
+    "Orebro": {
+     "SARS CoV-2": [
+      {
+       "week_of": "2026-04-20",
+       "pmmov_normalised": 0.067586096,
+       "copies_per_day_per_inhabitant": 2803031.839,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-04-27",
+       "pmmov_normalised": 0.092345206,
+       "copies_per_day_per_inhabitant": 1123191.376,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-05-04",
+       "pmmov_normalised": 0.037678559,
+       "copies_per_day_per_inhabitant": 1113888.945,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-05-11",
+       "pmmov_normalised": 0.030706392,
+       "copies_per_day_per_inhabitant": 976061.2019,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-05-18",
+       "pmmov_normalised": 0.028848039,
+       "copies_per_day_per_inhabitant": 978779.5505,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-05-25",
+       "pmmov_normalised": 0.027239028,
+       "copies_per_day_per_inhabitant": null,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-06-01",
+       "pmmov_normalised": 0.018283276,
+       "copies_per_day_per_inhabitant": 741437.0955,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-06-15",
+       "pmmov_normalised": 0.017747937,
+       "copies_per_day_per_inhabitant": 591830.325,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-06-29",
+       "pmmov_normalised": 0.017882591,
+       "copies_per_day_per_inhabitant": 503475.8447,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-07-13",
+       "pmmov_normalised": 0.048589095,
+       "copies_per_day_per_inhabitant": 812229.6678,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-07-27",
+       "pmmov_normalised": 0.040011306,
+       "copies_per_day_per_inhabitant": 1255380.013,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-08-10",
+       "pmmov_normalised": 0.071224795,
+       "copies_per_day_per_inhabitant": 2793321.728,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-08-24",
+       "pmmov_normalised": 0.178488839,
+       "copies_per_day_per_inhabitant": 818691.9708,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-09-07",
+       "pmmov_normalised": 0.093979653,
+       "copies_per_day_per_inhabitant": 860176.6423,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-09-14",
+       "pmmov_normalised": 0.058282319,
+       "copies_per_day_per_inhabitant": 767122.6277,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-09-28",
+       "pmmov_normalised": 0.17616733,
+       "copies_per_day_per_inhabitant": 760475.9124,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-10-05",
+       "pmmov_normalised": 0.88582251,
+       "copies_per_day_per_inhabitant": 2132771.632,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-10-19",
+       "pmmov_normalised": 0.39688102,
+       "copies_per_day_per_inhabitant": 4576101.849,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-10-26",
+       "pmmov_normalised": 1.02393805,
+       "copies_per_day_per_inhabitant": 3274230.941,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-11-09",
+       "pmmov_normalised": 0.782136526,
+       "copies_per_day_per_inhabitant": 2412190.909,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-11-23",
+       "pmmov_normalised": null,
+       "copies_per_day_per_inhabitant": 8831502.611,
+       "category": "Positive sample"
+      }
+     ]
+    },
+    "Ostersund": {
+     "SARS CoV-2": [
+      {
+       "week_of": "2026-04-20",
+       "pmmov_normalised": 0.12636539,
+       "copies_per_day_per_inhabitant": 2803666.902,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-04-27",
+       "pmmov_normalised": 0.044076614,
+       "copies_per_day_per_inhabitant": 1179442.569,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-05-04",
+       "pmmov_normalised": 0.024435004,
+       "copies_per_day_per_inhabitant": 738569.3353,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-05-11",
+       "pmmov_normalised": 0.022856695,
+       "copies_per_day_per_inhabitant": 785498.5424,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-05-18",
+       "pmmov_normalised": 0.016302551,
+       "copies_per_day_per_inhabitant": null,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-05-25",
+       "pmmov_normalised": 0.020462952,
+       "copies_per_day_per_inhabitant": null,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-06-01",
+       "pmmov_normalised": 0.0,
+       "copies_per_day_per_inhabitant": 0.0,
+       "category": "Negative sample"
+      },
+      {
+       "week_of": "2026-06-15",
+       "pmmov_normalised": 0.050765136,
+       "copies_per_day_per_inhabitant": 1114808.335,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-06-29",
+       "pmmov_normalised": 0.044128804,
+       "copies_per_day_per_inhabitant": 1049209.617,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-07-27",
+       "pmmov_normalised": 0.063580431,
+       "copies_per_day_per_inhabitant": 2396543.178,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-08-10",
+       "pmmov_normalised": 0.0,
+       "copies_per_day_per_inhabitant": 0.0,
+       "category": "Negative sample"
+      },
+      {
+       "week_of": "2026-08-24",
+       "pmmov_normalised": 0.467797723,
+       "copies_per_day_per_inhabitant": 1402068.148,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-08-31",
+       "pmmov_normalised": 0.322984624,
+       "copies_per_day_per_inhabitant": 1714498.148,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-09-07",
+       "pmmov_normalised": 0.137336745,
+       "copies_per_day_per_inhabitant": 1116677.037,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-09-14",
+       "pmmov_normalised": 0.158434023,
+       "copies_per_day_per_inhabitant": 1079287.778,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-09-21",
+       "pmmov_normalised": 0.202192581,
+       "copies_per_day_per_inhabitant": 1600469.63,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-09-28",
+       "pmmov_normalised": 0.316696424,
+       "copies_per_day_per_inhabitant": 1263966.296,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-10-05",
+       "pmmov_normalised": 0.425742929,
+       "copies_per_day_per_inhabitant": 1734055.556,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-10-26",
+       "pmmov_normalised": 0.710272802,
+       "copies_per_day_per_inhabitant": 2468420.37,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-11-02",
+       "pmmov_normalised": 1.632658113,
+       "copies_per_day_per_inhabitant": 3492923.683,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-11-09",
+       "pmmov_normalised": 0.858311059,
+       "copies_per_day_per_inhabitant": 2868668.644,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-11-16",
+       "pmmov_normalised": 0.804888571,
+       "copies_per_day_per_inhabitant": 2971010.945,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-11-23",
+       "pmmov_normalised": null,
+       "copies_per_day_per_inhabitant": 5682293.866,
+       "category": "Positive sample"
+      }
+     ]
+    },
+    "Osthammar": {
+     "SARS CoV-2": [
+      {
+       "week_of": "2026-04-20",
+       "pmmov_normalised": 0.042153626,
+       "copies_per_day_per_inhabitant": 1323952.465,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-04-27",
+       "pmmov_normalised": 0.020506882,
+       "copies_per_day_per_inhabitant": 197122.2222,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-05-11",
+       "pmmov_normalised": 0.008581962,
+       "copies_per_day_per_inhabitant": 176537.7778,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-05-18",
+       "pmmov_normalised": 0.0,
+       "copies_per_day_per_inhabitant": 0.0,
+       "category": "Negative sample"
+      },
+      {
+       "week_of": "2026-05-25",
+       "pmmov_normalised": 0.0,
+       "copies_per_day_per_inhabitant": 0.0,
+       "category": "Negative sample"
+      },
+      {
+       "week_of": "2026-06-01",
+       "pmmov_normalised": 0.008787329,
+       "copies_per_day_per_inhabitant": 171653.3333,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-06-15",
+       "pmmov_normalised": 0.161152081,
+       "copies_per_day_per_inhabitant": 3709038.827,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-06-29",
+       "pmmov_normalised": 0.0,
+       "copies_per_day_per_inhabitant": 0.0,
+       "category": "Negative sample"
+      },
+      {
+       "week_of": "2026-07-13",
+       "pmmov_normalised": 0.0,
+       "copies_per_day_per_inhabitant": 0.0,
+       "category": "Negative sample"
+      },
+      {
+       "week_of": "2026-07-27",
+       "pmmov_normalised": null,
+       "copies_per_day_per_inhabitant": null,
+       "category": "Invalid sample"
+      },
+      {
+       "week_of": "2026-08-10",
+       "pmmov_normalised": 0.069495859,
+       "copies_per_day_per_inhabitant": 1282265.466,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-08-24",
+       "pmmov_normalised": 0.057111086,
+       "copies_per_day_per_inhabitant": 560315.5556,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-08-31",
+       "pmmov_normalised": 0.0,
+       "copies_per_day_per_inhabitant": 0.0,
+       "category": "Negative sample"
+      },
+      {
+       "week_of": "2026-09-07",
+       "pmmov_normalised": 0.135634425,
+       "copies_per_day_per_inhabitant": 558222.2222,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-09-21",
+       "pmmov_normalised": 0.476886945,
+       "copies_per_day_per_inhabitant": 2671763.707,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-09-28",
+       "pmmov_normalised": null,
+       "copies_per_day_per_inhabitant": 639164.4444,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-10-19",
+       "pmmov_normalised": 0.0,
+       "copies_per_day_per_inhabitant": 0.0,
+       "category": "Negative sample"
+      },
+      {
+       "week_of": "2026-10-26",
+       "pmmov_normalised": 0.0,
+       "copies_per_day_per_inhabitant": 0.0,
+       "category": "Negative sample"
+      },
+      {
+       "week_of": "2026-11-02",
+       "pmmov_normalised": 0.684642513,
+       "copies_per_day_per_inhabitant": 1014568.889,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-11-23",
+       "pmmov_normalised": null,
+       "copies_per_day_per_inhabitant": 0.0,
+       "category": "Negative sample"
+      }
+     ]
+    },
+    "Stockholm-Grodinge": {
+     "SARS CoV-2": [
+      {
+       "week_of": "2026-04-20",
+       "pmmov_normalised": 0.120158751,
+       "copies_per_day_per_inhabitant": 3436597.596,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-04-27",
+       "pmmov_normalised": 0.056512795,
+       "copies_per_day_per_inhabitant": 2084365.852,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-05-04",
+       "pmmov_normalised": 0.03484222,
+       "copies_per_day_per_inhabitant": 54295.50776,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-05-11",
+       "pmmov_normalised": 0.025350279,
+       "copies_per_day_per_inhabitant": 1051135.12,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-05-18",
+       "pmmov_normalised": 0.050769702,
+       "copies_per_day_per_inhabitant": 728602.4779,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-05-25",
+       "pmmov_normalised": 0.018292822,
+       "copies_per_day_per_inhabitant": null,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-06-01",
+       "pmmov_normalised": 0.010128117,
+       "copies_per_day_per_inhabitant": 525284.1024,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-06-15",
+       "pmmov_normalised": 0.0165309,
+       "copies_per_day_per_inhabitant": 997701.9451,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-07-13",
+       "pmmov_normalised": 0.038078348,
+       "copies_per_day_per_inhabitant": 2064405.314,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-07-27",
+       "pmmov_normalised": 0.027954374,
+       "copies_per_day_per_inhabitant": 1351033.327,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-08-10",
+       "pmmov_normalised": 0.102891022,
+       "copies_per_day_per_inhabitant": 574811.81,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-08-24",
+       "pmmov_normalised": 0.138345927,
+       "copies_per_day_per_inhabitant": 789860.1739,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-09-07",
+       "pmmov_normalised": 0.09165763,
+       "copies_per_day_per_inhabitant": 1504121.211,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-09-21",
+       "pmmov_normalised": 0.332482413,
+       "copies_per_day_per_inhabitant": 3414500.325,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-09-28",
+       "pmmov_normalised": 0.08202292,
+       "copies_per_day_per_inhabitant": 776972.5217,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-10-05",
+       "pmmov_normalised": 0.39721672,
+       "copies_per_day_per_inhabitant": 2812570.873,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-10-12",
+       "pmmov_normalised": 0.476978934,
+       "copies_per_day_per_inhabitant": 6742491.312,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-10-19",
+       "pmmov_normalised": 0.551703914,
+       "copies_per_day_per_inhabitant": 5718574.992,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-11-02",
+       "pmmov_normalised": 0.761528312,
+       "copies_per_day_per_inhabitant": 4489663.0,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-11-09",
+       "pmmov_normalised": 0.675497727,
+       "copies_per_day_per_inhabitant": 4227758.085,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-11-16",
+       "pmmov_normalised": 0.537079466,
+       "copies_per_day_per_inhabitant": 255608.354,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-11-23",
+       "pmmov_normalised": null,
+       "copies_per_day_per_inhabitant": 10212043.8,
+       "category": "Positive sample"
+      }
+     ]
+    },
+    "Stockholm-Kappala": {
+     "SARS CoV-2": [
+      {
+       "week_of": "2026-04-20",
+       "pmmov_normalised": 0.054946572,
+       "copies_per_day_per_inhabitant": 2171554.123,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-04-27",
+       "pmmov_normalised": 0.049802297,
+       "copies_per_day_per_inhabitant": 1812358.983,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-05-04",
+       "pmmov_normalised": 0.029568049,
+       "copies_per_day_per_inhabitant": 1413574.929,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-05-18",
+       "pmmov_normalised": 0.021849442,
+       "copies_per_day_per_inhabitant": 703007.0807,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-05-25",
+       "pmmov_normalised": 0.016240346,
+       "copies_per_day_per_inhabitant": null,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-06-01",
+       "pmmov_normalised": 0.013099853,
+       "copies_per_day_per_inhabitant": 520919.8214,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-06-15",
+       "pmmov_normalised": 0.024218079,
+       "copies_per_day_per_inhabitant": 1213301.126,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-06-29",
+       "pmmov_normalised": 0.006105192,
+       "copies_per_day_per_inhabitant": 183124.8,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-07-13",
+       "pmmov_normalised": 0.02304503,
+       "copies_per_day_per_inhabitant": 986601.4438,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-07-27",
+       "pmmov_normalised": 0.037177069,
+       "copies_per_day_per_inhabitant": 1577550.682,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-08-10",
+       "pmmov_normalised": 0.049374444,
+       "copies_per_day_per_inhabitant": 2526395.882,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-08-24",
+       "pmmov_normalised": 0.112898657,
+       "copies_per_day_per_inhabitant": 716221.44,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-08-31",
+       "pmmov_normalised": 0.08692482,
+       "copies_per_day_per_inhabitant": 808462.08,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-09-07",
+       "pmmov_normalised": 0.098034076,
+       "copies_per_day_per_inhabitant": 3826987.685,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-10-12",
+       "pmmov_normalised": 0.606649793,
+       "copies_per_day_per_inhabitant": 5982306.244,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-10-19",
+       "pmmov_normalised": 0.456127807,
+       "copies_per_day_per_inhabitant": 9517772.462,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-10-26",
+       "pmmov_normalised": 0.470515499,
+       "copies_per_day_per_inhabitant": 3472239.091,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-11-02",
+       "pmmov_normalised": 0.806997546,
+       "copies_per_day_per_inhabitant": 4467012.71,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-11-16",
+       "pmmov_normalised": 0.632878395,
+       "copies_per_day_per_inhabitant": 12544824.43,
+       "category": "Positive sample"
+      }
+     ]
+    },
+    "Umea": {
+     "SARS CoV-2": [
+      {
+       "week_of": "2026-04-20",
+       "pmmov_normalised": 0.080963492,
+       "copies_per_day_per_inhabitant": 3444871.394,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-04-27",
+       "pmmov_normalised": null,
+       "copies_per_day_per_inhabitant": null,
+       "category": "Invalid sample"
+      },
+      {
+       "week_of": "2026-05-04",
+       "pmmov_normalised": null,
+       "copies_per_day_per_inhabitant": null,
+       "category": "Invalid sample"
+      },
+      {
+       "week_of": "2026-05-18",
+       "pmmov_normalised": 0.0112392,
+       "copies_per_day_per_inhabitant": 226425.6881,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-05-25",
+       "pmmov_normalised": 0.010621531,
+       "copies_per_day_per_inhabitant": null,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-06-01",
+       "pmmov_normalised": 0.00914232,
+       "copies_per_day_per_inhabitant": 341426.6055,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-07-13",
+       "pmmov_normalised": 0.0,
+       "copies_per_day_per_inhabitant": 0.0,
+       "category": "Negative sample"
+      },
+      {
+       "week_of": "2026-07-27",
+       "pmmov_normalised": null,
+       "copies_per_day_per_inhabitant": 313410.3031,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-08-24",
+       "pmmov_normalised": 0.053760121,
+       "copies_per_day_per_inhabitant": 787304.5872,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-08-31",
+       "pmmov_normalised": 0.075800175,
+       "copies_per_day_per_inhabitant": 1380091.743,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-09-07",
+       "pmmov_normalised": 0.132793074,
+       "copies_per_day_per_inhabitant": 825906.422,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-09-14",
+       "pmmov_normalised": 0.036924261,
+       "copies_per_day_per_inhabitant": 804300.9174,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-09-21",
+       "pmmov_normalised": 0.070457697,
+       "copies_per_day_per_inhabitant": 1587050.453,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-09-28",
+       "pmmov_normalised": 0.206150709,
+       "copies_per_day_per_inhabitant": 2109306.802,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-10-12",
+       "pmmov_normalised": 0.280103565,
+       "copies_per_day_per_inhabitant": 4602457.844,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-10-19",
+       "pmmov_normalised": 0.347299667,
+       "copies_per_day_per_inhabitant": 5265013.451,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-11-09",
+       "pmmov_normalised": 0.338409736,
+       "copies_per_day_per_inhabitant": 2858730.546,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-11-16",
+       "pmmov_normalised": 0.475509391,
+       "copies_per_day_per_inhabitant": 7494533.838,
+       "category": "Positive sample"
+      }
+     ]
+    },
+    "Uppsala": {
+     "SARS CoV-2": [
+      {
+       "week_of": "2026-04-20",
+       "pmmov_normalised": 0.07781577,
+       "copies_per_day_per_inhabitant": 2454974.634,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-04-27",
+       "pmmov_normalised": 0.035560943,
+       "copies_per_day_per_inhabitant": 1328301.794,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-05-04",
+       "pmmov_normalised": 0.021787437,
+       "copies_per_day_per_inhabitant": 809824.8885,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-05-11",
+       "pmmov_normalised": 0.038786464,
+       "copies_per_day_per_inhabitant": 1524935.519,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-05-18",
+       "pmmov_normalised": 0.032743184,
+       "copies_per_day_per_inhabitant": 745895.8481,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-05-25",
+       "pmmov_normalised": 0.023385446,
+       "copies_per_day_per_inhabitant": null,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-06-01",
+       "pmmov_normalised": 0.02291364,
+       "copies_per_day_per_inhabitant": 581315.4109,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-06-15",
+       "pmmov_normalised": 0.006964754,
+       "copies_per_day_per_inhabitant": 215554.4241,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-06-29",
+       "pmmov_normalised": 0.055809307,
+       "copies_per_day_per_inhabitant": 1129449.464,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-07-13",
+       "pmmov_normalised": 0.027123719,
+       "copies_per_day_per_inhabitant": 758823.618,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-07-27",
+       "pmmov_normalised": 0.042672136,
+       "copies_per_day_per_inhabitant": 1404026.538,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-08-10",
+       "pmmov_normalised": 0.06127049,
+       "copies_per_day_per_inhabitant": 2174603.759,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-08-24",
+       "pmmov_normalised": 0.139548904,
+       "copies_per_day_per_inhabitant": 2371669.979,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-08-31",
+       "pmmov_normalised": 0.293925851,
+       "copies_per_day_per_inhabitant": 2549184.419,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-09-07",
+       "pmmov_normalised": 0.196129137,
+       "copies_per_day_per_inhabitant": 1717478.01,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-09-14",
+       "pmmov_normalised": 0.08350456,
+       "copies_per_day_per_inhabitant": 901492.356,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-09-21",
+       "pmmov_normalised": 0.150637902,
+       "copies_per_day_per_inhabitant": 1824897.564,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-09-28",
+       "pmmov_normalised": 0.181179128,
+       "copies_per_day_per_inhabitant": 823896.5445,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-10-05",
+       "pmmov_normalised": 0.406342357,
+       "copies_per_day_per_inhabitant": 2603055.532,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-10-12",
+       "pmmov_normalised": 0.806526725,
+       "copies_per_day_per_inhabitant": 4003100.948,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-10-19",
+       "pmmov_normalised": 0.440417324,
+       "copies_per_day_per_inhabitant": 5080383.793,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-10-26",
+       "pmmov_normalised": 0.771644037,
+       "copies_per_day_per_inhabitant": 3500856.336,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-11-02",
+       "pmmov_normalised": 1.124086076,
+       "copies_per_day_per_inhabitant": 3610339.192,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-11-09",
+       "pmmov_normalised": 0.715805594,
+       "copies_per_day_per_inhabitant": 3592138.641,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-11-16",
+       "pmmov_normalised": 1.209531591,
+       "copies_per_day_per_inhabitant": 9076365.851,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-11-23",
+       "pmmov_normalised": null,
+       "copies_per_day_per_inhabitant": 5656938.749,
+       "category": "Positive sample"
+      }
+     ]
+    },
+    "Vasteras": {
+     "SARS CoV-2": [
+      {
+       "week_of": "2026-04-20",
+       "pmmov_normalised": 0.086261639,
+       "copies_per_day_per_inhabitant": 2973457.601,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-04-27",
+       "pmmov_normalised": 0.023570615,
+       "copies_per_day_per_inhabitant": 638065.8675,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-05-04",
+       "pmmov_normalised": null,
+       "copies_per_day_per_inhabitant": null,
+       "category": "Invalid sample"
+      },
+      {
+       "week_of": "2026-05-11",
+       "pmmov_normalised": 0.020559812,
+       "copies_per_day_per_inhabitant": 581179.9064,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-05-18",
+       "pmmov_normalised": 0.004722826,
+       "copies_per_day_per_inhabitant": 250967.2069,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-05-25",
+       "pmmov_normalised": 0.025517102,
+       "copies_per_day_per_inhabitant": null,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-06-01",
+       "pmmov_normalised": 0.051650683,
+       "copies_per_day_per_inhabitant": 1347022.629,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-06-15",
+       "pmmov_normalised": 0.028279949,
+       "copies_per_day_per_inhabitant": 455700.0,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-06-29",
+       "pmmov_normalised": 0.038066669,
+       "copies_per_day_per_inhabitant": 579648.033,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-07-13",
+       "pmmov_normalised": 0.012658002,
+       "copies_per_day_per_inhabitant": 161017.0345,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-07-27",
+       "pmmov_normalised": 0.020353966,
+       "copies_per_day_per_inhabitant": 483630.5906,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-08-10",
+       "pmmov_normalised": 0.037844518,
+       "copies_per_day_per_inhabitant": 1187429.941,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-08-31",
+       "pmmov_normalised": 0.150831854,
+       "copies_per_day_per_inhabitant": 1722208.258,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-09-07",
+       "pmmov_normalised": 0.050388782,
+       "copies_per_day_per_inhabitant": 1217978.587,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-09-14",
+       "pmmov_normalised": 0.07415439,
+       "copies_per_day_per_inhabitant": 783960.5517,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-09-21",
+       "pmmov_normalised": 0.110849155,
+       "copies_per_day_per_inhabitant": 1603718.671,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-09-28",
+       "pmmov_normalised": 0.0,
+       "copies_per_day_per_inhabitant": 0.0,
+       "category": "Negative sample"
+      },
+      {
+       "week_of": "2026-10-05",
+       "pmmov_normalised": 0.240257197,
+       "copies_per_day_per_inhabitant": 1421408.898,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-10-12",
+       "pmmov_normalised": 0.525469108,
+       "copies_per_day_per_inhabitant": 4178666.792,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-10-19",
+       "pmmov_normalised": 0.247175766,
+       "copies_per_day_per_inhabitant": 1898944.284,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-11-02",
+       "pmmov_normalised": 0.599769949,
+       "copies_per_day_per_inhabitant": 2589687.409,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-11-09",
+       "pmmov_normalised": 0.600492894,
+       "copies_per_day_per_inhabitant": 3846580.027,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-11-16",
+       "pmmov_normalised": 0.789930818,
+       "copies_per_day_per_inhabitant": 7330227.299,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-11-23",
+       "pmmov_normalised": null,
+       "copies_per_day_per_inhabitant": 8328017.043,
+       "category": "Positive sample"
+      }
+     ]
+    },
+    "Stockholm-Henriksdal": {
+     "SARS CoV-2": [
+      {
+       "week_of": "2026-04-27",
+       "pmmov_normalised": 0.027127516,
+       "copies_per_day_per_inhabitant": 1958258.72,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-05-04",
+       "pmmov_normalised": 0.012694147,
+       "copies_per_day_per_inhabitant": null,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-05-11",
+       "pmmov_normalised": 0.017154652,
+       "copies_per_day_per_inhabitant": 1035269.16,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-06-15",
+       "pmmov_normalised": 0.021149751,
+       "copies_per_day_per_inhabitant": 1323500.926,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-06-29",
+       "pmmov_normalised": 0.00605876,
+       "copies_per_day_per_inhabitant": 237657.6286,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-07-13",
+       "pmmov_normalised": 0.035544669,
+       "copies_per_day_per_inhabitant": 1673896.572,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-07-27",
+       "pmmov_normalised": 0.022876764,
+       "copies_per_day_per_inhabitant": 1313060.536,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-08-10",
+       "pmmov_normalised": 0.040167577,
+       "copies_per_day_per_inhabitant": 2851612.026,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-08-24",
+       "pmmov_normalised": 0.073900593,
+       "copies_per_day_per_inhabitant": 941714.5177,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-08-31",
+       "pmmov_normalised": 0.102156208,
+       "copies_per_day_per_inhabitant": 4312291.667,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-09-28",
+       "pmmov_normalised": 0.084402985,
+       "copies_per_day_per_inhabitant": 2822083.707,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-10-05",
+       "pmmov_normalised": 0.211100463,
+       "copies_per_day_per_inhabitant": 5467496.103,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-10-26",
+       "pmmov_normalised": 0.467831291,
+       "copies_per_day_per_inhabitant": 9642859.998,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-11-02",
+       "pmmov_normalised": 0.474937014,
+       "copies_per_day_per_inhabitant": 2399003.86,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-11-09",
+       "pmmov_normalised": 0.638759646,
+       "copies_per_day_per_inhabitant": 7515654.705,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-11-16",
+       "pmmov_normalised": 0.537369593,
+       "copies_per_day_per_inhabitant": 21607464.86,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-11-23",
+       "pmmov_normalised": null,
+       "copies_per_day_per_inhabitant": 7093000.931,
+       "category": "Positive sample"
+      }
+     ]
+    },
+    "Stockholm-Bromma": {
+     "SARS CoV-2": [
+      {
+       "week_of": "2026-05-11",
+       "pmmov_normalised": 0.018375284,
+       "copies_per_day_per_inhabitant": 695261.9546,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-05-18",
+       "pmmov_normalised": 0.01114699,
+       "copies_per_day_per_inhabitant": 424068.7175,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-06-01",
+       "pmmov_normalised": 0.024985344,
+       "copies_per_day_per_inhabitant": 746510.4545,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-06-15",
+       "pmmov_normalised": 0.018987813,
+       "copies_per_day_per_inhabitant": 728773.2555,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-06-29",
+       "pmmov_normalised": 0.02248332,
+       "copies_per_day_per_inhabitant": 956802.8354,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-07-13",
+       "pmmov_normalised": 0.026537494,
+       "copies_per_day_per_inhabitant": 1199009.057,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-07-27",
+       "pmmov_normalised": 0.061717396,
+       "copies_per_day_per_inhabitant": 1862011.95,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-08-10",
+       "pmmov_normalised": 0.046333249,
+       "copies_per_day_per_inhabitant": 2839788.508,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-09-07",
+       "pmmov_normalised": 0.096795787,
+       "copies_per_day_per_inhabitant": 1039637.345,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-09-14",
+       "pmmov_normalised": 0.091427802,
+       "copies_per_day_per_inhabitant": 875276.3381,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-09-21",
+       "pmmov_normalised": 0.119343997,
+       "copies_per_day_per_inhabitant": 850696.3921,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-09-28",
+       "pmmov_normalised": 0.272641033,
+       "copies_per_day_per_inhabitant": 3122818.655,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-10-05",
+       "pmmov_normalised": 0.435916801,
+       "copies_per_day_per_inhabitant": 1965676.794,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-10-12",
+       "pmmov_normalised": null,
+       "copies_per_day_per_inhabitant": null,
+       "category": "Invalid sample"
+      },
+      {
+       "week_of": "2026-10-19",
+       "pmmov_normalised": 0.541328977,
+       "copies_per_day_per_inhabitant": 2858642.237,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-10-26",
+       "pmmov_normalised": 0.48742702,
+       "copies_per_day_per_inhabitant": 3935751.305,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-11-09",
+       "pmmov_normalised": 1.168841691,
+       "copies_per_day_per_inhabitant": 3754668.684,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-11-16",
+       "pmmov_normalised": 0.790151414,
+       "copies_per_day_per_inhabitant": null,
+       "category": "Positive sample"
+      },
+      {
+       "week_of": "2026-11-23",
+       "pmmov_normalised": null,
+       "copies_per_day_per_inhabitant": 4745541.688,
+       "category": "Positive sample"
+      }
+     ]
+    }
+   },
+   "latest_by_site": {
+    "Gavle": {
+     "week_of": "2026-11-09",
+     "pmmov_normalised": 0.923553265
+    },
+    "Goteborg": {
+     "week_of": "2026-11-16",
+     "pmmov_normalised": 0.726554789
+    },
+    "Helsingborg": {
+     "week_of": "2026-11-09",
+     "pmmov_normalised": 0.447732183
+    },
+    "Jonkoping": {
+     "week_of": "2026-11-16",
+     "pmmov_normalised": 0.58620685
+    },
+    "Kalmar": {
+     "week_of": "2026-11-16",
+     "pmmov_normalised": 0.345970504
+    },
+    "Karlstad": {
+     "week_of": "2026-11-16",
+     "pmmov_normalised": 1.03142371
+    },
+    "Linkoping": {
+     "week_of": "2026-11-16",
+     "pmmov_normalised": 0.396876156
+    },
+    "Lulea": {
+     "week_of": "2026-11-16",
+     "pmmov_normalised": 0.705358459
+    },
+    "Malmo": {
+     "week_of": "2026-11-16",
+     "pmmov_normalised": 0.377078169
+    },
+    "Orebro": {
+     "week_of": "2026-11-09",
+     "pmmov_normalised": 0.782136526
+    },
+    "Ostersund": {
+     "week_of": "2026-11-16",
+     "pmmov_normalised": 0.804888571
+    },
+    "Osthammar": {
+     "week_of": "2026-11-02",
+     "pmmov_normalised": 0.684642513
+    },
+    "Stockholm-Bromma": {
+     "week_of": "2026-11-16",
+     "pmmov_normalised": 0.790151414
+    },
+    "Stockholm-Grodinge": {
+     "week_of": "2026-11-16",
+     "pmmov_normalised": 0.537079466
+    },
+    "Stockholm-Henriksdal": {
+     "week_of": "2026-11-16",
+     "pmmov_normalised": 0.537369593
+    },
+    "Stockholm-Kappala": {
+     "week_of": "2026-11-16",
+     "pmmov_normalised": 0.632878395
+    },
+    "Umea": {
+     "week_of": "2026-11-16",
+     "pmmov_normalised": 0.475509391
+    },
+    "Uppsala": {
+     "week_of": "2026-11-16",
+     "pmmov_normalised": 1.209531591
+    },
+    "Vasteras": {
+     "week_of": "2026-11-16",
+     "pmmov_normalised": 0.789930818
+    }
+   },
+   "median_across_sites": {
+    "week_of": "2026-11-16",
+    "sites": 15,
+    "of_sites": 19,
+    "pmmov_normalised": 0.632878395
+   },
+   "notes": [
+    "pmmov_normalised = virus copies / PMMoV copies x 1000: a proxy for how many people shed the virus, comparable over time within a site. Do not compare its size between viruses.",
+    "copies_per_day_per_inhabitant corrects for flow and population and is the best measure to compare sites; it can lag behind.",
+    "'Negative sample' = not detected (reported as 0). 'Invalid sample' = failed QC: ignore it.",
+    "Data are preliminary and may be revised. Latest sampling week: 2026-11-23; its normalised values may still be missing (NA).",
+    "Sites are treatment plants: Stockholm has four (Bromma, Grödinge, Henriksdal, Käppala). Place names are written without å/ä/ö (Goteborg, Malmo).",
+    "This dataset starts 2023-09-11. Uppsala data from 2020 onward are in the 'historic-sarscov2-wastewater' / 'historic-influenza' dashboards (read_dataset)."
+   ],
+   "dataset": "https://www.pathogens.se/media/dashboard_data/data_2026-11-30.csv",
+   "doi": "https://doi.org/10.17044/scilifelab.14256317",
+   "source": "SLU-SEEC wastewater surveillance, via the Swedish Pathogens Portal (CC BY 4.0)",
+   "retrieved": "2026-12-01"
+  },
+  "topology": {
+   "predictions": [
+    {
+     "id": "Q9BYF1",
+     "length": 805,
+     "transmembrane_count": 1,
+     "signal_peptide": {
+      "cleaved_after": 19,
+      "h_region": [
+       4,
+       14
+      ]
+     },
+     "n_terminus": "non-cytoplasmic",
+     "helices": [
+      {
+       "start": 741,
+       "end": 765,
+       "length": 25,
+       "from": "non-cytoplasmic",
+       "to": "cytoplasmic"
+      }
+     ],
+     "topology": "n4-14c19/20o741-765i",
+     "summary": "Single-pass membrane protein with a cleaved signal peptide (after residue 19); the mature N-terminus is non-cytoplasmic (type I).",
+     "warnings": [
+      "Disagrees with UniProt. UniProt's evidence for its annotation: ['sequence analysis (prediction)']. A UniProt 'sequence analysis' annotation is itself a prediction; 'experimental' or 'structure' is stronger evidence."
+     ],
+     "uniprot": {
+      "entry": "ACE2_HUMAN",
+      "protein": "Angiotensin-converting enzyme 2",
+      "organism": "Homo sapiens",
+      "transmembrane_helices": 1,
+      "beta_strands": 0,
+      "signal_peptide_end": 17,
+      "evidence": [
+       "sequence analysis (prediction)"
+      ]
+     },
+     "agreement": {
+      "transmembrane_count": true,
+      "signal_peptide": true,
+      "cleavage_site": false
+     }
+    }
+   ],
+   "notes": [
+    "UniProt sequences are the canonical isoform."
+   ],
+   "method": "Phobius (normal prediction)",
+   "server": "https://phobius.sbc.su.se",
+   "citation": "Käll L, Krogh A, Sonnhammer ELL (2004). A combined transmembrane topology and signal peptide prediction method. J Mol Biol 338:1027-1036. doi:10.1016/j.jmb.2004.03.016"
+  },
+  "genomes": {
+   "pathogen": {
+    "query": "SARS-CoV-2",
+    "found": true,
+    "taxon_id": "2697049",
+    "scientific_name": "Severe acute respiratory syndrome coronavirus 2",
+    "rank": "no rank",
+    "lineage": "Viruses; Riboviria; Orthornavirae; Pisuviricota; Pisoniviricetes; Nidovirales; Cornidovirineae; Coronaviridae; Orthocoronavirinae; Betacoronavirus; Sarbecovirus; Betacoronavirus pandemicum",
+    "warnings": [
+     "'SARS-CoV-2' matched as a common name or synonym of Severe acute respiratory syndrome coronavirus 2."
+    ]
+   },
+   "counts": {
+    "sequences": 1114,
+    "analyses": 21,
+    "raw_reads": 333,
+    "samples": 337,
+    "assemblies": 0
+   },
+   "notes": [
+    "'SARS-CoV-2' matched as a common name or synonym of Severe acute respiratory syndrome coronavirus 2.",
+    "Swedish SARS-CoV-2 genomes were mainly shared via GISAID, not ENA, so ENA counts are a small fraction of what was sequenced. SARS-CoV-2 sequences sit in ENA's separate COVID-19 index (used automatically).",
+    "Counts are public ENA records whose country field says Sweden (tag:pathogen), as on the portal's Genomic data page. Records without a country, or submitted under another country, are not included. One isolate can appear as a sample, a read set, an assembly and sequences: do not add the data types together."
+   ],
+   "source": "ENA via EBI Search (as used by the Swedish Pathogens Portal)",
+   "query": "(country:\"Sweden\") AND tag:pathogen AND scientific_name:\"Severe acute respiratory syndrome coronavirus 2\"",
+   "retrieved": "2026-12-01"
+  },
+  "network": {
+   "parameters": {
+    "species": "9606 (Homo sapiens, Evidence)",
+    "algorithm": "group",
+    "ppv_cutoff": 0.8,
+    "depth": 1,
+    "nodes_per_step": 10,
+    "common_neighbour_priority": true,
+    "direction_llr_threshold": 1.0
+   },
+   "query": {
+    "resolved": [
+     {
+      "input": "ACE2",
+      "uniprot": "Q9BYF1",
+      "uniprot_entry": "ACE2_HUMAN",
+      "protein_name": "Angiotensin-converting enzyme 2",
+      "matched_as": "Gene_Symbol"
+     }
+    ],
+    "not_found": []
+   },
+   "summary": {
+    "genes": 11,
+    "query_genes": 1,
+    "links": 20,
+    "directed": 0,
+    "known": 5,
+    "predicted_or_other_class": 15
+   },
+   "genes": [
+    {
+     "gene": "ACE2",
+     "uniprot": "Q9BYF1",
+     "ensembl": "ENSG00000130234",
+     "query": true,
+     "degree": 10,
+     "qlinks": 0,
+     "description": "ACE2_HUMAN Angiotensin-converting enzyme 2"
+    },
+    {
+     "gene": "ITGB1",
+     "uniprot": "P05556",
+     "ensembl": "ENSG00000150093",
+     "query": false,
+     "degree": 7,
+     "qlinks": 1,
+     "description": "ITB1_HUMAN Integrin beta-1"
+    },
+    {
+     "gene": "FN1",
+     "uniprot": "P02751",
+     "ensembl": "ENSG00000115414",
+     "query": false,
+     "degree": 5,
+     "qlinks": 1,
+     "description": "FINC_HUMAN Fibronectin"
+    },
+    {
+     "gene": "PDZK1",
+     "uniprot": "Q5T2W1",
+     "ensembl": "ENSG00000174827",
+     "query": false,
+     "degree": 3,
+     "qlinks": 1,
+     "description": "NHRF3_HUMAN Na(+)/H(+) exchange regulatory cofactor NHE-RF3"
+    },
+    {
+     "gene": "NHERF1",
+     "uniprot": "O14745",
+     "ensembl": "ENSG00000109062",
+     "query": false,
+     "degree": 3,
+     "qlinks": 1,
+     "description": "NHRF1_HUMAN Na(+)/H(+) exchange regulatory cofactor NHE-RF1"
+    },
+    {
+     "gene": "MDM2",
+     "uniprot": "Q00987",
+     "ensembl": "ENSG00000135679",
+     "query": false,
+     "degree": 3,
+     "qlinks": 1,
+     "description": "MDM2_HUMAN E3 ubiquitin-protein ligase Mdm2"
+    },
+    {
+     "gene": "PTPN3",
+     "uniprot": "P26045",
+     "ensembl": "ENSG00000070159",
+     "query": false,
+     "degree": 2,
+     "qlinks": 1,
+     "description": "PTN3_HUMAN Tyrosine-protein phosphatase non-receptor type 3"
+    },
+    {
+     "gene": "TMPRSS2",
+     "uniprot": "O15393",
+     "ensembl": "ENSG00000184012",
+     "query": false,
+     "degree": 2,
+     "qlinks": 1,
+     "description": "TMPS2_HUMAN Transmembrane protease serine 2"
+    },
+    {
+     "gene": "KNG1",
+     "uniprot": "P01042",
+     "ensembl": "ENSG00000113889",
+     "query": false,
+     "degree": 2,
+     "qlinks": 1,
+     "description": "KNG1_HUMAN Kininogen-1"
+    },
+    {
+     "gene": "TRPV2",
+     "uniprot": "Q9Y5S1",
+     "ensembl": "ENSG00000187688",
+     "query": false,
+     "degree": 2,
+     "qlinks": 1,
+     "description": "TRPV2_HUMAN Transient receptor potential cation channel subfamily V member 2"
+    },
+    {
+     "gene": "SLC6A19",
+     "uniprot": "Q695T7",
+     "ensembl": "ENSG00000174358",
+     "query": false,
+     "degree": 1,
+     "qlinks": 1,
+     "description": "S6A19_HUMAN Sodium-dependent neutral amino acid transporter B(0)AT1"
+    }
+   ],
+   "links": [
+    {
+     "gene_a": "SLC6A19",
+     "direction": "--",
+     "gene_b": "ACE2",
+     "link_class": "Regulatory",
+     "ppv": 0.998,
+     "fbs": 5.153,
+     "status": "known (other class)",
+     "top_evidence": [
+      {
+       "code": "PIN",
+       "name": "physical interaction",
+       "llr": 4.557
+      },
+      {
+       "code": "SCL",
+       "name": "subcellular co-localization",
+       "llr": 0.677
+      }
+     ],
+     "top_source_species": [
+      {
+       "code": "MMU",
+       "name": "mouse",
+       "llr": 2.964
+      },
+      {
+       "code": "HSA",
+       "name": "human",
+       "llr": 2.189
+      }
+     ]
+    },
+    {
+     "gene_a": "ACE2",
+     "direction": "--",
+     "gene_b": "TRPV2",
+     "link_class": "Regulatory",
+     "ppv": 0.996,
+     "fbs": 4.481,
+     "status": "known (other class)",
+     "top_evidence": [
+      {
+       "code": "PIN",
+       "name": "physical interaction",
+       "llr": 4.557
+      },
+      {
+       "code": "PHP",
+       "name": "phylogenetic profile",
+       "llr": 0.158
+      },
+      {
+       "code": "TFB",
+       "name": "shared TF binding",
+       "llr": 0.016
+      }
+     ],
+     "top_source_species": [
+      {
+       "code": "MMU",
+       "name": "mouse",
+       "llr": 2.977
+      },
+      {
+       "code": "HSA",
+       "name": "human",
+       "llr": 1.504
+      }
+     ]
+    },
+    {
+     "gene_a": "PDZK1",
+     "direction": "--",
+     "gene_b": "NHERF1",
+     "link_class": "Regulatory",
+     "ppv": 0.987,
+     "fbs": 3.454,
+     "status": "known (other class)",
+     "top_evidence": [
+      {
+       "code": "PIN",
+       "name": "physical interaction",
+       "llr": 2.052
+      },
+      {
+       "code": "SCL",
+       "name": "subcellular co-localization",
+       "llr": 0.744
+      },
+      {
+       "code": "PHP",
+       "name": "phylogenetic profile",
+       "llr": 0.5
+      }
+     ],
+     "top_source_species": [
+      {
+       "code": "HSA",
+       "name": "human",
+       "llr": 2.897
+      },
+      {
+       "code": "MMU",
+       "name": "mouse",
+       "llr": 0.557
+      }
+     ]
+    },
+    {
+     "gene_a": "ITGB1",
+     "direction": "--",
+     "gene_b": "FN1",
+     "link_class": "PPI",
+     "ppv": 0.978,
+     "fbs": 7.576,
+     "status": "known",
+     "top_evidence": [
+      {
+       "code": "PIN",
+       "name": "physical interaction",
+       "llr": 2.912
+      },
+      {
+       "code": "PEX",
+       "name": "protein co-expression",
+       "llr": 2.68
+      },
+      {
+       "code": "MEX",
+       "name": "mRNA co-expression",
+       "llr": 1.612
+      }
+     ],
+     "top_source_species": [
+      {
+       "code": "HSA",
+       "name": "human",
+       "llr": 6.104
+      },
+      {
+       "code": "MMU",
+       "name": "mouse",
+       "llr": 1.472
+      }
+     ]
+    },
+    {
+     "gene_a": "PDZK1",
+     "direction": "--",
+     "gene_b": "ACE2",
+     "link_class": "Regulatory",
+     "ppv": 0.976,
+     "fbs": 2.961,
+     "status": "known (other class)",
+     "top_evidence": [
+      {
+       "code": "PIN",
+       "name": "physical interaction",
+       "llr": 1.593
+      },
+      {
+       "code": "SCL",
+       "name": "subcellular co-localization",
+       "llr": 0.722
+      },
+      {
+       "code": "PHP",
+       "name": "phylogenetic profile",
+       "llr": 0.349
+      }
+     ],
+     "top_source_species": [
+      {
+       "code": "HSA",
+       "name": "human",
+       "llr": 2.899
+      },
+      {
+       "code": "MMU",
+       "name": "mouse",
+       "llr": 0.191
+      }
+     ]
+    },
+    {
+     "gene_a": "ACE2",
+     "direction": "--",
+     "gene_b": "NHERF1",
+     "link_class": "Signaling",
+     "ppv": 0.968,
+     "fbs": 3.054,
+     "status": "known (other class)",
+     "top_evidence": [
+      {
+       "code": "PIN",
+       "name": "physical interaction",
+       "llr": 2.067
+      },
+      {
+       "code": "PHP",
+       "name": "phylogenetic profile",
+       "llr": 0.511
+      },
+      {
+       "code": "SCL",
+       "name": "subcellular co-localization",
+       "llr": 0.344
+      }
+     ],
+     "top_source_species": [
+      {
+       "code": "HSA",
+       "name": "human",
+       "llr": 2.922
+      },
+      {
+       "code": "BTA",
+       "name": "cow",
+       "llr": 0.224
+      }
+     ]
+    },
+    {
+     "gene_a": "ACE2",
+     "direction": "--",
+     "gene_b": "ITGB1",
+     "link_class": "Signaling",
+     "ppv": 0.966,
+     "fbs": 2.978,
+     "status": "known (other class)",
+     "top_evidence": [
+      {
+       "code": "PIN",
+       "name": "physical interaction",
+       "llr": 2.067
+      },
+      {
+       "code": "PHP",
+       "name": "phylogenetic profile",
+       "llr": 0.721
+      },
+      {
+       "code": "SCL",
+       "name": "subcellular co-localization",
+       "llr": 0.311
+      }
+     ],
+     "top_source_species": [
+      {
+       "code": "HSA",
+       "name": "human",
+       "llr": 3.136
+      }
+     ]
+    },
+    {
+     "gene_a": "ACE2",
+     "direction": "--",
+     "gene_b": "KNG1",
+     "link_class": "Regulatory",
+     "ppv": 0.964,
+     "fbs": 2.641,
+     "status": "known (other class)",
+     "top_evidence": [
+      {
+       "code": "PIN",
+       "name": "physical interaction",
+       "llr": 1.593
+      },
+      {
+       "code": "SCL",
+       "name": "subcellular co-localization",
+       "llr": 0.915
+      },
+      {
+       "code": "TFB",
+       "name": "shared TF binding",
+       "llr": 0.233
+      }
+     ],
+     "top_source_species": [
+      {
+       "code": "HSA",
+       "name": "human",
+       "llr": 2.626
+      },
+      {
+       "code": "MMU",
+       "name": "mouse",
+       "llr": 0.015
+      }
+     ]
+    },
+    {
+     "gene_a": "ACE2",
+     "direction": "--",
+     "gene_b": "FN1",
+     "link_class": "Regulatory",
+     "ppv": 0.963,
+     "fbs": 2.613,
+     "status": "known (other class)",
+     "top_evidence": [
+      {
+       "code": "PIN",
+       "name": "physical interaction",
+       "llr": 1.593
+      },
+      {
+       "code": "SCL",
+       "name": "subcellular co-localization",
+       "llr": 0.765
+      },
+      {
+       "code": "PHP",
+       "name": "phylogenetic profile",
+       "llr": 0.227
+      }
+     ],
+     "top_source_species": [
+      {
+       "code": "HSA",
+       "name": "human",
+       "llr": 2.505
+      },
+      {
+       "code": "MMU",
+       "name": "mouse",
+       "llr": 0.108
+      }
+     ]
+    },
+    {
+     "gene_a": "PTPN3",
+     "direction": "--",
+     "gene_b": "ACE2",
+     "link_class": "Signaling",
+     "ppv": 0.961,
+     "fbs": 2.854,
+     "status": "predicted",
+     "top_evidence": [
+      {
+       "code": "PIN",
+       "name": "physical interaction",
+       "llr": 2.067
+      },
+      {
+       "code": "PHP",
+       "name": "phylogenetic profile",
+       "llr": 0.598
+      },
+      {
+       "code": "MEX",
+       "name": "mRNA co-expression",
+       "llr": 0.1
+      }
+     ],
+     "top_source_species": [
+      {
+       "code": "HSA",
+       "name": "human",
+       "llr": 2.925
+      },
+      {
+       "code": "MMU",
+       "name": "mouse",
+       "llr": 0.032
+      }
+     ]
+    },
+    {
+     "gene_a": "ACE2",
+     "direction": "--",
+     "gene_b": "MDM2",
+     "link_class": "Signaling",
+     "ppv": 0.96,
+     "fbs": 2.825,
+     "status": "predicted",
+     "top_evidence": [
+      {
+       "code": "PIN",
+       "name": "physical interaction",
+       "llr": 2.067
+      },
+      {
+       "code": "PHP",
+       "name": "phylogenetic profile",
+       "llr": 0.453
+      },
+      {
+       "code": "SCL",
+       "name": "subcellular co-localization",
+       "llr": 0.191
+      }
+     ],
+     "top_source_species": [
+      {
+       "code": "HSA",
+       "name": "human",
+       "llr": 2.751
+      },
+      {
+       "code": "MMU",
+       "name": "mouse",
+       "llr": 0.074
+      }
+     ]
+    },
+    {
+     "gene_a": "ACE2",
+     "direction": "--",
+     "gene_b": "TMPRSS2",
+     "link_class": "Signaling",
+     "ppv": 0.959,
+     "fbs": 2.805,
+     "status": "known (other class)",
+     "top_evidence": [
+      {
+       "code": "PIN",
+       "name": "physical interaction",
+       "llr": 2.067
+      },
+      {
+       "code": "PHP",
+       "name": "phylogenetic profile",
+       "llr": 0.581
+      },
+      {
+       "code": "SCL",
+       "name": "subcellular co-localization",
+       "llr": 0.401
+      }
+     ],
+     "top_source_species": [
+      {
+       "code": "HSA",
+       "name": "human",
+       "llr": 3.03
+      }
+     ]
+    },
+    {
+     "gene_a": "TMPRSS2",
+     "direction": "--",
+     "gene_b": "ITGB1",
+     "link_class": "Signaling",
+     "ppv": 0.907,
+     "fbs": 2.014,
+     "status": "predicted",
+     "top_evidence": [
+      {
+       "code": "PIN",
+       "name": "physical interaction",
+       "llr": 1.216
+      },
+      {
+       "code": "PHP",
+       "name": "phylogenetic profile",
+       "llr": 0.659
+      },
+      {
+       "code": "SCL",
+       "name": "subcellular co-localization",
+       "llr": 0.154
+      }
+     ],
+     "top_source_species": [
+      {
+       "code": "HSA",
+       "name": "human",
+       "llr": 2.059
+      },
+      {
+       "code": "MMU",
+       "name": "mouse",
+       "llr": 0.092
+      }
+     ]
+    },
+    {
+     "gene_a": "PTPN3",
+     "direction": "--",
+     "gene_b": "ITGB1",
+     "link_class": "Signaling",
+     "ppv": 0.906,
+     "fbs": 2.006,
+     "status": "predicted",
+     "top_evidence": [
+      {
+       "code": "MEX",
+       "name": "mRNA co-expression",
+       "llr": 0.972
+      },
+      {
+       "code": "PHP",
+       "name": "phylogenetic profile",
+       "llr": 0.726
+      },
+      {
+       "code": "SCL",
+       "name": "subcellular co-localization",
+       "llr": 0.203
+      }
+     ],
+     "top_source_species": [
+      {
+       "code": "HSA",
+       "name": "human",
+       "llr": 1.034
+      },
+      {
+       "code": "DME",
+       "name": "fly",
+       "llr": 1.012
+      }
+     ]
+    },
+    {
+     "gene_a": "PDZK1",
+     "direction": "--",
+     "gene_b": "ITGB1",
+     "link_class": "Signaling",
+     "ppv": 0.88,
+     "fbs": 1.77,
+     "status": "predicted",
+     "top_evidence": [
+      {
+       "code": "MEX",
+       "name": "mRNA co-expression",
+       "llr": 0.992
+      },
+      {
+       "code": "PHP",
+       "name": "phylogenetic profile",
+       "llr": 0.461
+      },
+      {
+       "code": "SCL",
+       "name": "subcellular co-localization",
+       "llr": 0.194
+      }
+     ],
+     "top_source_species": [
+      {
+       "code": "DME",
+       "name": "fly",
+       "llr": 0.992
+      },
+      {
+       "code": "HSA",
+       "name": "human",
+       "llr": 0.661
+      }
+     ]
+    },
+    {
+     "gene_a": "KNG1",
+     "direction": "--",
+     "gene_b": "FN1",
+     "link_class": "Regulatory",
+     "ppv": 0.879,
+     "fbs": 1.621,
+     "status": "predicted",
+     "top_evidence": [
+      {
+       "code": "SCL",
+       "name": "subcellular co-localization",
+       "llr": 1.518
+      },
+      {
+       "code": "PHP",
+       "name": "phylogenetic profile",
+       "llr": 0.513
+      }
+     ],
+     "top_source_species": [
+      {
+       "code": "HSA",
+       "name": "human",
+       "llr": 1.682
+      }
+     ]
+    },
+    {
+     "gene_a": "MDM2",
+     "direction": "--",
+     "gene_b": "ITGB1",
+     "link_class": "Signaling",
+     "ppv": 0.85,
+     "fbs": 1.016,
+     "status": "known",
+     "top_evidence": [
+      {
+       "code": "PHP",
+       "name": "phylogenetic profile",
+       "llr": 0.558
+      },
+      {
+       "code": "SCL",
+       "name": "subcellular co-localization",
+       "llr": 0.211
+      },
+      {
+       "code": "MIR",
+       "name": "shared miRNA regulation",
+       "llr": 0.178
+      }
+     ],
+     "top_source_species": [
+      {
+       "code": "HSA",
+       "name": "human",
+       "llr": 1.004
+      },
+      {
+       "code": "MMU",
+       "name": "mouse",
+       "llr": 0.012
+      }
+     ]
+    },
+    {
+     "gene_a": "MDM2",
+     "direction": "--",
+     "gene_b": "FN1",
+     "link_class": "Signaling",
+     "ppv": 0.85,
+     "fbs": 0.809,
+     "status": "known",
+     "top_evidence": [
+      {
+       "code": "PHP",
+       "name": "phylogenetic profile",
+       "llr": 0.552
+      },
+      {
+       "code": "SCL",
+       "name": "subcellular co-localization",
+       "llr": 0.204
+      },
+      {
+       "code": "MIR",
+       "name": "shared miRNA regulation",
+       "llr": 0.053
+      }
+     ],
+     "top_source_species": [
+      {
+       "code": "HSA",
+       "name": "human",
+       "llr": 0.778
+      },
+      {
+       "code": "MMU",
+       "name": "mouse",
+       "llr": 0.031
+      }
+     ]
+    },
+    {
+     "gene_a": "FN1",
+     "direction": "--",
+     "gene_b": "TRPV2",
+     "link_class": "Complex",
+     "ppv": 0.85,
+     "fbs": 0.703,
+     "status": "known",
+     "top_evidence": [
+      {
+       "code": "TFB",
+       "name": "shared TF binding",
+       "llr": 0.573
+      },
+      {
+       "code": "PIN",
+       "name": "physical interaction",
+       "llr": 0.459
+      },
+      {
+       "code": "MIR",
+       "name": "shared miRNA regulation",
+       "llr": 0.452
+      }
+     ],
+     "top_source_species": [
+      {
+       "code": "HSA",
+       "name": "human",
+       "llr": 0.835
+      },
+      {
+       "code": "MMU",
+       "name": "mouse",
+       "llr": 0.249
+      }
+     ]
+    },
+    {
+     "gene_a": "NHERF1",
+     "direction": "--",
+     "gene_b": "ITGB1",
+     "link_class": "Signaling",
+     "ppv": 0.85,
+     "fbs": 0.091,
+     "status": "known",
+     "top_evidence": [
+      {
+       "code": "PHP",
+       "name": "phylogenetic profile",
+       "llr": 0.605
+      },
+      {
+       "code": "SCL",
+       "name": "subcellular co-localization",
+       "llr": 0.389
+      }
+     ],
+     "top_source_species": [
+      {
+       "code": "HSA",
+       "name": "human",
+       "llr": 0.205
+      }
+     ]
+    }
+   ],
+   "links_shown": 20,
+   "notes": [
+    "direction '->' = A regulates B (Regulatory gold standard or ChIP-seq); it says nothing about activation, inhibition or signalling order. '--' links can still be regulatory.",
+    "PPV is a class-level precision, not a probability for one pair; FBS compares only within this network.",
+    "degree and qlinks count within this subnetwork only, not genome-wide.",
+    "status 'known' = in that link class's gold standard; 'known (other class)' = in another class's; 'predicted' = a novel prediction."
+   ],
+   "source": "FunCoup 6",
+   "website": "https://funcoup.org",
+   "citation": "Buzzao D, Persson E, Guala D, Sonnhammer ELL (2025) FunCoup 6. Nucleic Acids Res 53(D1):D658-D671, doi:10.1093/nar/gkae1021",
+   "license": "CC BY-SA 4.0",
+   "scope": "Predicted functional associations; research hypotheses, not clinical evidence.",
+   "api_url": "https://funcoup.org/api/json/network/Q9BYF1&9606&0.8&1.0&1&10&group&on&%27%27&off&off/"
+  }
+ }
+}

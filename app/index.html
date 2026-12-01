@@ -21,6 +21,7 @@
   header h1 .hl { color: var(--lime); }
   header p { margin: 8px 0 0; max-width: 62ch; color: #d5e0e1; }
   header .repo { color: #fff; font-weight: 700; white-space: nowrap; }
+  header .links { display: flex; gap: 18px; flex-wrap: wrap; }
   main.wrap { padding-block: 24px 56px; }
   h2 { font-size: 24px; font-weight: 700; margin: 0 0 8px; color: var(--teal); }
   h3 { font-size: 21px; font-weight: 700; margin: 0 0 4px; color: var(--teal); }
@@ -108,7 +109,7 @@
       <h1><span class="hl">SciLifeLab’s</span> Agent <span class="hl">To</span>olKit <span class="hl">(STOLT)</span></h1>
       <p>Download SciLifeLab tools for your AI agent. A Skill gives your agent instructions. An MCP server connects it to a service.</p>
     </div>
-    <a class="repo" id="repo-link" hidden>GitHub</a>
+    <nav class="links"><a class="repo" href="/explorer">Explorer</a><a class="repo" href="/terminal">Terminal</a><a class="repo" id="repo-link" hidden>GitHub</a></nav>
   </div>
 </header>
 <main class="wrap">
