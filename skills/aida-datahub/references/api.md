@@ -46,7 +46,7 @@ schema. Always use `.get()` and treat `None`, `""`, `"-"` and `[]` as "not repor
 | `age-span` | str | `50-64` 48, null 8, `""` 4, `15+` 4, `-` 2, others |
 | `bytes` | int | Present in all 77. 0.33 GB … 11.22 TB (BCCC); total 68.22 TB |
 | `numberOfScans` | int / null / **str** | int 52, null 24 (all SCAPIS RE-EXAMINATION-600), str 1 (BRGANDI: `"100000 4-channel MR images per generative model"`) |
-| `numberOfAnnotations` | int / null | int 25, null/missing 52. 0 in 7 (BCCC, BRLN, BRMBR, CTSKULL, EJR2023, MBTST-DM, MICROMEN), but BCCC, EJR2023, MBTST-DM and MICROMEN describe labels in `annotation`: 0 often means "no in-image annotation count reported" |
+| `numberOfAnnotations` | int / null | int 25, null/missing 52. 0 in 7, all with `annotation` text: BRLN, BRMBR, CTSKULL say "no in-image annotations"; BCCC, EJR2023, MBTST-DM, MICROMEN describe uncounted labels. 0 is ambiguous: read `annotation` |
 | `resolution` | str | Free text (`20x`, `x40`, `Typically 0.5 isotropic`); missing 48, null 6, `""` 1 |
 | `modality[]` | [str] | DICOM codes, see below |
 | `scanner` | **list** / null | list 18, null 11, missing 48 |
@@ -146,5 +146,16 @@ as a CLI: `summary`, `list --modality SM --organ breast`,
 `--area Radiology/Radiotherapy` = LUND-PROBE only), `search "femur fracture"` (also matches
 author/institution names, accent-insensitive: `search linkoping`; retries once with a close
 spelling), `get AFFAI`.
+
+Matching rules: `--organ` matches the start of a word of the organ name (`lungs` → Lung,
+`fem` → Femur; `ear` does not match Heart, `CT` does not match CTV) plus a few aliases
+(`head` → Brain/Skull, `chest`/`thorax` → Lung/Heart, `bowel` → Colon/Rectum, Swedish
+`lunga`, `hjärna`, `hjärta`, `bröst`). `--modality` accepts codes and words, plural or with
+"scan"/"image" (`CT scan`, `X-rays`, `radiographs`, `mammograms`, `whole slide images`,
+`synthetic-ct`) and comma lists (`CT,MR` = either). `get` accepts DOI/page URLs with
+`www.`, `?query` or `#fragment` (e.g. the `license[].id` values), quotes and `_` for `-`.
+Blank filters count as unset; `limit` < 0 and non-four-digit years are errors. In search, a
+modality named in the query outranks an organ reached only through an alias, so
+"chest x-rays" lists the CR datasets first (no chest X-ray dataset exists).
 
 - Published in 2024: 25 (ANKLEFX + 24 SCAPIS-CT-SITE). Largest: BCCC 11.22 TB.

@@ -63,9 +63,11 @@ don't answer from memory.
    RE-EXAMINATION-600) and text in BRGANDI ("100000 4-channel MR images per generative
    model"). Keep text as text. Catalogue totals are lower bounds: give the coverage ("52 of 77
    report a number"). Scans are images/series, not patients; patient counts appear only in
-   the description. `numberOfAnnotations` 0 often means no in-image annotation count was
-   reported, not "no labels": BCCC, EJR2023, MBTST-DM and MICROMEN report 0 but their
-   `annotation` text describes labels. Read `annotation`; null/missing means unknown.
+   the description. `numberOfAnnotations` 0 is ambiguous: all 7 datasets with 0 have
+   `annotation` text. BRLN, BRMBR and CTSKULL say there are no in-image annotations; BCCC,
+   EJR2023, MBTST-DM and MICROMEN describe labels that were not counted. Read `annotation`;
+   null/missing means unknown. The annotation total (1,055,661) is mostly synthetic
+   (BRGANDI 1,000,000); `summary()` gives `sum_excluding_synthetic`.
 7. **Area labels.** `about` is "Radiology" (65), "Pathology" (11) or "Radiology/Radiotherapy"
    (1, LUND-PROBE). Include the last when filtering radiology, but report the label as is.
 8. **Read organ and modality together.** organ "Breast" covers both WSI (BRLN, BRMBR, DRBR)
@@ -80,7 +82,12 @@ don't answer from memory.
 - **"Is there a dataset on X?"** `search_datasets("X")` (or keyword/description match), then
   `get_dataset` for the hits you report. Use modality/organ filters for "all WSI of breast".
   Search also matches author and institution names ("Karolinska", "Linköping"; accents
-  optional) and retries once with a close spelling (`spelling_corrected`: tell the user).
+  optional), stain/scanner/resolution ("H&E", "NanoZoomer", "Aperio"), and treats modality
+  words ("x-rays", "CTs", "whole slide images") as filters and "chest"/"head"/"bowel" as
+  organ groups. If no dataset matches every word it retries once with a close spelling of
+  the unmatched word (`spelling_corrected`: tell the user). A modality absent from the
+  catalogue (e.g. PET in "PET/CT") is flagged in `note`. A DOI or page URL as query puts
+  that dataset first.
 - **"Largest / newest / published in 2024?"** `list_datasets(sort="size"|"scans"|"published",
   published_year=2024)`; rows carry `size_bytes` and `published`.
 - **"How many ...?"** `summary()`: counts by area, modality, organ, status, licence, route;

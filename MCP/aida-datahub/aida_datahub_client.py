@@ -26,7 +26,9 @@ from __future__ import annotations
 import argparse
 import difflib
 import html
+import http.client
 import json
+import math
 import os
 import re
 import sys
@@ -84,6 +86,17 @@ MODALITY_ALIASES = {
     "ultrasound": ["US"], "pet": ["PT"],
 }
 
+# User words (accent-folded) -> catalogue organ names. Kept small and explicit.
+ORGAN_ALIASES = {
+    "head": ["Brain", "Skull"], "chest": ["Lung", "Heart"], "thorax": ["Lung", "Heart"],
+    "bowel": ["Colon", "Rectum"], "lunga": ["Lung"], "lungor": ["Lung"],
+    "hjarna": ["Brain"], "hjarta": ["Heart"], "brost": ["Breast"],
+}
+
+# UK -> US spellings, applied to both the query and the searched text (accent-folded).
+_SPELLING = [(r"tumour", "tumor"), (r"colour", "color"), (r"haem", "hem"),
+             (r"\boes(?=oph|trog)", "es"), (r"\boedem", "edem"), (r"paed", "ped")]
+
 STOPWORDS = {
     "a", "an", "and", "the", "of", "on", "in", "for", "with", "to", "from", "by", "or",
     "data", "dataset", "datasets", "image", "images", "imaging", "aida", "any", "all",
@@ -124,13 +137,21 @@ def _read_disk(max_age: Optional[float]) -> Optional[Dict[str, Any]]:
     try:
         with open(path, encoding="utf-8") as f:
             blob = json.load(f)
-        if not isinstance(blob.get("data"), list):
+        if not _valid_data(blob.get("data")):
             return None
-        if max_age is not None and time.time() - float(blob.get("fetched_epoch", 0)) > max_age:
+        fetched = float(blob.get("fetched_epoch"))
+        if not math.isfinite(fetched) or fetched > time.time():
+            return None
+        if max_age is not None and time.time() - fetched > max_age:
             return None
         return blob
     except (OSError, ValueError, TypeError, AttributeError):
         return None
+
+
+def _valid_data(data: Any) -> bool:
+    """The API returns a non-empty list of dataset dicts; anything else is a bad payload."""
+    return isinstance(data, list) and any(isinstance(r, dict) for r in data)
 
 
 def _write_disk(blob: Dict[str, Any]) -> None:
@@ -162,8 +183,8 @@ def _get(url: str, timeout: float = TIMEOUT) -> Optional[Any]:
             if e.code < 500:
                 raise AidaDataHubError(f"HTTP {e.code} for {url}") from e
             last = e
-        except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
-            last = e
+        except (urllib.error.URLError, http.client.HTTPException, OSError) as e:
+            last = e  # includes timeouts, resets, truncated / malformed HTTP responses
         except ValueError as e:
             raise AidaDataHubError(f"{url} did not return valid JSON: {e}") from e
         if attempt == 0:
@@ -192,15 +213,16 @@ def _load(refresh: bool = False) -> Dict[str, Any]:
                 raise AidaDataHubError(
                     f"{METADATA_URL} returned 404: the API path may have changed "
                     f"(see {SITE}/api/).")
+            if not _valid_data(data):
+                raise AidaDataHubError(
+                    f"Unexpected response from {METADATA_URL}: expected a non-empty list of "
+                    "datasets.")
         except AidaDataHubError:
             stale = _read_disk(None) or mem
             if stale is None:
                 raise
             blob, origin = stale, "STALE cache (live fetch failed)"
         else:
-            if not isinstance(data, list):
-                raise AidaDataHubError(
-                    f"Unexpected response from {METADATA_URL}: expected a list of datasets.")
             now = datetime.now(timezone.utc)
             blob = {"data": data, "fetched_epoch": now.timestamp(),
                     "retrieved_at": now.isoformat(timespec="seconds")}
@@ -544,8 +566,9 @@ def _detail(rec: Dict[str, Any]) -> Dict[str, Any]:
     count_note = ("Scans are images/series, not patients; patient numbers, when given, "
                   "are only in the description.")
     if _count(ot.get("numberOfAnnotations")) == 0 and ann_text:
-        count_note += (" numberOfAnnotations is 0, but 0 often means no in-image annotation "
-                       "count was reported, not that there are no labels: read 'annotation'.")
+        count_note += (" numberOfAnnotations is 0, which is ambiguous: some datasets with 0 "
+                       "have no in-image annotations, others have labels that were not "
+                       "counted. Read 'annotation'.")
     extra = {}
     for key, out_key in (("caseLevelAnnotaions", "case_level_annotations"),
                          ("caseLevelAnnotations", "case_level_annotations"),
@@ -597,27 +620,67 @@ def _detail(rec: Dict[str, Any]) -> Dict[str, Any]:
 
 # --------------------------------------------------------------------------- filters
 
+def _fold(s: Any) -> str:
+    """Lower-case and strip accents: 'Linköping' -> 'linkoping', 'Umeå' -> 'umea'."""
+    t = unicodedata.normalize("NFKD", str(s or ""))
+    return "".join(c for c in t if not unicodedata.combining(c)).lower()
+
+
+def _norm_words(s: Any) -> str:
+    """Accent-fold, lower-case, '-' / '_' -> space, collapse whitespace."""
+    return re.sub(r"\s+", " ", re.sub(r"[-_]", " ", _fold(s))).strip()
+
+
+# Normalised user words / codes -> modality codes ('x-ray' -> 'x ray', 'synthetic ct').
+_MOD_LOOKUP: Dict[str, List[str]] = {
+    **{_norm_words(k): v for k, v in MODALITY_ALIASES.items()},
+    **{_norm_words(c): [c] for c in MODALITIES},
+}
+
+
+def _modality_lookup(t: str) -> Optional[List[str]]:
+    """Exact normalised term, then without a trailing 'scan(s)' / 'image(s)', then singular."""
+    for cand in (t, re.sub(r"\s+(?:scan|image|imaging|exam)s?$", "", t)):
+        for c in (cand, cand[:-1] if cand.endswith("s") else cand):
+            if c in _MOD_LOOKUP:
+                return _MOD_LOOKUP[c]
+    return None
+
+
 def resolve_modality(term: str) -> List[str]:
-    """'WSI' -> ['SM'], 'x-ray' -> ['CR', 'DX'], 'ct' -> ['CT']. Raises on unknown."""
-    t = term.strip()
-    for code in MODALITIES:
-        if t.lower() == code.lower():
-            return [code]
-    if t.lower() in MODALITY_ALIASES:
-        return MODALITY_ALIASES[t.lower()]
-    raise AidaDataHubError(
-        f"Unknown modality '{term}'. Use a DICOM code ({', '.join(MODALITIES)}) or a word "
-        "such as 'whole slide', 'x-ray', 'mammography', 'MRI'.")
+    """'WSI' -> ['SM'], 'X-rays' -> ['CR', 'DX'], 'CT scan' -> ['CT'], 'CT,MR' -> ['CT', 'MR'].
+    Raises on unknown."""
+    codes: List[str] = []
+    for part in re.split(r"[,;/]| and | or ", _fold(term)):
+        t = _norm_words(part)
+        if not t:
+            continue
+        found = _modality_lookup(t)
+        if found is None:
+            raise AidaDataHubError(
+                f"Unknown modality '{part.strip()}'. Use a DICOM code "
+                f"({', '.join(MODALITIES)}) or a word such as 'whole slide', 'x-ray', "
+                "'mammography', 'MRI'.")
+        codes += [c for c in found if c not in codes]
+    if not codes:
+        raise AidaDataHubError("Empty modality.")
+    return codes
 
 
 STATUSES = ("Ongoing", "Completed")
 SORTS = ("size", "scans", "published")
 
 
-def _fold(s: Any) -> str:
-    """Lower-case and strip accents: 'Linköping' -> 'linkoping', 'Umeå' -> 'umea'."""
-    t = unicodedata.normalize("NFKD", str(s or ""))
-    return "".join(c for c in t if not unicodedata.combining(c)).lower()
+def _organ_match(organ: str, names: List[str]) -> bool:
+    """Aliases ('chest' -> Lung/Heart) match exactly; otherwise the term must start a word
+    of the organ name ('lungs' -> Lung, 'fem' -> Femur; 'ear' no longer matches Heart).
+    Terms of <= 3 letters must be a whole word ('CT' does not match CTV)."""
+    o = _norm_words(organ)
+    folded = [_fold(x) for x in names]
+    if o in ORGAN_ALIASES:
+        return bool({_fold(a) for a in ORGAN_ALIASES[o]} & set(folded))
+    pats = [rf"\b{re.escape(t)}" + (r"\b" if len(t) <= 3 else "") for t in {o, _stem(o)}]
+    return any(re.search(p, x) for p in pats for x in folded)
 
 
 def _match(rec: Dict[str, Any], modality: Optional[str], organ: Optional[str],
@@ -627,11 +690,8 @@ def _match(rec: Dict[str, Any], modality: Optional[str], organ: Optional[str],
         codes = {c.lower() for c in resolve_modality(modality)}
         if not codes & {m.lower() for m in _modalities(rec)}:
             return False
-    if organ:
-        o = _fold(organ.strip())
-        names = [_fold(x) for x in _organs(rec)]
-        if not any(o in x or _stem(o) in x for x in names):
-            return False
+    if organ and not _organ_match(organ, _organs(rec)):
+        return False
     if area:
         have = _areas(_d(rec, "datacite").get("about"))
         if not all(part in have for part in _areas(area)):
@@ -644,7 +704,12 @@ def _match(rec: Dict[str, Any], modality: Optional[str], organ: Optional[str],
     return True
 
 
-def _check_list_args(status: Optional[str], sort: Optional[str]) -> None:
+def _check_list_args(status: Optional[str], sort: Optional[str], limit: int,
+                     published_year: Optional[int]) -> None:
+    if limit < 0:
+        raise AidaDataHubError("limit must be 0 or more.")
+    if published_year is not None and not 1000 <= published_year <= 9999:
+        raise AidaDataHubError(f"published_year must be a four-digit year, got {published_year}.")
     if status and status.strip().lower() not in {x.lower() for x in STATUSES}:
         raise AidaDataHubError(f"Unknown status '{status}'. Use one of {', '.join(STATUSES)}.")
     if sort and sort.strip().lower() not in SORTS:
@@ -664,10 +729,14 @@ def _sort_value(rec: Dict[str, Any], sort: str) -> Tuple[int, Any]:
 
 
 def _sort_key(rec: Dict[str, Any]) -> Tuple[bool, str]:
-    return _is_scapis(rec), str(_d(rec, "other").get("shortName") or "")
+    return _is_scapis(rec), str(_d(rec, "other").get("shortName") or "").lower()
 
 
 # --------------------------------------------------------------------------- API calls
+
+_NO_FILTER: Dict[str, Any] = {"modality": None, "organ": None, "area": None, "status": None,
+                              "published_year": None}
+
 
 def list_datasets(modality: Optional[str] = None, organ: Optional[str] = None,
                   area: Optional[str] = None, status: Optional[str] = None,
@@ -678,8 +747,11 @@ def list_datasets(modality: Optional[str] = None, organ: Optional[str] = None,
     case-insensitive substring of the catalogue organ name ('lungs' -> Lung); status is
     Ongoing or Completed (any case); published_year filters on datePublished.
     sort: 'size' | 'scans' (largest first) | 'published' (newest first); unknown values last.
-    Without sort, SCAPIS datasets are listed last."""
-    _check_list_args(status, sort)
+    Without sort, SCAPIS datasets are listed last. Blank strings count as 'not set'."""
+    modality, organ, area, status, sort = (
+        (v.strip() or None) if isinstance(v, str) else v
+        for v in (modality, organ, area, status, sort))
+    _check_list_args(status, sort, limit, published_year)
     codes = resolve_modality(modality) if modality else None
     hits = sorted((r for r in _records()
                    if _match(r, modality, organ, area, status, published_year)),
@@ -700,9 +772,21 @@ def list_datasets(modality: Optional[str] = None, organ: Optional[str] = None,
     if codes:
         out["modality_codes_used"] = codes
     if not hits:
-        out["note"] = ("No dataset matched. Check spelling with summary() "
-                       "(it lists the organs, areas and modality codes in use).")
-        if organ:
+        given = {k: v for k, v in {"modality": modality, "organ": organ, "area": area,
+                                   "status": status, "published_year": published_year}.items()
+                 if v is not None}
+        alone = {k: sum(1 for r in _records() if _match(r, **{**_NO_FILTER, k: v}))
+                 for k, v in given.items()}
+        empty = [k for k, n in alone.items() if n == 0]
+        if empty or len(given) < 2:
+            out["note"] = (f"No dataset matches {', '.join(empty) or 'this filter'}. Check "
+                           "spelling with summary() (it lists the organs, areas and modality "
+                           "codes in use).")
+        else:
+            out["note"] = ("Each filter matches datasets on its own ("
+                           + ", ".join(f"{k}: {n}" for k, n in alone.items())
+                           + "), but no dataset matches all of them together.")
+        if organ and "organ" in empty:
             organs = sorted({o for r in _records() for o in _organs(r)})
             close = difflib.get_close_matches(organ.strip().title(), organs, n=3, cutoff=0.6)
             if close:
@@ -722,27 +806,51 @@ def _stem(w: str) -> str:
 PLACE_ALIASES = {"goteborg": "gothenburg"}
 
 
-def _query_terms(query: str) -> Tuple[List[str], List[str]]:
-    """Free text -> (word stems, modality codes found via aliases)."""
-    q = _fold(query)
-    codes: List[str] = []
-    for phrase in sorted(MODALITY_ALIASES, key=len, reverse=True):
-        if (" " in phrase or "-" in phrase) and re.search(rf"\b{re.escape(phrase)}\b", q):
-            codes += MODALITY_ALIASES[phrase]
-            q = re.sub(rf"\b{re.escape(phrase)}\b", " ", q)
+def _canon(t: str) -> str:
+    """Accent-folded text with UK spellings mapped to US ('tumour' -> 'tumor')."""
+    for pat, rep in _SPELLING:
+        t = re.sub(pat, rep, t)
+    return t
+
+
+def _norm_query(query: str) -> str:
+    q = re.sub(r"\bh\s*&\s*e\b", " hematoxylin eosin ", _fold(query))
+    return _canon(_norm_words(q))
+
+
+def _query_terms(query: str) -> Tuple[List[str], List[List[str]]]:
+    """Free text -> (search terms, modality code groups found via aliases). A term may hold
+    alternatives separated by '|' (organ aliases: 'chest' -> 'chest|lung|heart')."""
+    q = _norm_query(query)
+    groups: List[List[str]] = []
+    for phrase in sorted((k for k in _MOD_LOOKUP if " " in k), key=len, reverse=True):
+        pat = rf"\b{re.escape(phrase)}s?\b"
+        if re.search(pat, q):
+            groups.append(_MOD_LOOKUP[phrase])
+            q = re.sub(pat, " ", q)
     words = []
     for w in re.findall(r"\w+", q):
-        if w in STOPWORDS:
+        if w in STOPWORDS or len(w) < 2:
             continue
-        if w in MODALITY_ALIASES:
-            codes += MODALITY_ALIASES[w]
+        found = _MOD_LOOKUP.get(w) or (_MOD_LOOKUP.get(w[:-1]) if w.endswith("s") else None)
+        if found:
+            groups.append(found)
             continue
-        words.append(_stem(PLACE_ALIASES.get(w, w)))
-    return words, sorted(set(codes))
+        w = PLACE_ALIASES.get(w, w)
+        alts = [_stem(w)] + [_fold(a) for a in ORGAN_ALIASES.get(w, [])]
+        words.append("|".join(dict.fromkeys(alts)))
+    uniq: List[List[str]] = []
+    for g in groups:
+        if g not in uniq:
+            uniq.append(g)
+    return words, uniq
 
 
+# A modality named in the query outranks an organ reached only through ORGAN_ALIASES.
+MODALITY_WEIGHT = 8
+ALIAS_WEIGHT = 3
 _WEIGHTS = [("short_name", 10), ("name", 6), ("keywords", 5), ("organ", 5), ("area", 4),
-            ("people", 3), ("glossary", 3), ("description", 2), ("annotation", 1)]
+            ("people", 3), ("lab", 3), ("glossary", 3), ("description", 2), ("annotation", 1)]
 
 
 def _people(rec: Dict[str, Any]) -> str:
@@ -762,13 +870,15 @@ def _search_fields(rec: Dict[str, Any]) -> Dict[str, str]:
         "organ": " ".join(_organs(rec)),
         "area": str(dc.get("about") or ""),
         "people": _people(rec),
+        "lab": " ".join(str(x) for k in ("stain", "scanner", "resolution")
+                        for x in _list(ot.get(k))),
         "description": _text(dc.get("description"), 10**6) or "",
         "annotation": _text(ot.get("annotation"), 10**6) or "",
     }
     fields["glossary"] = " ".join(
         v for k, v in GLOSSARY.items()
         if re.search(rf"\b{k}\b", fields["short_name"] + " " + fields["name"], re.I))
-    return {k: _fold(v) for k, v in fields.items()}
+    return {k: _canon(_norm_words(v)) for k, v in fields.items()}
 
 
 _vocab: Dict[str, Any] = {}
@@ -786,11 +896,11 @@ def _vocabulary() -> List[str]:
     return _vocab["words"]
 
 
-def _word_pattern(w: str) -> str:
-    """Prefix match (exact word for <= 3 letters), tolerant of UK/US spelling."""
-    alts = {w, w.replace("our", "or"), w.replace("ae", "e"), w.replace("oe", "e")}
-    end = r"\b" if len(w) <= 3 else ""
-    return r"\b(?:" + "|".join(re.escape(a) for a in sorted(alts)) + ")" + end
+def _word_pattern(term: str) -> str:
+    """Word-prefix match of any alternative (whole word for <= 3 letters). UK/US spellings
+    are already unified by _canon on both sides."""
+    return "|".join(rf"\b{re.escape(a)}" + (r"\b" if len(a) <= 3 else "")
+                    for a in term.split("|"))
 
 
 def search_datasets(query: str, limit: int = 15, _retry: bool = False) -> Dict[str, Any]:
@@ -800,32 +910,66 @@ def search_datasets(query: str, limit: int = 15, _retry: bool = False) -> Dict[s
     ranked by where the terms matched. With no hits, close spellings are tried once."""
     if not query or not query.strip():
         raise AidaDataHubError("Empty query. Give words like 'femur fracture' or 'breast WSI'.")
-    words, codes = _query_terms(query)
+    if limit < 0:
+        raise AidaDataHubError("limit must be 0 or more.")
+    words, groups = _query_terms(query)
+    codes = sorted({c for g in groups for c in g})
     want = {c.lower() for c in codes}
+    in_catalogue = {m.lower() for r in _records() for m in _modalities(r)}
+    missing = [g for g in groups if not {c.lower() for c in g} & in_catalogue]
+    term_hits: Counter = Counter()
     scored = []
     for rec in _records():
         fields = _search_fields(rec)
         score, matched, where = 0, 0, set()
         for w in words:
-            pat = _word_pattern(w)
+            word, _, aliases = w.partition("|")
             best = 0
             for f, wt in _WEIGHTS:
-                if re.search(pat, fields[f], re.I):
+                # for alias words the alias defines the organ ('head' is not 'Femoral Heads')
+                if not (aliases and f == "organ") and re.search(_word_pattern(word), fields[f]):
                     where.add(f)
                     best = max(best, wt)
+                elif aliases and re.search(_word_pattern(aliases), fields[f]):
+                    # organ-group alias ('chest' -> lung): weaker than a word the user typed
+                    where.add(f)
+                    best = max(best, min(wt, ALIAS_WEIGHT))
             if best:
+                term_hits[w] += 1
                 matched += 1
                 score += best
         if want and want & {m.lower() for m in _modalities(rec)}:
             matched += 1
-            score += 5
+            score += MODALITY_WEIGHT
             where.add("modality")
         if matched:
             scored.append((matched, score, rec, sorted(where)))
     n_terms = len(words) + (1 if codes else 0)
-    full = [s for s in scored if s[0] == n_terms]
+    full = [] if missing else [s for s in scored if s[0] == n_terms]
     pool = full or scored
     pool.sort(key=lambda s: (-s[0], -s[1], *_sort_key(s[2])))
+    exact = _find(query)
+    if exact is not None:
+        pool = [(0, 0, exact, ["identifier"])] + [p for p in full if p[2] is not exact]
+    if not full and not _retry and exact is None:
+        unmatched = {w for w in words if "|" not in w and not term_hits[w] and len(w) >= 4}
+        fixed, changed = [], []
+        for w in re.findall(r"\w+", _norm_query(query)):
+            if _stem(w) in unmatched or w in unmatched:
+                close = [c for c in difflib.get_close_matches(w, _vocabulary(), n=5, cutoff=0.85)
+                         if c[0] == w[0] and abs(len(c) - len(w)) <= 1]
+                if close and close[0] != w:
+                    changed.append(f"{w} -> {close[0]}")
+                    w = close[0]
+            fixed.append(w)
+        if changed:
+            res = search_datasets(" ".join(fixed), limit, _retry=True)
+            if res["total_matching"]:
+                res["query"] = query
+                res["spelling_corrected"] = changed
+                res["note"] = (f"No dataset matched every word of '{query}'; searched for "
+                               f"'{' '.join(fixed)}' instead. Confirm with the user if unsure.")
+                return res
     out: Dict[str, Any] = {
         "query": query,
         "terms": words,
@@ -834,25 +978,20 @@ def search_datasets(query: str, limit: int = 15, _retry: bool = False) -> Dict[s
         "datasets": [{**_row(r), "matched_in": where, "score": sc}
                      for _, sc, r, where in pool[:max(limit, 0)]],
     }
+    notes = []
+    if exact is not None:
+        notes.append(f"The query is the identifier of {_d(exact, 'other').get('shortName')} "
+                     "(listed first); use get_dataset for its full record.")
+    if missing:
+        notes.append("Not in the catalogue: modality " + ", ".join(
+            f"{'/'.join(g)} ({MODALITIES.get(g[0], 'unknown')})" for g in missing)
+            + ". No dataset matches the full query; showing partial matches.")
     if not pool:
-        fixed, changed = [], []
-        for w in re.findall(r"\w+", _fold(query)):
-            close = ([] if w in STOPWORDS or len(w) < 4
-                     else difflib.get_close_matches(w, _vocabulary(), n=1, cutoff=0.8))
-            if close and close[0] != w:
-                changed.append(f"{w} -> {close[0]}")
-                w = close[0]
-            fixed.append(w)
-        if changed and not _retry:
-            res = search_datasets(" ".join(fixed), limit, _retry=True)
-            res["query"] = query
-            res["spelling_corrected"] = changed
-            res["note"] = (f"No exact match for '{query}'; searched for '{' '.join(fixed)}' "
-                           "instead. Confirm with the user if unsure.")
-            return res
-        out["note"] = "Nothing matched. Try fewer or broader words, or list_datasets filters."
-    elif not full:
-        out["note"] = "No dataset matched every term; showing partial matches."
+        notes.append("Nothing matched. Try fewer or broader words, or list_datasets filters.")
+    elif not full and not missing and exact is None:
+        notes.append("No dataset matched every term; showing partial matches.")
+    if notes:
+        out["note"] = " ".join(notes)
     out["provenance"] = provenance()
     return out
 
@@ -860,15 +999,19 @@ def search_datasets(query: str, limit: int = 15, _retry: bool = False) -> Dict[s
 def _find(ident: str) -> Optional[Dict[str, Any]]:
     """Accept a short name (AFFAI), slug (affai), DOI (10.23698/aida/affai, doi:...),
     DOI URL or dataset page URL."""
-    key = ident.strip().lower()
-    key = re.sub(r"^(https?://)?(dx\.)?doi\.org/", "", key)
-    key = re.sub(r"^(https?://)?datahub\.aida\.scilifelab\.se/", "", key)
-    key = re.sub(r"^doi:\s*", "", key).strip("/ ")
+    key = ident.strip().strip("\"'`<> ").lower()
+    key = re.split(r"[?#]", key)[0]
+    key = re.sub(r"^(https?://)?(www\.)?(dx\.)?doi\.org/", "", key)
+    key = re.sub(r"^(https?://)?(www\.)?datahub\.aida\.scilifelab\.se/", "", key)
+    key = re.sub(r"^doi:\s*", "", key).strip("/ ").replace("_", "-")
+    if not key:
+        return None
     slug = key[len(DOI_PREFIX):] if key.startswith(DOI_PREFIX) else key
     for rec in _records():
         doi = _doi(rec).lower()
-        if slug in {str(_d(rec, "other").get("shortName") or "").lower(),
-                    doi[len(DOI_PREFIX):] if doi.startswith(DOI_PREFIX) else doi, doi}:
+        names = {str(_d(rec, "other").get("shortName") or "").lower(),
+                 doi[len(DOI_PREFIX):] if doi.startswith(DOI_PREFIX) else doi, doi}
+        if slug in {n.replace("_", "-") for n in names if n}:
             return rec
     return None
 
@@ -899,12 +1042,16 @@ def summary() -> Dict[str, Any]:
         return dict(sorted(c.items(), key=lambda kv: (-kv[1], kv[0])))
 
     def counts(field: str) -> Dict[str, Any]:
-        nums, texts, missing = [], [], 0
+        nums, texts, missing, zeros, synth = [], [], 0, [], []
         for r in recs:
             ot = _d(r, "other")
             v = _count(ot.get(field))
             if isinstance(v, int):
                 nums.append(v)
+                if v == 0:
+                    zeros.append(ot.get("shortName"))
+                if str(ot.get("origin") or "").lower() == "synthetic":
+                    synth.append({"short_name": ot.get("shortName"), "value": v})
             elif v == NOT_REPORTED:
                 missing += 1
             else:
@@ -914,7 +1061,12 @@ def summary() -> Dict[str, Any]:
             "coverage": f"{len(nums)} of {n} datasets report a number",
             "not_reported": missing,
             "reported_as_text": texts,
-            "note": "The sum covers only datasets with a numeric value, so it is a lower bound.",
+            "reported_as_zero": zeros,
+            "synthetic_included": synth,
+            "sum_excluding_synthetic": sum(nums) - sum(x["value"] for x in synth),
+            "note": ("The sum covers only datasets with a numeric value, so it is a lower "
+                     "bound. It includes synthetic (generated) data; a 0 may mean 'no count "
+                     "reported', so read those datasets' annotation text."),
         }
 
     sizes = [_d(r, "other").get("bytes") for r in recs]

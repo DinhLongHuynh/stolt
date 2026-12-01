@@ -36,6 +36,8 @@ def _safe(fn, *args, **kwargs) -> Any:
         return fn(*args, **kwargs)
     except aida.AidaDataHubError as e:
         return {"error": str(e)}
+    except Exception as e:  # never let a tool crash the MCP session
+        return {"error": f"Unexpected error: {type(e).__name__}: {e}"}
 
 
 @mcp.tool()
@@ -54,9 +56,12 @@ def list_datasets(
     licence than license[].
 
     modality: DICOM code (CT, MR, CR, DX, MG, SM, 'Synthetic CT') or a word: 'WSI' /
-    'whole slide' / 'histology' -> SM, 'x-ray' -> CR/DX, 'mammography' -> MG, 'MRI' -> MR.
-    organ: catalogue organ name, case-insensitive substring (e.g. Breast, Lung, Heart, Femur);
-    plurals work ('lungs'); a misspelling returns 'did_you_mean_organ'.
+    'whole slide (images)' / 'histology' -> SM, 'x-rays' / 'radiographs' -> CR/DX,
+    'mammograms' -> MG, 'MRI scan' -> MR; 'CT,MR' means either. Blank strings are ignored.
+    organ: start of a word in the catalogue organ name (Breast, Lung, Heart, Femur; 'lungs'
+    and 'fem' work, 'ear' does not match Heart); aliases: head -> Brain/Skull,
+    chest/thorax -> Lung/Heart, bowel -> Colon/Rectum, Swedish lunga/hjärna/hjärta/bröst.
+    A misspelling returns 'did_you_mean_organ'.
     area: 'radiology' (includes 'Radiology/Radiotherapy'), 'pathology', 'radiotherapy' or
     'Radiology/Radiotherapy'.
     status: 'Ongoing' or 'Completed' (any case). published_year: year of publication (2024).
@@ -71,12 +76,14 @@ def list_datasets(
 def search_datasets(query: str, limit: int = 15) -> dict:
     """Free-text search (e.g. 'femur fracture', 'breast whole slide', 'coronary calcium').
 
-    Matches short name, title, keywords, organ, area, author and institution names
-    (copyright holders, e.g. 'Karolinska', 'Linköping'), description and annotation text;
-    case- and accent-insensitive ('linkoping' = 'Linköping'), tolerant of plurals and UK/US
-    spelling. With no hits, a close spelling is tried once ('spelling_corrected'). Modality words in the query
-    ('WSI', 'x-ray', 'MRI', 'CT') become modality filters. Datasets matching every term come
-    first; if none do, partial matches are returned with a 'note'. 'matched_in' shows where.
+    Matches short name, title, keywords, organ (plus groups: chest, head, bowel), area,
+    author and institution names ('Karolinska', 'Linköping'), stain / scanner / resolution
+    ('H&E', 'NanoZoomer'), description and annotation text; case- and accent-insensitive,
+    tolerant of plurals and UK/US spelling ('tumour' = 'tumor'). Modality words ('WSI',
+    'x-rays', 'MRI', 'CTs') become modality filters; a modality not in the catalogue
+    (PET) is flagged in 'note'. Datasets matching every term come first; if none do, an
+    unmatched word is retried once with a close spelling ('spelling_corrected'), else partial
+    matches are returned with a 'note'. A DOI / URL query lists that dataset first.
     """
     return _safe(aida.search_datasets, query, limit)
 
@@ -84,7 +91,7 @@ def search_datasets(query: str, limit: int = 15) -> dict:
 @mcp.tool()
 def get_dataset(dataset: str) -> dict:
     """Full metadata for one dataset, by short name (AFFAI), DOI (10.23698/aida/affai),
-    DOI URL or dataset page URL.
+    DOI URL or dataset page URL (a '#fragment' or '?query' is ignored).
 
     Returns description, annotation, counts (scans, annotations, size), modality explained,
     organs, scanner/stain/resolution/age span ('not reported' when empty), authors, contacts,
