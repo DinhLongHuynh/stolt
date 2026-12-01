@@ -8,6 +8,7 @@ import ast
 import asyncio
 import csv
 import datetime as dt
+import logging
 import os
 import re
 import traceback
@@ -53,10 +54,13 @@ def _raw_call(service: str, tool: str, args: Dict[str, Any], timeout: float = 60
     async def go():
         async with Client(mcp.server(service)) as c:
             return await c.call_tool(tool, args, raise_on_error=False, timeout=timeout)
+    logging.disable(logging.WARNING)  # FastMCP logs every (intended) invalid-argument call
     try:
         res = asyncio.run(go())
     except Exception as e:  # a crash is the finding
         return "exception", f"{type(e).__name__}: {e}"
+    finally:
+        logging.disable(logging.NOTSET)
     if getattr(res, "is_error", False) or getattr(res, "isError", False):
         return "tool_error", " ".join(getattr(c, "text", "") for c in (res.content or []))
     return "result", mcp.parse(res)
