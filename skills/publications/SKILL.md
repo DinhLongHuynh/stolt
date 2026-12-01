@@ -72,16 +72,21 @@ the DB is unavailable; don't estimate counts.
    "so far".
 6. **Search is metadata-only and ORs words.** It prefix-matches each word in titles, author
    names, journal, DOI, PMID and label words; no abstracts. `single cell` returns every paper with
-   "single" *or* "cell" (1,631); keep only hits where every word starts a word (so "rna" must
-   not match "jou*rna*l"). Quoted phrases return nothing: send plain words. No hits does not mean
-   no papers.
+   "single" *or* "cell" (1,631, slow). For an all-words search send only the **longest** word
+   (every match contains it), then keep hits where every word starts a word of the title,
+   authors, journal, ISSN, notes or xrefs (so "rna" must not match "jou*rna*l"). Label/year
+   filters don't make the server faster; if search times out, use longer, rarer words. Quoted
+   phrases return nothing: send plain words. No hits does not mean no papers.
 7. **DOI/PMID have no direct route.** Use `search.json?terms=<doi or pmid>` and keep the hit whose
-   `doi`/`pmid` equals the input exactly.
+   `doi`/`pmid` equals the input exactly (case-insensitive). First strip `https://doi.org/`,
+   `doi:`, `PMID ` and trailing punctuation. A DOI can appear twice in the DB: count it once.
 8. **Slow site.** Big files time out and slow the site for everyone: a full year ≈ 3.5 MB, the
    `National Genomics Infrastructure` label file >10 MB. Never download label files for labels
    with more than 500 papers (`publications_count` in `labels.json`); use the `?full=false` year
    listings (~0.5 MB) instead. Fetch authors only for the few papers you show, and reuse what you
-   already fetched.
+   already fetched. If some years fail, report the total as partial and name the missing years
+   (the MCP tools return `incomplete_years`). An HTML page instead of JSON means maintenance:
+   retry once, then say the DB is unavailable.
 
 ## Steps
 

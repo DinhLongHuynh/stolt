@@ -75,14 +75,18 @@ So label counts overlap. To count papers for a family, take the union of IUIDs/D
   Send plain words.
 - Results are sorted by `published`, newest first. Abstracts are not indexed.
 
-So: `TP53` → 16 papers; `single cell` → 1,631 (either word). Filter locally for all words, matching
-at word starts: `RNA sequencing` → 590 server hits, 69 with both words (a plain substring test
-gives false hits such as "jou-rna-l", "inte-rna-l").
+So: `TP53` → 16 papers; `single cell` → 1,631 (either word, ~23 s). For all words, send only the
+longest word and filter locally for every word, matching at word starts in title, authors,
+journal, ISSN, DOI, PMID, published, notes, xrefs and labels: `protein structure` → 290 server
+hits for `structure` (~5 s), 60 with both words; `cellular screening` → 126 for `screening`, 11
+with both (one only through its `notes`). A plain substring test gives false hits such as
+"jou-rna-l", "inte-rna-l".
 
 ### Filter: all words, one label, one year
 
 ```bash
-curl -sf --retry 1 --retry-delay 3 --max-time 30 "https://publications.scilifelab.se/search.json?terms=single+cell" | python3 -c '
+# "single cell": send only the longest word, filter for both locally
+curl -sf --retry 1 --retry-delay 3 --max-time 30 "https://publications.scilifelab.se/search.json?terms=single" | python3 -c '
 import json, re, sys
 words = ["single", "cell"]
 pubs = json.load(sys.stdin)["publications"]
@@ -122,11 +126,16 @@ for p in json.load(sys.stdin)["publications"]:
 ## The MCP client
 
 `MCP/publications/publications_client.py` (standard library) wraps all of this: label
-resolution (aliases such as NGI, NBIS, "cryo electron microscopy"; close-match suggestions),
-filter-then-count with `matched_count`/`returned_count`, a 24 h disk
-cache in `~/.cache/stolt/publications/`, per-year compact listings instead of big label files, 30 s per attempt + one retry + a 65 s deadline, and a
-stale-cache fallback when the site is down. Every result has `provenance.calls[]` with the exact
-URLs and retrieval times.
+resolution (aliases such as NGI, NBIS, "cryo electron microscopy"; close-match suggestions;
+accent-insensitive matching such as "Umea" → `Clinical Genomics Umeå`; a unique all-words match
+such as "Swedish NMR"), filter-then-count with `matched_count`/`returned_count`, a 24 h disk
+cache in `~/.cache/stolt/publications/`, and per-year compact listings instead of big label files.
+A big-label walk has a 90 s budget and returns `incomplete_years` instead of failing. Each request
+gets 30 s per attempt, one retry and a 65 s deadline. Timeouts, 5xx, HTML maintenance pages,
+invalid JSON, truncated reads and TLS errors are retried; after that a stale cached copy is used
+if there is one. DOIs are accepted as `10.x/...`, `doi:...` or a doi.org URL. PMIDs are accepted
+as `43039860`, `PMID:…` or `PMID …`. ORCIDs are accepted hyphenated, as 16 digits or as an
+orcid.org URL. Every result has `provenance.calls[]` with the exact URLs and retrieval times.
 
 ## Out of scope
 

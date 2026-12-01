@@ -31,12 +31,15 @@ import argparse
 import collections
 import difflib
 import hashlib
+import http.client
 import json
 import os
 import re
 import socket
 import sys
+import threading
 import time
+import unicodedata
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -54,6 +57,7 @@ ATTEMPT_TIMEOUT = 30.0   # seconds per attempt
 DEADLINE = 65.0          # seconds for a whole GET, retry included
 RETRY_BACKOFF = 3.0      # seconds before retrying after a 5xx
 BIG_LABEL = 500          # label files above this many papers are multi-MB: never download them
+YEARS_WALK_DEADLINE = 90.0  # seconds for walking all per-year listings of a big label
 
 # Common names -> exact label. Keys are compared after _norm(); targets must exist in labels.json.
 ALIASES = {
@@ -117,23 +121,33 @@ def _cache_path(url: str) -> str:
 
 
 def _cache_read(url: str) -> Optional[Dict[str, Any]]:
+    """A valid cache entry for url, or None (missing, corrupt or foreign files are ignored)."""
     try:
         with open(_cache_path(url), encoding="utf-8") as fh:
             entry = json.load(fh)
-        return entry if entry.get("url") == url else None
     except (OSError, ValueError):
         return None
+    if (isinstance(entry, dict) and entry.get("url") == url
+            and isinstance(entry.get("saved"), (int, float)) and not isinstance(entry["saved"], bool)
+            and isinstance(entry.get("retrieved_at"), str)
+            and isinstance(entry.get("data"), dict)):
+        return entry
+    return None
 
 
 def _cache_write(url: str, data: Any, retrieved_at: str) -> None:
     try:
         os.makedirs(CACHE_DIR, exist_ok=True)
         path = _cache_path(url)
-        tmp = f"{path}.{os.getpid()}.tmp"
-        with open(tmp, "w", encoding="utf-8") as fh:
-            json.dump({"url": url, "retrieved_at": retrieved_at, "saved": time.time(),
-                       "data": data}, fh)
-        os.replace(tmp, path)
+        tmp = f"{path}.{os.getpid()}.{threading.get_ident()}.tmp"
+        try:
+            with open(tmp, "w", encoding="utf-8") as fh:
+                json.dump({"url": url, "retrieved_at": retrieved_at, "saved": time.time(),
+                           "data": data}, fh)
+            os.replace(tmp, path)
+        finally:
+            if os.path.exists(tmp):
+                os.remove(tmp)
     except OSError:
         pass  # a read-only home directory must not break lookups
 
@@ -167,10 +181,16 @@ def _fetch_once(url: str, timeout: float, deadline: float) -> Optional[Any]:
         raise PublicationsError(f"Invalid JSON from {url}: {e}") from e
 
 
-def _get(url: str, calls: List[Dict[str, Any]], use_cache: Optional[bool] = None) -> Optional[Any]:
+DEFAULT_ADVICE = "The site is often slow; try again in a minute."
+
+
+def _get(url: str, calls: List[Dict[str, Any]], use_cache: Optional[bool] = None,
+         advice: str = DEFAULT_ADVICE, until: Optional[float] = None) -> Optional[Any]:
     """GET JSON with cache, timeout, one retry and an overall deadline.
 
     Returns None when the resource does not exist (404 or redirect to the home page).
+    Timeouts, 5xx, HTML/invalid JSON, truncated reads and TLS errors are retried once, then
+    a stale cached copy is used if there is one. Other 4xx fail at once.
     Appends {url, retrieved_at, from_cache} to `calls` for provenance.
     """
     use_cache = USE_CACHE if use_cache is None else use_cache
@@ -180,11 +200,11 @@ def _get(url: str, calls: List[Dict[str, Any]], use_cache: Optional[bool] = None
         return cached["data"]
 
     start = time.monotonic()
-    deadline = start + DEADLINE
+    deadline = start + DEADLINE if until is None else min(start + DEADLINE, until)
     last_err: Optional[BaseException] = None
     for attempt in (1, 2):
-        if attempt == 2 and isinstance(last_err, urllib.error.HTTPError):
-            time.sleep(RETRY_BACKOFF)  # 5xx: give the overloaded server a moment
+        if attempt == 2 and isinstance(last_err, (urllib.error.HTTPError, PublicationsError)):
+            time.sleep(RETRY_BACKOFF)  # 5xx or maintenance page: give the server a moment
         remaining = deadline - time.monotonic()
         if remaining <= 1:
             break
@@ -195,7 +215,8 @@ def _get(url: str, calls: List[Dict[str, Any]], use_cache: Optional[bool] = None
             if e.code < 500:
                 raise PublicationsError(f"HTTP {e.code} for {url}") from e
             continue
-        except (urllib.error.URLError, TimeoutError, socket.timeout, ConnectionError) as e:
+        except (PublicationsError, http.client.HTTPException, socket.timeout, TimeoutError,
+                OSError) as e:  # OSError covers URLError, ConnectionError and ssl.SSLError
             last_err = e
             continue
         retrieved_at = _now()
@@ -211,14 +232,23 @@ def _get(url: str, calls: List[Dict[str, Any]], use_cache: Optional[bool] = None
                       "warning": f"Live call failed ({last_err}); using a cached copy from "
                                  f"{cached['retrieved_at']} (past the 24 h cache lifetime); numbers may be slightly out of date."})
         return cached["data"]
-    if isinstance(last_err, urllib.error.HTTPError):
+    if last_err is None:
+        reason = "no time left in the overall deadline"
+    elif isinstance(last_err, urllib.error.HTTPError):
         reason = f"HTTP {last_err.code} {last_err.reason}"
+    elif isinstance(last_err, urllib.error.URLError):
+        reason = str(last_err.reason)
     else:
-        reason = getattr(last_err, "reason", last_err)
+        reason = f"{type(last_err).__name__}: {last_err}"
     raise PublicationsError(
         f"Publications DB unavailable or too slow: {url} failed after 2 attempts in "
-        f"{took:.0f} s ({reason}). The site is often slow; try again in a minute, or narrow "
-        "the query (a label plus a year is cheaper than a whole year with authors).")
+        f"{took:.0f} s ({_clip(reason, 200)}). {advice}")
+
+
+def _clip(text: Any, n: int = 100) -> str:
+    """Echo user input / server text in errors without flooding the agent."""
+    t = str(text)
+    return t if len(t) <= n else t[:n] + f"... [{len(t)} chars]"
 
 
 def _url(path: str, **params: Any) -> str:
@@ -298,8 +328,18 @@ def _sorted(pubs: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
     return sorted(pubs, key=lambda p: str(p.get("published") or ""), reverse=True)
 
 
+def _int(value: Any, name: str) -> int:
+    """int() that reports bad input as a PublicationsError instead of a raw ValueError."""
+    if isinstance(value, bool):
+        raise PublicationsError(f"{name} must be a whole number, not {value}.")
+    try:
+        return int(str(value).strip()) if isinstance(value, str) else int(value)
+    except (TypeError, ValueError):
+        raise PublicationsError(f"{name} must be a whole number, not '{_clip(value)}'.") from None
+
+
 def _limit(limit: int) -> int:
-    return max(0, min(int(limit), MAX_LIMIT))
+    return max(0, min(_int(limit, "limit"), MAX_LIMIT))
 
 
 def _select(pubs: List[Dict[str, Any]], label: Optional[str], year: Optional[int],
@@ -328,8 +368,24 @@ def _label_index(calls: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
     return _require(data, "labels", url)
 
 
+def _fold(s: str) -> str:
+    """Lower-case and drop accents: 'Umeå' -> 'umea', 'Örebro' -> 'orebro'."""
+    decomposed = unicodedata.normalize("NFKD", s or "")
+    return "".join(c for c in decomposed if not unicodedata.combining(c)).lower()
+
+
 def _norm(s: str) -> str:
-    return re.sub(r"[^a-z0-9]", "", s.lower().replace("centre", "center"))
+    return re.sub(r"[^a-z0-9]", "", _fold(s).replace("centre", "center"))
+
+
+def _words(s: str) -> List[str]:
+    return re.findall(r"[a-z0-9]+", _fold(s).replace("centre", "center"))
+
+
+def _starts_all(query: str, label: str) -> bool:
+    """Every query word starts a word of the label ('Swedish NMR' -> 'Swedish NMR Centre')."""
+    qw, lw = _words(query), _words(label)
+    return bool(qw) and all(any(w.startswith(q) for w in lw) for q in qw)
 
 
 def resolve_label(name: str, calls: Optional[List[Dict[str, Any]]] = None) -> Dict[str, Any]:
@@ -341,9 +397,10 @@ def resolve_label(name: str, calls: Optional[List[Dict[str, Any]]] = None) -> Di
     index = _label_index(calls)
     values = [lab["value"] for lab in index]
     sizes = {lab["value"]: lab.get("publications_count") or 0 for lab in index}
-    text = (name or "").strip()
+    text = str(name or "").strip()
     if not text:
         raise PublicationsError("Empty label. Call list_labels to see the facility labels.")
+
     def found(value: str, how: str = "") -> Dict[str, Any]:
         res: Dict[str, Any] = {"label": value, "publications_count": sizes[value]}
         if value != text:
@@ -367,25 +424,37 @@ def resolve_label(name: str, calls: Optional[List[Dict[str, Any]]] = None) -> Di
                 and _norm(re.search(r"\(([^)]*)\)\s*$", v).group(1)) == _norm(cand)]
         if len(acro) == 1:
             return found(acro[0], " (acronym)")
+        starts = [v for v in values if _starts_all(cand, v)]
+        if len(starts) == 1:
+            return found(starts[0], " (the only label containing all these words)")
+    starts = [v for v in values if _starts_all(stripped, v)]
+    contains = [v for v in values if _norm(stripped) and _norm(stripped) in _norm(v) and v not in starts]
     norm_map = {_norm(v): v for v in values}
     close = [norm_map[m] for m in difflib.get_close_matches(_norm(text), list(norm_map), n=5, cutoff=0.6)]
-    contains = [v for v in values if text.lower() in v.lower() and v not in close]
-    suggestions = (close + contains)[:8]
+    suggestions = list(dict.fromkeys(starts + contains + close))[:8]
     hint = f" Did you mean: {', '.join(repr(s) for s in suggestions)}?" if suggestions else ""
     raise PublicationsError(
-        f"Unknown facility label '{text}'.{hint} Labels must match exactly; "
+        f"Unknown or ambiguous facility label '{_clip(text)}'.{hint} Labels must match exactly; "
         f"call list_labels to see all {len(values)}.")
 
 
 def list_labels(query: Optional[str] = None) -> Dict[str, Any]:
     """All facility labels with their all-time publication counts and active years.
 
-    query keeps labels with a word starting with it ('NGI', 'proteom'), case-insensitive.
+    query (case/accent-insensitive) keeps labels whose words start with the query words
+    ('NGI', 'proteom', 'umea'), labels containing it once punctuation is ignored ('cryo em',
+    'single-cell'), and the label a common name stands for ('NGI' -> National Genomics
+    Infrastructure, 'NBIS', 'NMR center').
     """
     calls: List[Dict[str, Any]] = []
     rows = []
+    q = str(query or "").strip()
+    qn = _norm(q)
+    alias = ALIASES.get(qn)
     for lab in _label_index(calls):
-        if query and not re.search(r"(?<![A-Za-z0-9])" + re.escape(query.strip()), lab["value"], re.IGNORECASE):
+        v = lab["value"]
+        # Punctuation-blind substring only for longer queries: 'ngi' is inside 'engineering'.
+        if q and not (_starts_all(q, v) or (len(qn) >= 5 and qn in _norm(v)) or v == alias):
             continue
         ended = lab.get("ended") or None
         rows.append({
@@ -397,7 +466,7 @@ def list_labels(query: Optional[str] = None) -> Dict[str, Any]:
             "url": f"{BASE}/label/{_q(lab['value'])}",
         })
     rows.sort(key=lambda r: r["label"].lower())
-    return {"query": query, "labels_count": len(rows), "labels": rows,
+    return {"query": q or None, "labels_count": len(rows), "labels": rows,
             "note": "publications_count is all-time. A paper can carry several labels, so counts "
                     "overlap; e.g. NGI unit labels and the 'National Genomics Infrastructure' umbrella.",
             "provenance": _provenance(calls)}
@@ -424,14 +493,14 @@ def _year_pubs(year: int, full: bool, calls: List[Dict[str, Any]]) -> List[Dict[
 def _check_year(year: Optional[int]) -> Optional[int]:
     if year is None:
         return None
-    y = int(year)
+    y = _int(year, "year")
     if not 1900 <= y <= 2100:
-        raise PublicationsError(f"Year {year} is not a 4-digit publication year.")
+        raise PublicationsError(f"Year {_clip(year)} is not a 4-digit publication year.")
     return y
 
 
 def _optional_label(label: Optional[str], calls: List[Dict[str, Any]]) -> tuple:
-    if not label:
+    if not str(label or "").strip():
         return None, None
     res = resolve_label(label, calls)
     return res["label"], res.get("note")
@@ -445,15 +514,41 @@ def _years(calls: List[Dict[str, Any]]) -> List[int]:
 
 
 def _label_from_years(label: str, calls: List[Dict[str, Any]], need: Optional[int] = None
-                      ) -> List[Dict[str, Any]]:
+                      ) -> tuple:
     """A label's papers from the compact per-year listings (~0.5 MB each, cached), newest
-    year first. Stops once `need` papers are collected; need=None walks every year."""
+    year first. Stops once `need` papers are collected; need=None walks every year.
+    Cached years are always used; live fetches share one YEARS_WALK_DEADLINE.
+
+    Returns (papers, incomplete_years). Years that failed or did not fit in the overall
+    deadline are listed instead of failing the whole answer; raises if no year worked.
+    """
+    until = time.monotonic() + YEARS_WALK_DEADLINE
     found: List[Dict[str, Any]] = []
-    for y in _years(calls):
+    incomplete: List[int] = []
+    years = _years(calls)
+    done = 0
+    last_err: Optional[Exception] = None
+    for y in years:
         if need is not None and len(found) >= need:
             break
-        found += [p for p in _year_pubs(y, False, calls) if label in _labels(p.get("labels"))]
-    return found
+        url = _url(f"publications/{y}.json", full="false")
+        try:
+            data = _get(url, calls, until=until)
+            pubs = _require(data, "publications", url) if data is not None else []
+        except PublicationsError as e:
+            last_err = e
+            incomplete.append(y)
+            continue
+        done += 1
+        found += [p for p in pubs if label in _labels(p.get("labels"))]
+    if not done and years:
+        raise PublicationsError(f"Could not read any year listing for '{label}': {last_err}")
+    return found, incomplete
+
+
+def _incomplete_note(incomplete: List[int]) -> str:
+    return (f"INCOMPLETE: years {', '.join(map(str, incomplete))} could not be fetched in time "
+            "(slow site); counts for them are missing. Retry later: fetched years are cached.")
 
 
 _COMPACT_NOTE = ("Big label: served from the compact per-year listings (the label file is "
@@ -478,7 +573,9 @@ def publications_by_label(label: str, year: Optional[int] = None, limit: int = 2
         notes.append(_COMPACT_NOTE)
     else:
         # Walk years newest -> oldest until `limit` papers; the all-time total comes from labels.json.
-        pubs = _label_from_years(exact, calls, need=_limit(limit))
+        pubs, incomplete = _label_from_years(exact, calls, need=_limit(limit))
+        if incomplete:
+            notes.append(_incomplete_note(incomplete))
         sel = _select(pubs, exact, None, limit)
         sel["matched_count"] = res["publications_count"]
         if sel["matched_count"] > sel["returned_count"]:
@@ -524,14 +621,29 @@ def _word_in(word: str, hay: str) -> bool:
 
 
 def _haystack(pub: Dict[str, Any]) -> str:
+    """The fields the server's search indexes, accent-folded and lower-cased."""
     journal = pub.get("journal") or {}
     parts = [pub.get("title") or "", pub.get("doi") or "", str(pub.get("pmid") or ""),
-             journal.get("title") or "" if isinstance(journal, dict) else str(journal),
+             str(pub.get("published") or ""), str(pub.get("epublished") or ""),
              " ".join(_labels(pub.get("labels")))]
+    if isinstance(journal, dict):
+        parts += [str(journal.get(k) or "") for k in ("title", "issn", "issn-l")]
+    else:
+        parts.append(str(journal))
+    notes = pub.get("notes")
+    parts += [str(n) for n in notes] if isinstance(notes, list) else [str(notes or "")]
+    for x in pub.get("xrefs") or []:
+        if isinstance(x, dict):
+            parts += [str(x.get("db") or ""), str(x.get("key") or "")]
     for a in pub.get("authors") or []:
         if isinstance(a, dict):
             parts += [a.get("family") or "", a.get("given") or "", a.get("orcid") or ""]
-    return " ".join(parts).lower()
+    return _fold(" ".join(parts))
+
+
+SEARCH_ADVICE = ("Search downloads every paper matching a word, so short or common words are slow. "
+                 "Use longer, rarer words; label and year filters are applied locally and do not "
+                 "make the server faster.")
 
 
 def search_publications(terms: str, label: Optional[str] = None, year: Optional[int] = None,
@@ -539,32 +651,34 @@ def search_publications(terms: str, label: Optional[str] = None, year: Optional[
     """Keyword search over title words, author names, DOI, PMID, journal, label words, ORCID.
 
     The server ORs the words and prefix-matches each one (no abstracts, no phrases).
-    all_words=True (default) keeps only hits containing every word; label/year filter the
-    hits locally. Filtering happens before counting.
+    all_words=True (default) sends only the longest word (every all-words match contains it)
+    and keeps the hits containing every word; label/year filter the hits locally.
+    Filtering happens before counting.
     """
     # Quotes make the server match one exact key, so a quoted phrase finds nothing: drop them.
-    words = [w for w in (t.strip("\"'") for t in (terms or "").split()) if w]
+    words = [w for w in (t.strip("\"'") for t in str(terms or "").split()) if w]
     if not words:
         raise PublicationsError("Empty search terms.")
     calls: List[Dict[str, Any]] = []
     year = _check_year(year)
     exact, note = _optional_label(label, calls)
-    url = _url("search.json", terms=" ".join(words))
-    data = _get(url, calls)
+    multi_and = all_words and len(words) > 1
+    sent = max(words, key=len) if multi_and else " ".join(words)
+    url = _url("search.json", terms=sent)
+    data = _get(url, calls, advice=SEARCH_ADVICE)
     if data is None:
         raise PublicationsError(f"Search failed: {url} returned nothing.")
     pubs = _require(data, "publications", url)
     notes = [note] if note else []
     hits = pubs
-    if len(words) > 1:
-        if all_words:
-            needles = [w.lower() for w in words]
-            hits = [p for p in pubs if all(_word_in(n, _haystack(p)) for n in needles)]
-            notes.append(f"The server ORs words ({len(pubs)} hits); kept the {len(hits)} that "
-                         "contain every word.")
-        else:
-            notes.append("Words are ORed: any word matches (prefix match).")
-    out: Dict[str, Any] = {"terms": terms, "label": exact, "year": year,
+    if multi_and:
+        needles = [_fold(w) for w in words]
+        hits = [p for p in pubs if all(_word_in(n, _haystack(p)) for n in needles)]
+        notes.append(f"Sent only the longest word '{sent}' to the server ({len(pubs)} hits); kept "
+                     f"the {len(hits)} that contain every word (word-start match).")
+    elif len(words) > 1:
+        notes.append("Words are ORed: any word matches (prefix match).")
+    out: Dict[str, Any] = {"terms": _clip(terms), "sent_to_server": sent, "label": exact, "year": year,
                            "server_hits": len(pubs), **_select(hits, exact, year, limit)}
     if not out["matched_count"]:
         notes.append("No hits does not mean no such papers: search matches metadata words "
@@ -577,7 +691,10 @@ def search_publications(terms: str, label: Optional[str] = None, year: Optional[
 
 
 def _clean_doi(text: str) -> str:
-    return re.sub(r"^(https?://(dx\.)?doi\.org/|doi:\s*)", "", text.strip(), flags=re.IGNORECASE)
+    """'https://doi.org/10.1111/NPH.71745.' -> '10.1111/NPH.71745' (DOIs are case-insensitive)."""
+    t = urllib.parse.unquote(text.strip())
+    t = re.sub(r"^((https?://)?(dx\.)?doi\.org/|doi:\s*)", "", t, flags=re.IGNORECASE)
+    return t.strip().rstrip(".,;)")
 
 
 def get_publication(identifier: str) -> Dict[str, Any]:
@@ -587,8 +704,11 @@ def get_publication(identifier: str) -> Dict[str, Any]:
     Returns {found: False, ...} when the DB has no such paper.
     """
     calls: List[Dict[str, Any]] = []
-    ident = (identifier or "").strip()
-    pmid_txt = re.sub(r"^pmid:\s*", "", ident, flags=re.IGNORECASE)
+    duplicates: List[Dict[str, Any]] = []
+    ident = str(identifier if identifier is not None else "").strip()
+    if not ident:
+        raise PublicationsError("Empty identifier: give a DOI, PMID or 32-character IUID.")
+    pmid_txt = re.sub(r"^pmid[:\s]*", "", ident, flags=re.IGNORECASE)
     if IUID_RE.match(ident.lower()):
         kind, ident = "iuid", ident.lower()
         pub = _get(_url(f"publication/{ident}.json"), calls)
@@ -597,12 +717,13 @@ def get_publication(identifier: str) -> Dict[str, Any]:
         ident = pmid_txt if kind == "pmid" else _clean_doi(ident)
         url = _url("search.json", terms=ident)
         data = _get(url, calls) or {"publications": []}
-        hits = [p for p in _require(data, "publications", url)
-                if str(p.get(kind) or "").lower() == ident.lower()]
+        hits = _sorted([p for p in _require(data, "publications", url)
+                        if str(p.get(kind) or "").lower() == ident.lower()])
         pub = hits[0] if hits else None
+        duplicates = [{"iuid": p.get("iuid"), "published": p.get("published")} for p in hits[1:]]
     else:
         raise PublicationsError(
-            f"'{identifier}' is not an IUID (32 hex chars), DOI (10.xxxx/...) or PMID (digits). "
+            f"'{_clip(ident)}' is not an IUID (32 hex chars), DOI (10.xxxx/...) or PMID (digits). "
             "Use search_publications for titles or authors.")
     if not pub:
         return {"identifier": ident, "type": kind, "found": False,
@@ -622,18 +743,29 @@ def get_publication(identifier: str) -> Dict[str, Any]:
     if abstract:
         rec["abstract"] = abstract[:1500] + (" ... [truncated]" if len(abstract) > 1500 else "")
     rec["xrefs"] = pub.get("xrefs") or []
-    return {"identifier": ident, "type": kind, "found": True, "publication": rec,
-            "provenance": _provenance(calls)}
+    out = {"identifier": ident, "type": kind, "found": True, "publication": rec}
+    if duplicates:
+        out["duplicates"] = duplicates
+        out["note"] = (f"The DB has {len(duplicates) + 1} entries with this {kind.upper()}; showing "
+                       "the newest. Count the paper once.")
+    out["provenance"] = _provenance(calls)
+    return out
 
 
 def publication_counts(by: str = "year", year: Optional[int] = None, label: Optional[str] = None,
                        top: Optional[int] = None) -> Dict[str, Any]:
     """Counts per year (optionally for one label) or per label (all-time or for one year)."""
+    if by not in ("year", "label"):
+        raise PublicationsError(f"by must be 'year' or 'label', not '{_clip(by)}'.")
+    if top is not None:
+        top = _int(top, "top")
+        if top < 1:
+            raise PublicationsError(f"top must be 1 or more (got {top}); omit it for all labels.")
     calls: List[Dict[str, Any]] = []
     year = _check_year(year)
     out: Dict[str, Any] = {"by": by}
     if by == "year":
-        res = resolve_label(label, calls) if label else None
+        res = resolve_label(label, calls) if str(label or "").strip() else None
         if res:
             exact = res["label"]
             notes = [res["note"]] if res.get("note") else []
@@ -643,8 +775,11 @@ def publication_counts(by: str = "year", year: Optional[int] = None, label: Opti
                 pubs = [p for p in _year_pubs(year, False, calls) if exact in _labels(p.get("labels"))]
                 notes.append("Big label: counted from the compact year listing.")
             else:
-                pubs = _label_from_years(exact, calls)
+                pubs, incomplete = _label_from_years(exact, calls)
                 notes.append("Big label: counted from the compact per-year listings (cached).")
+                if incomplete:
+                    out["incomplete_years"] = incomplete
+                    notes.append(_incomplete_note(incomplete))
             counter = collections.Counter(_year(p.get("published")) for p in pubs)
             out["label"] = exact
             if notes:
@@ -656,6 +791,8 @@ def publication_counts(by: str = "year", year: Optional[int] = None, label: Opti
                 {int(y): int(n) for y, n in _require(data, "year_counts", url)})
         if year is None:
             out["all_years_total"] = sum(counter.values())
+            if out.get("incomplete_years"):
+                out["all_years_total_note"] = "Lower bound: some years are missing."
         counts = [{"year": y, "count": n}
                   for y, n in sorted(counter.items(), key=lambda kv: -(kv[0] or 0))]
         if year is not None:
@@ -674,29 +811,39 @@ def publication_counts(by: str = "year", year: Optional[int] = None, label: Opti
             counts = [{"label": k, "count": v} for k, v in counter.items()]
             out.update(year=year, distinct_publications=len(pubs),
                        unlabelled=sum(1 for p in pubs if not _labels(p.get("labels"))))
-        if label:
-            exact, _ = _optional_label(label, calls)
+        exact, _ = _optional_label(label, calls)
+        if exact:
             counts = [c for c in counts if c["label"] == exact] or [{"label": exact, "count": 0}]
         counts.sort(key=lambda c: (-c["count"], c["label"].lower()))
         out["labels_with_publications"] = sum(1 for c in counts if c["count"])
         if top is not None:
-            counts = counts[:max(1, int(top))]
+            counts = counts[:top]
         out["counts"] = counts
         out["caveat"] = ("A paper can carry several labels, so label counts overlap and do not sum "
                          "to the number of papers. NGI has both an umbrella label and unit labels.")
-    else:
-        raise PublicationsError("by must be 'year' or 'label'.")
     out["provenance"] = _provenance(calls)
     return out
+
+
+def _clean_orcid(text: str) -> str:
+    """'https://orcid.org/0000-0002-9383-320x' / '0000000293833209' -> '0000-0002-9383-3209'."""
+    t = re.sub(r"^(https?://)?(www\.)?orcid\.org/", "", text.strip(), flags=re.IGNORECASE)
+    if IUID_RE.match(t.lower()):
+        return t.lower()
+    t = t.upper()
+    if re.fullmatch(r"\d{15}[\dX]", t):
+        t = "-".join(t[i:i + 4] for i in range(0, 16, 4))
+    return t
 
 
 def researcher_publications(orcid: str, label: Optional[str] = None, year: Optional[int] = None,
                             limit: int = 20) -> Dict[str, Any]:
     """Papers in the DB linked to one researcher, by ORCID (or researcher IUID)."""
     calls: List[Dict[str, Any]] = []
-    ident = re.sub(r"^https?://orcid\.org/", "", (orcid or "").strip(), flags=re.IGNORECASE)
-    if not (ORCID_RE.match(ident) or IUID_RE.match(ident.lower())):
-        raise PublicationsError(f"'{orcid}' is not an ORCID (0000-0000-0000-0000) or researcher IUID.")
+    ident = _clean_orcid(str(orcid or ""))
+    if not (ORCID_RE.match(ident) or IUID_RE.match(ident)):
+        raise PublicationsError(
+            f"'{_clip(orcid)}' is not an ORCID (0000-0000-0000-0000) or researcher IUID.")
     year = _check_year(year)
     exact, _ = _optional_label(label, calls)
     url = _url(f"researcher/{ident}.json")
@@ -771,6 +918,10 @@ def main(argv: Optional[List[str]] = None) -> int:
             out = researcher_publications(a.orcid, a.label, a.year, a.limit)
     except PublicationsError as e:
         print(json.dumps({"error": str(e)}, ensure_ascii=False, indent=2))
+        return 1
+    except Exception as e:  # never show a raw traceback to the agent
+        print(json.dumps({"error": f"Internal error ({type(e).__name__}): {e}"},
+                         ensure_ascii=False, indent=2))
         return 1
     print(json.dumps(out, ensure_ascii=False, indent=2))
     return 0

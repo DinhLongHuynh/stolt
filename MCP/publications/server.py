@@ -30,14 +30,16 @@ def _safe(fn, *args, **kwargs) -> Any:
         return fn(*args, **kwargs)
     except pc.PublicationsError as e:
         return {"error": str(e)}
+    except Exception as e:  # never leak a traceback; tell the agent what broke
+        return {"error": f"Internal error ({type(e).__name__}): {e}"}
 
 
 @mcp.tool()
 def list_labels(query: Optional[str] = None) -> dict:
     """List the facility labels with all-time publication counts and active years.
 
-    query keeps labels with a word starting with it, case-insensitive (e.g. 'NGI', 'proteom').
-    Use it to find the exact label before counting a facility's output. Other tools also
+    query is case/accent-insensitive: matches word starts ('proteom', 'umea'), text ignoring
+    punctuation ('cryo em', 'single-cell') and common names ('NGI', 'NBIS'). Use it to find the exact label before counting a facility's output. Other tools also
     accept common names ('NGI', 'NBIS', 'cryo electron microscopy').
     """
     return _safe(pc.list_labels, query)
@@ -53,10 +55,10 @@ def search_publications(
 ) -> dict:
     """Keyword search over title words, author names, journal, DOI, PMID, label words or ORCID.
 
-    The server ORs words with prefix matching; all_words=True (default) keeps only hits that
-    contain every word (word-start match). Quotes are stripped (the server can't search
-    phrases). label and year
-    filter the hits. Returns matched_count (after filtering) and the newest `limit` records.
+    all_words=True (default) sends only the longest word to the server and keeps hits that
+    contain every word (word-start match); all_words=False ORs the words. Quotes are stripped
+    (the server can't search phrases). label and year filter the hits locally (they don't make
+    the search faster; use longer, rarer words if it times out). Returns matched_count (after filtering) and the newest `limit` records.
     """
     return _safe(pc.search_publications, terms, label, year, limit, all_words)
 
@@ -84,8 +86,8 @@ def publications_by_year(
 
 
 @mcp.tool()
-def get_publication(identifier: str) -> dict:
-    """One paper by DOI (10.xxxx/...), PMID (digits) or DB IUID (32 hex chars).
+def get_publication(identifier: str | int) -> dict:
+    """One paper by DOI (10.xxxx/..., doi.org URL or 'doi:'), PMID ('43039860', 'PMID 43039860') or DB IUID.
 
     Returns the facility labels with their qualifier (Service / Collaborative / ...), authors,
     journal and abstract. found=False means the paper is not in this DB.
@@ -104,7 +106,8 @@ def publication_counts(
 
     by='year': all papers per year, or one label's papers per year (label=...); year=... keeps one row.
     by='label': all-time counts per label, or counts within one year (year=...); top=N keeps the
-    N largest. Label counts overlap because a paper can have several labels.
+    N largest (top >= 1). Label counts overlap because a paper can have several labels. For big
+    labels a slow site may leave incomplete_years: report the count as partial.
     """
     return _safe(pc.publication_counts, by, year, label, top)
 
@@ -113,7 +116,7 @@ def publication_counts(
 def researcher_publications(
     orcid: str, label: Optional[str] = None, year: Optional[int] = None, limit: int = 20
 ) -> dict:
-    """Papers in the DB linked to a researcher by ORCID (e.g. 0000-0002-9383-3209).
+    """Papers in the DB linked to a researcher by ORCID (0000-0002-9383-3209, orcid.org URL or 16 digits).
 
     Only authors whose ORCID the DB knows are linked; otherwise search by family name.
     """
