@@ -60,8 +60,11 @@ def _fmt(k: Tuple[str, str, str]) -> str:
 
 def gate(before_report: Dict[str, Any], after_report: Dict[str, Any], target: str,
          changed_files: Iterable[str], fixtures_hash_before: Optional[str],
-         fixtures_hash_after: Optional[str], service: Optional[str] = None) -> Dict[str, Any]:
-    """service: the repaired service (defaults to the single service with failures before)."""
+         fixtures_hash_after: Optional[str], service: Optional[str] = None,
+         targeted: Optional[Iterable[Iterable[str]]] = None) -> Dict[str, Any]:
+    """service: the repaired service (defaults to the single service with failures before).
+    targeted: finding keys (service, layer, check) this repair must fix; default = every failing
+    finding of `service`. Other findings that failed before may keep failing (not new)."""
     reasons: List[str] = []
     changed = sorted({_norm(f) for f in changed_files if f})
 
@@ -84,7 +87,13 @@ def gate(before_report: Dict[str, Any], after_report: Dict[str, Any], target: st
     if service is None:
         svcs = sorted({k[0] for k in before_fail})
         service = svcs[0] if len(svcs) == 1 else None
-    targeted = {k: f for k, f in before_fail.items() if service is None or k[0] == service}
+    if targeted is not None:
+        want = {tuple(t) for t in targeted}
+        targeted = {k: f for k, f in before_fail.items() if k in want}
+    else:
+        targeted = {k: f for k, f in before_fail.items() if service is None or k[0] == service}
+    if not targeted:
+        reasons.append("nothing was failing before: no repair to judge")
     after_all = {key(f): f for f in after_report.get("findings", [])}
     after_fail = failing(after_report)
 

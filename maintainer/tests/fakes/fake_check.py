@@ -1,0 +1,58 @@
+"""TEST-ONLY stand-in for `python -m maintainer.check` (same CLI) so repair.py can be exercised
+before the real layers/baselines exist:  MT_FAKE_CHECK="python maintainer/tests/fakes/fake_check.py"
+
+It inspects files in the CURRENT directory (the repo or the repair worktree):
+  drift rename-published-date: data-repository shape BROKEN unless the client reads 'publishedDate'
+  drift more-items:            data-repository eval dr-3 STALE unless eval/data-repository.csv says 639
+Every other service gets one ok finding.
+"""
+import argparse
+import json
+import os
+import sys
+import time
+
+a = argparse.ArgumentParser()
+a.add_argument("-s", "--service", action="append", default=[])
+a.add_argument("--mode", default="live")
+a.add_argument("--drift")
+a.add_argument("--json")
+a.add_argument("--layers")
+a = a.parse_args()
+
+
+def f(svc, layer, check, status, detail="", evidence=None):
+    return {"service": svc, "layer": layer, "check": check, "status": status, "detail": detail,
+            "evidence": evidence or {}, "seconds": 0}
+
+
+def read(p):
+    return open(p).read() if os.path.exists(p) else ""
+
+
+findings = []
+for s in a.service:
+    if s == "data-repository" and a.drift == "rename-published-date" and \
+            "publishedDate" not in read("MCP/data-repository/data_repository_client.py"):
+        findings.append(f(s, "shape", "search-ancient-dna", "broken",
+                          "items became empty; published_date became null",
+                          {"call": {"id": "search-ancient-dna", "tool": "search_items", "args": {"query": "ancient DNA"}},
+                           "missing": ["items[].published_date"], "became_empty": ["items"],
+                           "sample_new": {"total_matches": 0, "items": [],
+                                          "notes": ["Dropped 7 unpublished item(s) without a public page"]}}))
+    elif s == "data-repository" and a.drift == "more-items" and "639" not in read("eval/data-repository.csv"):
+        findings.append(f(s, "eval", "dr-3", "stale", "total_items: expected 581 ±2%, got 639",
+                          {"id": "dr-3", "expected": 581, "got": 639, "path": "total_items",
+                           "tool": "repository_overview", "args": {}, "eval_csv_row": "dr-3"}))
+    else:
+        findings.append(f(s, "shape", "fake-ok", "ok"))
+rank = {"ok": 0, "stale": 2, "broken": 3}
+lab = {0: "GREEN", 2: "STALE", 3: "BROKEN"}
+svc = {s: lab[max(rank[x["status"]] for x in findings if x["service"] == s)] for s in a.service}
+overall = lab[max([rank[x["status"]] for x in findings] or [0])]
+rep = {"checked_at": time.strftime("%Y-%m-%dT%H:%M:%SZ"), "mode": a.mode, "drift": a.drift,
+       "overall": overall, "services": svc, "findings": findings}
+if a.json:
+    json.dump(rep, open(a.json, "w"), indent=1)
+print(f"FAKE CHECK overall={overall} " + " ".join(f"{k}={v}" for k, v in svc.items()))
+sys.exit({"GREEN": 0, "STALE": 1, "BROKEN": 2}[overall])
