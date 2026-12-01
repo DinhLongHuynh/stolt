@@ -18,7 +18,13 @@
   header h1 { margin: 0; font-size: clamp(26px, 3.6vw, 38px); line-height: 1.1; }
   header h1 .hl { color: var(--lime); }
   header p { margin: 6px 0 0; color: #d5e0e1; max-width: 62ch; font-size: 15px; }
-  header nav a { color: #fff; font-weight: 700; margin-left: 14px; }
+  .topbar { background: #102b30; border-bottom: 1px solid rgba(255,255,255,.08); }
+  .topbar-in { max-width: 1240px; margin: 0 auto; padding: 8px 24px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .topbar .brand { color: #aec85b; font-weight: 800; letter-spacing: .04em; text-decoration: none; font-size: 17px; }
+  .pagenav { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; }
+  .pagenav a { color: #fff; font-weight: 700; font-size: 15px; text-decoration: none; padding: 6px 12px; border-radius: 8px; white-space: nowrap; }
+  .pagenav a:hover { background: rgba(255,255,255,.12); }
+  .pagenav a[aria-current="page"] { background: #fff; color: #173c42; }
   form { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
   form input[type=text] { width: 120px; font: 700 18px inherit; font-family: inherit; padding: 8px 12px; border-radius: 8px; border: 0; text-transform: uppercase; }
   form label { color: #d5e0e1; font-size: 14px; }
@@ -121,6 +127,7 @@
 </style>
 </head>
 <body>
+<div class="topbar"><div class="topbar-in"><a class="brand" href="/">STOLT</a><nav class="pagenav"><a href="/">Catalogue</a><a href="/explorer" aria-current="page">Explorer</a><a href="/terminal">Terminal</a><a id="repo-link" hidden>GitHub</a></nav></div></div>
 <header>
   <div class="wrap">
     <div>
@@ -132,7 +139,6 @@
       <label><input type="checkbox" id="offline"> recorded data</label>
       <button class="btn" id="go">Explore</button>
     </form>
-    <nav><a href="/">Catalogue</a><a href="/terminal">Terminal</a></nav>
   </div>
 </header>
 <main class="wrap">
@@ -410,5 +416,6 @@ const qs = new URLSearchParams(location.search);
 if (window.STOLT_EVENTS) replay(window.STOLT_EVENTS);
 else if (qs.get("gene")) { $("#gene").value = qs.get("gene"); $("#offline").checked = qs.get("offline") === "1"; start(qs.get("gene"), qs.get("offline") === "1"); }
 </script>
+<script>fetch("/api/catalog").then(r => r.json()).then(d => { const a = document.getElementById("repo-link"); if (d.repo && d.repo.url) { a.href = d.repo.url; a.hidden = false; } }).catch(() => {});</script>
 </body>
 </html>

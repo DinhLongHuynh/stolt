@@ -14,7 +14,13 @@
   header h1 { margin: 0; font-size: clamp(26px, 3.6vw, 38px); line-height: 1.1; }
   header h1 .hl { color: var(--lime); }
   header p { margin: 6px 0 0; color: #d5e0e1; max-width: 70ch; font-size: 15px; }
-  header nav a { color: #fff; font-weight: 700; margin-left: 14px; }
+  .topbar { background: #102b30; border-bottom: 1px solid rgba(255,255,255,.08); }
+  .topbar-in { max-width: 1240px; margin: 0 auto; padding: 8px 24px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .topbar .brand { color: #aec85b; font-weight: 800; letter-spacing: .04em; text-decoration: none; font-size: 17px; }
+  .pagenav { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; }
+  .pagenav a { color: #fff; font-weight: 700; font-size: 15px; text-decoration: none; padding: 6px 12px; border-radius: 8px; white-space: nowrap; }
+  .pagenav a:hover { background: rgba(255,255,255,.12); }
+  .pagenav a[aria-current="page"] { background: #fff; color: #173c42; }
   main.wrap { padding-block: 18px 40px; display: grid; grid-template-columns: 300px 1fr; gap: 18px; }
   h2 { font-size: 17px; margin: 0 0 8px; color: var(--teal); }
   .tasks { display: grid; gap: 8px; align-content: start; }
@@ -47,13 +53,13 @@
 </style>
 </head>
 <body>
+<div class="topbar"><div class="topbar-in"><a class="brand" href="/">STOLT</a><nav class="pagenav"><a href="/">Catalogue</a><a href="/explorer">Explorer</a><a href="/terminal" aria-current="page">Terminal</a><a id="repo-link" hidden>GitHub</a></nav></div></div>
 <header>
   <div class="wrap">
     <div>
       <h1><span class="hl">STOLT</span> Terminal: the maintainer agent</h1>
       <p>A headless terminal on this machine, driven through an API. It checks every skill and MCP server, and a coding agent repairs what is STALE or BROKEN. A repair only counts if the gate passes.</p>
     </div>
-    <nav><a href="/">Catalogue</a><a href="/explorer">Explorer</a></nav>
   </div>
 </header>
 <main class="wrap">
@@ -107,5 +113,6 @@ function run(btn) {
 }
 init();
 </script>
+<script>fetch("/api/catalog").then(r => r.json()).then(d => { const a = document.getElementById("repo-link"); if (d.repo && d.repo.url) { a.href = d.repo.url; a.hidden = false; } }).catch(() => {});</script>
 </body>
 </html>

@@ -21,7 +21,13 @@
   header h1 .hl { color: var(--lime); }
   header p { margin: 8px 0 0; max-width: 62ch; color: #d5e0e1; }
   header .repo { color: #fff; font-weight: 700; white-space: nowrap; }
-  header .links { display: flex; gap: 18px; flex-wrap: wrap; }
+  .topbar { background: #102b30; border-bottom: 1px solid rgba(255,255,255,.08); }
+  .topbar-in { max-width: 1240px; margin: 0 auto; padding: 8px 24px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .topbar .brand { color: #aec85b; font-weight: 800; letter-spacing: .04em; text-decoration: none; font-size: 17px; }
+  .pagenav { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; }
+  .pagenav a { color: #fff; font-weight: 700; font-size: 15px; text-decoration: none; padding: 6px 12px; border-radius: 8px; white-space: nowrap; }
+  .pagenav a:hover { background: rgba(255,255,255,.12); }
+  .pagenav a[aria-current="page"] { background: #fff; color: #173c42; }
   main.wrap { padding-block: 24px 56px; }
   h2 { font-size: 24px; font-weight: 700; margin: 0 0 8px; color: var(--teal); }
   h3 { font-size: 21px; font-weight: 700; margin: 0 0 4px; color: var(--teal); }
@@ -103,13 +109,13 @@
 </style>
 </head>
 <body>
+<div class="topbar"><div class="topbar-in"><a class="brand" href="/">STOLT</a><nav class="pagenav"><a href="/" aria-current="page">Catalogue</a><a href="/explorer">Explorer</a><a href="/terminal">Terminal</a><a id="repo-link" hidden>GitHub</a></nav></div></div>
 <header>
   <div class="wrap">
     <div>
       <h1><span class="hl">SciLifeLab’s</span> Agent <span class="hl">To</span>olKit <span class="hl">(STOLT)</span></h1>
       <p>Download SciLifeLab tools for your AI agent. A Skill gives your agent instructions. An MCP server connects it to a service.</p>
     </div>
-    <nav class="links"><a class="repo" href="/explorer">Explorer</a><a class="repo" href="/terminal">Terminal</a><a class="repo" id="repo-link" hidden>GitHub</a></nav>
   </div>
 </header>
 <main class="wrap">
