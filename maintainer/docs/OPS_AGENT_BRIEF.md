@@ -183,3 +183,8 @@ uv run --python 3.12 python -m unittest discover -s maintainer/tests  # unit tes
 and `workflow_dispatch` runs on the fork come from `maintainer`, so your nightly workflow starts once your PR is
 merged into `maintainer`. Still test with the `push: branches: [maintainer-ops]` trigger. Don't change the default
 branch yourself. You've been invited as a collaborator on `squliyev/stolt` (push access) — accept the invite first.
+
+**U2 (13:35) — `maintainer` now includes upstream `main` @ `17b9b9b` ("update mcp for funcoup").** FunCoup's MCP
+client/server changed upstream. Run `git pull origin maintainer` (or merge it into `maintainer-ops`) **before**
+learning FunCoup, so the baseline is learned against the new code. Also: every `uv run` in the maintainer code,
+`demo.sh` and README is now pinned to `--python 3.12 --with "fastmcp>=4.2.6,<5"` (same as the `mt` alias above).
