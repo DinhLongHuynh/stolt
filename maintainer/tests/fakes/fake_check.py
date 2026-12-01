@@ -7,7 +7,7 @@ It inspects files in $MT_TOOLKIT_ROOT (default: the current directory):
 Every other service gets one ok finding.
 MT_FAKE_REAL_LAYERS=contract,skill additionally runs the REAL `maintainer.check` for those layers
 (in the current directory, same mode/drift) and merges its findings (run this script with a python
-that has fastmcp, e.g. `uv run --with "fastmcp>=3.0" python .../fake_check.py`).
+that has fastmcp, e.g. `uv run --python 3.12 --with "fastmcp>=4.2.6,<5" python .../fake_check.py`).
 """
 import argparse
 import json

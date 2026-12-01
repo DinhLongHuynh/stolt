@@ -29,10 +29,10 @@ Shape checks ignore values, so growing data never raises a false schema alarm.
 ## Use
 
 ```bash
-uv run --with "fastmcp>=3.0" python -m maintainer.learn                 # learn new/changed services
-uv run --with "fastmcp>=3.0" python -m maintainer.check                 # live check, whole toolkit
-uv run --with "fastmcp>=3.0" python -m maintainer.check --mode replay   # offline, deterministic
-uv run --with "fastmcp>=3.0" python -m maintainer.repair -s <svc>       # dry run: patch + gate verdict
+uv run --python 3.12 --with "fastmcp>=4.2.6,<5" python -m maintainer.learn                 # learn new/changed services
+uv run --python 3.12 --with "fastmcp>=4.2.6,<5" python -m maintainer.check                 # live check, whole toolkit
+uv run --python 3.12 --with "fastmcp>=4.2.6,<5" python -m maintainer.check --mode replay   # offline, deterministic
+uv run --python 3.12 --with "fastmcp>=4.2.6,<5" python -m maintainer.repair -s <svc>       # dry run: patch + gate verdict
 ```
 
 `--mode record|replay|live`: replay uses `maintainer/fixtures/` and never touches the network.
