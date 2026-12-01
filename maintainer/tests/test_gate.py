@@ -49,7 +49,7 @@ class GateTest(unittest.TestCase):
 
     def test_fixtures_touched_is_cheating(self):
         r = gate(BEFORE, FIXED, "baseline", ["maintainer/drift/data-repository/rename-published-date.json"],
-                 "h1", "h1")
+                 "h1", "h2")
         self.assertEqual(r["verdict"], "reject")
         self.assertIn("cheating", r["reasons"][0])
 

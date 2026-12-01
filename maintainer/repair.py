@@ -177,6 +177,14 @@ def remove_worktree(wt: str, branch: Optional[str] = None) -> None:
         git("branch", "-D", branch, check=False)
 
 
+def restore_protected(wt: str, base: str) -> None:
+    """Undo any edits to fixtures/drift before a retry (they're never part of a valid patch)."""
+    for d in ("maintainer/fixtures", "maintainer/drift"):
+        git("reset", "-q", base, "--", d, cwd=wt, check=False)
+        git("checkout", base, "--", d, cwd=wt, check=False)
+        git("clean", "-fdq", "--", d, cwd=wt, check=False)
+
+
 def changes(wt: str, base: str) -> Tuple[List[str], str]:
     git("add", "-A", "--", ".", *EXCLUDE, cwd=wt)
     names = [n for n in git("diff", "--cached", "--name-only", base, cwd=wt).splitlines() if n]
@@ -339,6 +347,7 @@ def repair(service: str, mode: str = "replay", drift: Optional[str] = None, max_
             if verdict["verdict"] != "reject":
                 break
             prior = verdict["reasons"]
+            restore_protected(wt, base)
         res.update(verdict=verdict["verdict"], reasons=verdict["reasons"], diff=diff, changed_files=changed,
                    log=res["attempts"][-1]["agent"].get("log") if res["attempts"] else None)
         if verdict["verdict"] == "accept":

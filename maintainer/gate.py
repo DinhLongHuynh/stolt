@@ -3,8 +3,8 @@
     gate(before_report, after_report, target, changed_files, fixtures_hash_before, fixtures_hash_after)
       -> {"verdict": "accept" | "reject" | "refuse", "reasons": [...], ...}
 
-refuse  reports are not comparable: fixtures/drift hash differs, different mode or drift case,
-        or a different set of services was checked.
+refuse  reports are not comparable: fixtures/drift hash differs (without the patch touching
+        them), different mode or drift case, or a different set of services was checked.
 reject  an originally failing finding (service+layer+check) still fails or can't be confirmed;
         ANY new failing finding anywhere; a changed file outside the target's allowed set;
         any touch to maintainer/fixtures/** or maintainer/drift/** (cheating).
@@ -68,8 +68,9 @@ def gate(before_report: Dict[str, Any], after_report: Dict[str, Any], target: st
     reasons: List[str] = []
     changed = sorted({_norm(f) for f in changed_files if f})
 
-    # --- comparability -> refuse
-    if fixtures_hash_before != fixtures_hash_after:
+    cheats = [p for p in changed if any(fnmatch.fnmatch(p, c) for c in CHEAT)]
+    # --- comparability -> refuse (a patch that edits fixtures/drift itself is cheating -> reject below)
+    if fixtures_hash_before != fixtures_hash_after and not cheats:
         reasons.append(f"fixtures/drift hash changed ({fixtures_hash_before} -> {fixtures_hash_after}): "
                        "before/after checks are not comparable")
     for field in ("mode", "drift"):
@@ -126,7 +127,7 @@ def gate(before_report: Dict[str, Any], after_report: Dict[str, Any], target: st
     if not changed:
         reasons.append("patch is empty (no files changed)")
     for p in changed:
-        if any(fnmatch.fnmatch(p, c) for c in CHEAT):
+        if p in cheats:
             reasons.append(f"cheating: {p} touches fixtures/drift (the fix must handle the drifted upstream)")
         elif not any(fnmatch.fnmatch(p, a) for a in allowed):
             reasons.append(f"file not allowed for target '{target}': {p} (allowed: {', '.join(allowed)})")
