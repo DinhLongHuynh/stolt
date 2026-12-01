@@ -1,0 +1,602 @@
+{
+ "metajam-item": {
+  "types": {
+   "$": [
+    "dict"
+   ],
+   "$.authors": [
+    "list"
+   ],
+   "$.authors[*]": [
+    "dict"
+   ],
+   "$.authors[*].name": [
+    "str"
+   ],
+   "$.authors[*].orcid": [
+    "str"
+   ],
+   "$.categories": [
+    "list"
+   ],
+   "$.categories[*]": [
+    "str"
+   ],
+   "$.citation": [
+    "str"
+   ],
+   "$.description": [
+    "str"
+   ],
+   "$.description_truncated": [
+    "bool"
+   ],
+   "$.doi": [
+    "str"
+   ],
+   "$.doi_url": [
+    "str"
+   ],
+   "$.embargo": [
+    "null"
+   ],
+   "$.file_count": [
+    "number"
+   ],
+   "$.first_online_date": [
+    "str"
+   ],
+   "$.funding": [
+    "list"
+   ],
+   "$.id": [
+    "number"
+   ],
+   "$.is_embargoed": [
+    "bool"
+   ],
+   "$.is_metadata_record": [
+    "bool"
+   ],
+   "$.keywords": [
+    "list"
+   ],
+   "$.keywords[*]": [
+    "str"
+   ],
+   "$.largest_file": [
+    "dict"
+   ],
+   "$.largest_file.name": [
+    "str"
+   ],
+   "$.largest_file.size": [
+    "str"
+   ],
+   "$.largest_file.size_bytes": [
+    "number"
+   ],
+   "$.latest_version": [
+    "number"
+   ],
+   "$.license": [
+    "dict"
+   ],
+   "$.license.name": [
+    "str"
+   ],
+   "$.license.url": [
+    "str"
+   ],
+   "$.modified_date": [
+    "str"
+   ],
+   "$.notes": [
+    "list"
+   ],
+   "$.notes[*]": [
+    "str"
+   ],
+   "$.provenance": [
+    "dict"
+   ],
+   "$.provenance.api_url": [
+    "str"
+   ],
+   "$.provenance.licence": [
+    "dict"
+   ],
+   "$.provenance.licence.name": [
+    "str"
+   ],
+   "$.provenance.licence.url": [
+    "str"
+   ],
+   "$.provenance.retrieved_at": [
+    "str"
+   ],
+   "$.provenance.source": [
+    "str"
+   ],
+   "$.published_date": [
+    "str"
+   ],
+   "$.references": [
+    "list"
+   ],
+   "$.references[*]": [
+    "str"
+   ],
+   "$.related_resource": [
+    "null"
+   ],
+   "$.title": [
+    "str"
+   ],
+   "$.total_size": [
+    "str"
+   ],
+   "$.total_size_bytes": [
+    "number"
+   ],
+   "$.type": [
+    "str"
+   ],
+   "$.url": [
+    "str"
+   ],
+   "$.version": [
+    "number"
+   ]
+  },
+  "nonempty": [
+   "$",
+   "$.authors",
+   "$.authors[*]",
+   "$.authors[*].name",
+   "$.authors[*].orcid",
+   "$.categories",
+   "$.categories[*]",
+   "$.citation",
+   "$.description",
+   "$.doi",
+   "$.doi_url",
+   "$.first_online_date",
+   "$.keywords",
+   "$.keywords[*]",
+   "$.largest_file",
+   "$.largest_file.name",
+   "$.largest_file.size",
+   "$.license",
+   "$.license.name",
+   "$.license.url",
+   "$.modified_date",
+   "$.notes",
+   "$.notes[*]",
+   "$.provenance",
+   "$.provenance.api_url",
+   "$.provenance.licence",
+   "$.provenance.licence.name",
+   "$.provenance.licence.url",
+   "$.provenance.retrieved_at",
+   "$.provenance.source",
+   "$.published_date",
+   "$.references",
+   "$.references[*]",
+   "$.title",
+   "$.total_size",
+   "$.type",
+   "$.url"
+  ]
+ },
+ "metajam-files": {
+  "types": {
+   "$": [
+    "dict"
+   ],
+   "$.declared_size": [
+    "str"
+   ],
+   "$.declared_size_bytes": [
+    "number"
+   ],
+   "$.doi": [
+    "str"
+   ],
+   "$.file_count": [
+    "number"
+   ],
+   "$.files": [
+    "list"
+   ],
+   "$.files[*]": [
+    "dict"
+   ],
+   "$.files[*].download_url": [
+    "str"
+   ],
+   "$.files[*].is_link_only": [
+    "bool"
+   ],
+   "$.files[*].md5": [
+    "str"
+   ],
+   "$.files[*].mimetype": [
+    "null",
+    "str"
+   ],
+   "$.files[*].name": [
+    "str"
+   ],
+   "$.files[*].size": [
+    "str"
+   ],
+   "$.files[*].size_bytes": [
+    "number"
+   ],
+   "$.id": [
+    "number"
+   ],
+   "$.license": [
+    "dict"
+   ],
+   "$.license.name": [
+    "str"
+   ],
+   "$.license.url": [
+    "str"
+   ],
+   "$.notes": [
+    "list"
+   ],
+   "$.notes[*]": [
+    "str"
+   ],
+   "$.provenance": [
+    "dict"
+   ],
+   "$.provenance.api_url": [
+    "str"
+   ],
+   "$.provenance.licence": [
+    "dict"
+   ],
+   "$.provenance.licence.name": [
+    "str"
+   ],
+   "$.provenance.licence.url": [
+    "str"
+   ],
+   "$.provenance.retrieved_at": [
+    "str"
+   ],
+   "$.provenance.source": [
+    "str"
+   ],
+   "$.title": [
+    "str"
+   ],
+   "$.total_size": [
+    "str"
+   ],
+   "$.total_size_bytes": [
+    "number"
+   ],
+   "$.version": [
+    "number"
+   ]
+  },
+  "nonempty": [
+   "$",
+   "$.declared_size",
+   "$.doi",
+   "$.files",
+   "$.files[*]",
+   "$.files[*].download_url",
+   "$.files[*].md5",
+   "$.files[*].mimetype",
+   "$.files[*].name",
+   "$.files[*].size",
+   "$.license",
+   "$.license.name",
+   "$.license.url",
+   "$.notes",
+   "$.notes[*]",
+   "$.provenance",
+   "$.provenance.api_url",
+   "$.provenance.licence",
+   "$.provenance.licence.name",
+   "$.provenance.licence.url",
+   "$.provenance.retrieved_at",
+   "$.provenance.source",
+   "$.title",
+   "$.total_size"
+  ]
+ },
+ "repository-overview": {
+  "types": {
+   "$": [
+    "dict"
+   ],
+   "$.by_type": [
+    "dict"
+   ],
+   "$.by_type.conference contribution": [
+    "number"
+   ],
+   "$.by_type.dataset": [
+    "number"
+   ],
+   "$.by_type.educational resource": [
+    "number"
+   ],
+   "$.by_type.figure": [
+    "number"
+   ],
+   "$.by_type.journal contribution": [
+    "number"
+   ],
+   "$.by_type.media": [
+    "number"
+   ],
+   "$.by_type.online resource": [
+    "number"
+   ],
+   "$.by_type.poster": [
+    "number"
+   ],
+   "$.by_type.presentation": [
+    "number"
+   ],
+   "$.by_type.software": [
+    "number"
+   ],
+   "$.by_type.workflow": [
+    "number"
+   ],
+   "$.groups": [
+    "number"
+   ],
+   "$.newest_published": [
+    "str"
+   ],
+   "$.notes": [
+    "list"
+   ],
+   "$.notes[*]": [
+    "str"
+   ],
+   "$.oldest_published": [
+    "str"
+   ],
+   "$.provenance": [
+    "dict"
+   ],
+   "$.provenance.api_url": [
+    "str"
+   ],
+   "$.provenance.retrieved_at": [
+    "str"
+   ],
+   "$.provenance.source": [
+    "str"
+   ],
+   "$.total_items": [
+    "number"
+   ]
+  },
+  "nonempty": [
+   "$",
+   "$.by_type",
+   "$.newest_published",
+   "$.notes",
+   "$.notes[*]",
+   "$.oldest_published",
+   "$.provenance",
+   "$.provenance.api_url",
+   "$.provenance.retrieved_at",
+   "$.provenance.source"
+  ]
+ },
+ "version-history": {
+  "types": {
+   "$": [
+    "dict"
+   ],
+   "$.first_published": [
+    "str"
+   ],
+   "$.id": [
+    "number"
+   ],
+   "$.latest_version": [
+    "number"
+   ],
+   "$.notes": [
+    "list"
+   ],
+   "$.notes[*]": [
+    "str"
+   ],
+   "$.provenance": [
+    "dict"
+   ],
+   "$.provenance.api_url": [
+    "str"
+   ],
+   "$.provenance.api_urls": [
+    "list"
+   ],
+   "$.provenance.api_urls[*]": [
+    "str"
+   ],
+   "$.provenance.licence": [
+    "dict"
+   ],
+   "$.provenance.licence.name": [
+    "str"
+   ],
+   "$.provenance.licence.url": [
+    "str"
+   ],
+   "$.provenance.retrieved_at": [
+    "str"
+   ],
+   "$.provenance.source": [
+    "str"
+   ],
+   "$.title": [
+    "str"
+   ],
+   "$.versions": [
+    "list"
+   ],
+   "$.versions[*]": [
+    "dict"
+   ],
+   "$.versions[*].details_fetched": [
+    "bool"
+   ],
+   "$.versions[*].doi": [
+    "str"
+   ],
+   "$.versions[*].file_count": [
+    "number"
+   ],
+   "$.versions[*].license": [
+    "str"
+   ],
+   "$.versions[*].published_date": [
+    "str"
+   ],
+   "$.versions[*].total_size": [
+    "str"
+   ],
+   "$.versions[*].version": [
+    "number"
+   ]
+  },
+  "nonempty": [
+   "$",
+   "$.first_published",
+   "$.notes",
+   "$.notes[*]",
+   "$.provenance",
+   "$.provenance.api_url",
+   "$.provenance.api_urls",
+   "$.provenance.api_urls[*]",
+   "$.provenance.licence",
+   "$.provenance.licence.name",
+   "$.provenance.licence.url",
+   "$.provenance.retrieved_at",
+   "$.provenance.source",
+   "$.title",
+   "$.versions",
+   "$.versions[*]",
+   "$.versions[*].doi",
+   "$.versions[*].license",
+   "$.versions[*].published_date",
+   "$.versions[*].total_size"
+  ]
+ },
+ "tp53-search": {
+  "types": {
+   "$": [
+    "dict"
+   ],
+   "$.item_type": [
+    "null"
+   ],
+   "$.items": [
+    "list"
+   ],
+   "$.items[*]": [
+    "dict"
+   ],
+   "$.items[*].doi": [
+    "str"
+   ],
+   "$.items[*].id": [
+    "number"
+   ],
+   "$.items[*].published_date": [
+    "str"
+   ],
+   "$.items[*].title": [
+    "str"
+   ],
+   "$.items[*].type": [
+    "str"
+   ],
+   "$.items[*].url": [
+    "str"
+   ],
+   "$.matches_of_type": [
+    "null"
+   ],
+   "$.notes": [
+    "list"
+   ],
+   "$.provenance": [
+    "dict"
+   ],
+   "$.provenance.api_url": [
+    "str"
+   ],
+   "$.provenance.method": [
+    "str"
+   ],
+   "$.provenance.request_body": [
+    "dict"
+   ],
+   "$.provenance.request_body.institution": [
+    "number"
+   ],
+   "$.provenance.request_body.page": [
+    "number"
+   ],
+   "$.provenance.request_body.page_size": [
+    "number"
+   ],
+   "$.provenance.request_body.search_for": [
+    "str"
+   ],
+   "$.provenance.retrieved_at": [
+    "str"
+   ],
+   "$.provenance.source": [
+    "str"
+   ],
+   "$.query": [
+    "str"
+   ],
+   "$.shown": [
+    "number"
+   ],
+   "$.total_is_lower_bound": [
+    "bool"
+   ],
+   "$.total_matches": [
+    "number"
+   ]
+  },
+  "nonempty": [
+   "$",
+   "$.items",
+   "$.items[*]",
+   "$.items[*].doi",
+   "$.items[*].published_date",
+   "$.items[*].title",
+   "$.items[*].type",
+   "$.items[*].url",
+   "$.provenance",
+   "$.provenance.api_url",
+   "$.provenance.method",
+   "$.provenance.request_body",
+   "$.provenance.request_body.search_for",
+   "$.provenance.retrieved_at",
+   "$.provenance.source",
+   "$.query"
+  ]
+ }
+}

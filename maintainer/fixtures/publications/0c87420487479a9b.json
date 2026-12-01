@@ -1,0 +1,15 @@
+{
+ "method": "GET",
+ "url": "https://publications.scilifelab.se/publications/years.json",
+ "body": null,
+ "status": 200,
+ "headers": {
+  "Date": "Tue, 01 Dec 2026 11:38:29 GMT",
+  "Content-Type": "application/json; charset=UTF-8",
+  "Content-Length": "298",
+  "Connection": "close",
+  "Etag": "\"b5042662501a52e6be1073e210b605499d633a08\"",
+  "Strict-Transport-Security": "max-age=31536000; includeSubDomains"
+ },
+ "data": "eyJ5ZWFyX2NvdW50cyI6IFtbIjIwMjciLCA2XSwgWyIyMDI2IiwgOTMxXSwgWyIyMDI1IiwgOTY5XSwgWyIyMDI0IiwgOTI4XSwgWyIyMDIzIiwgODgzXSwgWyIyMDIyIiwgODM3XSwgWyIyMDIxIiwgODk1XSwgWyIyMDIwIiwgNjQwXSwgWyIyMDE5IiwgNzI4XSwgWyIyMDE4IiwgNjUxXSwgWyIyMDE3IiwgNjgxXSwgWyIyMDE2IiwgNjY0XSwgWyIyMDE1IiwgNDI5XSwgWyIyMDE0IiwgMzc2XSwgWyIyMDEzIiwgMzE5XSwgWyIyMDEyIiwgMjQ3XSwgWyIyMDExIiwgMTYzXSwgWyIyMDEwIiwgMTM5XSwgWyIxOTc1IiwgMl1dfQ=="
+}

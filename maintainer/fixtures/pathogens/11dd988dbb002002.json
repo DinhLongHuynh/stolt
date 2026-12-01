@@ -1,0 +1,16 @@
+{
+ "method": "GET",
+ "url": "https://www.ebi.ac.uk/ena/taxonomy/rest/any-name/mpox",
+ "body": null,
+ "status": 200,
+ "headers": {
+  "Vary": "Access-Control-Request-Headers",
+  "Content-Type": "application/json",
+  "strict-transport-security": "max-age=31536000; includeSubDomains; preload",
+  "Date": "Tue, 01 Dec 2026 11:42:24 GMT",
+  "Keep-Alive": "timeout=60",
+  "Transfer-Encoding": "chunked",
+  "Connection": "close"
+ },
+ "data": "WyB7CiAgInRheElkIiA6ICIxMDI0NCIsCiAgInNjaWVudGlmaWNOYW1lIiA6ICJNb25rZXlwb3ggdmlydXMiLAogICJmb3JtYWxOYW1lIiA6ICJ0cnVlIiwKICAicmFuayIgOiAibm8gcmFuayIsCiAgImRpdmlzaW9uIiA6ICJWUkwiLAogICJsaW5lYWdlIiA6ICJWaXJ1c2VzOyBWYXJpZG5hdmlyaWE7IEJhbWZvcmR2aXJhZTsgTnVjbGVvY3l0b3Zpcmljb3RhOyBQb2trZXN2aXJpY2V0ZXM7IENoaXRvdmlyYWxlczsgUG94dmlyaWRhZTsgQ2hvcmRvcG94dmlyaW5hZTsgT3J0aG9wb3h2aXJ1czsgT3J0aG9wb3h2aXJ1cyBtb25rZXlwb3g7ICIsCiAgImdlbmV0aWNDb2RlIiA6ICIxIiwKICAic3VibWl0dGFibGUiIDogInRydWUiLAogICJiaW5vbWlhbCIgOiAidHJ1ZSIsCiAgIm90aGVyTmFtZXMiIDogWyAibXBveDplcXVpdmFsZW50IG5hbWUiLCAibXBveCB2aXJ1czplcXVpdmFsZW50IG5hbWUiLCAibW9ua2V5IHBveCB2aXJ1czplcXVpdmFsZW50IG5hbWUiIF0sCiAgIm1ldGFnZW5vbWUiIDogImZhbHNlIgp9IF0="
+}

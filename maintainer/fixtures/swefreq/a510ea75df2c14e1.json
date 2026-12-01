@@ -1,0 +1,21 @@
+{
+ "method": "GET",
+ "url": "https://rest.ensembl.org/map/human/GRCh38/17:7676154..7676154:1/GRCh37?content-type=application/json",
+ "body": null,
+ "status": 200,
+ "headers": {
+  "Vary": "Content-Type, Origin",
+  "Content-Type": "application/json",
+  "strict-transport-security": "max-age=31536000; includeSubDomains; preload",
+  "Date": "Tue, 01 Dec 2026 11:44:25 GMT",
+  "X-RateLimit-Limit": "55000",
+  "X-RateLimit-Reset": "935",
+  "X-Runtime": "0.019338",
+  "Accept-Ranges": "bytes",
+  "X-RateLimit-Period": "3600",
+  "X-RateLimit-Remaining": "54999",
+  "Content-Length": "264",
+  "Connection": "close"
+ },
+ "data": "eyJtYXBwaW5ncyI6W3sibWFwcGVkIjp7InN0YXJ0Ijo3NTc5NDcyLCJzdHJhbmQiOjEsImFzc2VtYmx5IjoiR1JDaDM3IiwiY29vcmRfc3lzdGVtIjoiY2hyb21vc29tZSIsImVuZCI6NzU3OTQ3Miwic2VxX3JlZ2lvbl9uYW1lIjoiMTcifSwib3JpZ2luYWwiOnsic3RyYW5kIjoxLCJzdGFydCI6NzY3NjE1NCwiYXNzZW1ibHkiOiJHUkNoMzgiLCJlbmQiOjc2NzYxNTQsImNvb3JkX3N5c3RlbSI6ImNocm9tb3NvbWUiLCJzZXFfcmVnaW9uX25hbWUiOiIxNyJ9fV19"
+}

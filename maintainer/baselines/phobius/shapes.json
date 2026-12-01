@@ -1,0 +1,246 @@
+{
+ "insulin-feature-prediction": {
+  "types": {
+   "$": [
+    "dict"
+   ],
+   "$.citation": [
+    "str"
+   ],
+   "$.method": [
+    "str"
+   ],
+   "$.notes": [
+    "list"
+   ],
+   "$.predictions": [
+    "list"
+   ],
+   "$.predictions[*]": [
+    "dict"
+   ],
+   "$.predictions[*].features": [
+    "list"
+   ],
+   "$.predictions[*].features[*]": [
+    "dict"
+   ],
+   "$.predictions[*].features[*].label": [
+    "str"
+   ],
+   "$.predictions[*].features[*].meaning": [
+    "str"
+   ],
+   "$.predictions[*].features[*].start": [
+    "number"
+   ],
+   "$.predictions[*].features[*].stop": [
+    "number"
+   ],
+   "$.predictions[*].helices": [
+    "list"
+   ],
+   "$.predictions[*].id": [
+    "str"
+   ],
+   "$.predictions[*].length": [
+    "number"
+   ],
+   "$.predictions[*].n_terminus": [
+    "null"
+   ],
+   "$.predictions[*].signal_peptide": [
+    "dict"
+   ],
+   "$.predictions[*].signal_peptide.cleaved_after": [
+    "number"
+   ],
+   "$.predictions[*].signal_peptide.h_region": [
+    "list"
+   ],
+   "$.predictions[*].signal_peptide.h_region[*]": [
+    "number"
+   ],
+   "$.predictions[*].summary": [
+    "str"
+   ],
+   "$.predictions[*].topology": [
+    "str"
+   ],
+   "$.predictions[*].transmembrane_count": [
+    "number"
+   ],
+   "$.predictions[*].warnings": [
+    "list"
+   ],
+   "$.server": [
+    "str"
+   ]
+  },
+  "nonempty": [
+   "$",
+   "$.citation",
+   "$.method",
+   "$.predictions",
+   "$.predictions[*]",
+   "$.predictions[*].features",
+   "$.predictions[*].features[*]",
+   "$.predictions[*].features[*].label",
+   "$.predictions[*].features[*].meaning",
+   "$.predictions[*].id",
+   "$.predictions[*].signal_peptide",
+   "$.predictions[*].signal_peptide.h_region",
+   "$.predictions[*].summary",
+   "$.predictions[*].topology",
+   "$.server"
+  ]
+ },
+ "egfr-uniprot-comparison": {
+  "types": {
+   "$": [
+    "dict"
+   ],
+   "$.citation": [
+    "str"
+   ],
+   "$.method": [
+    "str"
+   ],
+   "$.notes": [
+    "list"
+   ],
+   "$.notes[*]": [
+    "str"
+   ],
+   "$.predictions": [
+    "list"
+   ],
+   "$.predictions[*]": [
+    "dict"
+   ],
+   "$.predictions[*].agreement": [
+    "dict"
+   ],
+   "$.predictions[*].agreement.cleavage_site": [
+    "bool"
+   ],
+   "$.predictions[*].agreement.signal_peptide": [
+    "bool"
+   ],
+   "$.predictions[*].agreement.transmembrane_count": [
+    "bool"
+   ],
+   "$.predictions[*].helices": [
+    "list"
+   ],
+   "$.predictions[*].helices[*]": [
+    "dict"
+   ],
+   "$.predictions[*].helices[*].end": [
+    "number"
+   ],
+   "$.predictions[*].helices[*].from": [
+    "str"
+   ],
+   "$.predictions[*].helices[*].length": [
+    "number"
+   ],
+   "$.predictions[*].helices[*].start": [
+    "number"
+   ],
+   "$.predictions[*].helices[*].to": [
+    "str"
+   ],
+   "$.predictions[*].id": [
+    "str"
+   ],
+   "$.predictions[*].length": [
+    "number"
+   ],
+   "$.predictions[*].n_terminus": [
+    "str"
+   ],
+   "$.predictions[*].signal_peptide": [
+    "dict"
+   ],
+   "$.predictions[*].signal_peptide.cleaved_after": [
+    "number"
+   ],
+   "$.predictions[*].signal_peptide.h_region": [
+    "list"
+   ],
+   "$.predictions[*].signal_peptide.h_region[*]": [
+    "number"
+   ],
+   "$.predictions[*].summary": [
+    "str"
+   ],
+   "$.predictions[*].topology": [
+    "str"
+   ],
+   "$.predictions[*].transmembrane_count": [
+    "number"
+   ],
+   "$.predictions[*].uniprot": [
+    "dict"
+   ],
+   "$.predictions[*].uniprot.beta_strands": [
+    "number"
+   ],
+   "$.predictions[*].uniprot.entry": [
+    "str"
+   ],
+   "$.predictions[*].uniprot.evidence": [
+    "list"
+   ],
+   "$.predictions[*].uniprot.evidence[*]": [
+    "str"
+   ],
+   "$.predictions[*].uniprot.organism": [
+    "str"
+   ],
+   "$.predictions[*].uniprot.protein": [
+    "str"
+   ],
+   "$.predictions[*].uniprot.signal_peptide_end": [
+    "number"
+   ],
+   "$.predictions[*].uniprot.transmembrane_helices": [
+    "number"
+   ],
+   "$.predictions[*].warnings": [
+    "list"
+   ],
+   "$.server": [
+    "str"
+   ]
+  },
+  "nonempty": [
+   "$",
+   "$.citation",
+   "$.method",
+   "$.notes",
+   "$.notes[*]",
+   "$.predictions",
+   "$.predictions[*]",
+   "$.predictions[*].agreement",
+   "$.predictions[*].helices",
+   "$.predictions[*].helices[*]",
+   "$.predictions[*].helices[*].from",
+   "$.predictions[*].helices[*].to",
+   "$.predictions[*].id",
+   "$.predictions[*].n_terminus",
+   "$.predictions[*].signal_peptide",
+   "$.predictions[*].signal_peptide.h_region",
+   "$.predictions[*].summary",
+   "$.predictions[*].topology",
+   "$.predictions[*].uniprot",
+   "$.predictions[*].uniprot.entry",
+   "$.predictions[*].uniprot.evidence",
+   "$.predictions[*].uniprot.evidence[*]",
+   "$.predictions[*].uniprot.organism",
+   "$.predictions[*].uniprot.protein",
+   "$.server"
+  ]
+ }
+}

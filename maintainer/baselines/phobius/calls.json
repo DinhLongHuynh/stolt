@@ -1,0 +1,21 @@
+[
+ {
+  "id": "insulin-feature-prediction",
+  "tool": "predict",
+  "args": {
+   "sequences": ">P01308\nMALWMRLLPLLALLALWGPDPAAAFVNQHLCGSHLVEALYLVCGERGFFYTPKTRREAEDLQVGQVELGGGPGAGSLQPLALEGSLQKRGIVEQCCTSICSLYQLENYCN",
+   "features": true
+  },
+  "why": "Exercise standard prediction and structured region features with the stable human insulin sequence."
+ },
+ {
+  "id": "egfr-uniprot-comparison",
+  "tool": "predict_uniprot",
+  "args": {
+   "accessions": [
+    "P00533"
+   ]
+  },
+  "why": "Compare the canonical EGFR Phobius prediction with UniProt annotations and evidence."
+ }
+]

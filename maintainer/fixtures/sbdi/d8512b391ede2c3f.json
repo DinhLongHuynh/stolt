@@ -1,0 +1,20 @@
+{
+ "method": "GET",
+ "url": "https://namematching.biodiversitydata.se/api/getByTaxonID?taxonID=2435240",
+ "body": null,
+ "status": 200,
+ "headers": {
+  "server": "nginx/1.30.8",
+  "date": "Tue, 01 Dec 2026 11:43:38 GMT",
+  "content-type": "application/json",
+  "content-length": "587",
+  "vary": "Accept-Encoding",
+  "referrer-policy": "strict-origin-when-cross-origin",
+  "x-frame-options": "SAMEORIGIN",
+  "x-content-type-options": "nosniff",
+  "content-security-policy": "upgrade-insecure-requests",
+  "strict-transport-security": "max-age=31536000",
+  "connection": "close"
+ },
+ "data": "eyJzdWNjZXNzIjp0cnVlLCJzY2llbnRpZmljTmFtZSI6Ikx5bnggbHlueCIsInNjaWVudGlmaWNOYW1lQXV0aG9yc2hpcCI6IihMaW5uYWV1cywgMTc1OCkiLCJ0YXhvbkNvbmNlcHRJRCI6IjI0MzUyNDAiLCJyYW5rIjoic3BlY2llcyIsInJhbmtJRCI6NzAwMCwibGZ0Ijo2NTg5OTQsInJndCI6NjU5MDEyLCJtYXRjaFR5cGUiOiJ0YXhvbklkTWF0Y2giLCJraW5nZG9tIjoiQW5pbWFsaWEiLCJraW5nZG9tSUQiOiIxIiwicGh5bHVtIjoiQ2hvcmRhdGEiLCJwaHlsdW1JRCI6IjQ0IiwiY2xhc3NzIjoiTWFtbWFsaWEiLCJjbGFzc0lEIjoiMzU5Iiwib3JkZXIiOiJDYXJuaXZvcmEiLCJvcmRlcklEIjoiNzMyIiwiZmFtaWx5IjoiRmVsaWRhZSIsImZhbWlseUlEIjoiOTcwMyIsImdlbnVzIjoiTHlueCIsImdlbnVzSUQiOiIyNDM1MjM5Iiwic3BlY2llcyI6Ikx5bnggbHlueCIsInNwZWNpZXNJRCI6IjI0MzUyNDAiLCJ2ZXJuYWN1bGFyTmFtZSI6IkV1cmFzaWFuIGx5bngiLCJzcGVjaWVzR3JvdXAiOlsiQW5pbWFscyIsIk1hbW1hbHMiXSwic3BlY2llc1N1Ymdyb3VwIjpbIkNhcm5pdm9yZXMiXSwiaXNzdWVzIjpbIm5vSXNzdWUiXX0="
+}

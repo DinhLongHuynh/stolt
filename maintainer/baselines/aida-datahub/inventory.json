@@ -1,0 +1,200 @@
+{
+ "service": "aida-datahub",
+ "tools": [
+  {
+   "name": "list_datasets",
+   "description": "List AIDA Data Hub datasets as compact rows (DOI, short name, name, area, modality,\norgan, status, scans, size, size_bytes, published date, licences, page URL), optionally\nfiltered and sorted. A 'licence_note' flags datasets whose page text names a different\nlicence than license[].\n\nmodality: DICOM code (CT, MR, CR, DX, MG, SM, 'Synthetic CT') or a word: 'WSI' /\n'whole slide (images)' / 'histology' -> SM, 'x-rays' / 'radiographs' -> CR/DX,\n'mammograms' -> MG, 'MRI scan' -> MR; 'CT,MR' means either. Blank strings are ignored.\norgan: start of a word in the catalogue organ name (Breast, Lung, Heart, Femur; 'lungs'\nand 'fem' work, 'ear' does not match Heart); aliases: head -> Brain/Skull,\nchest/thorax -> Lung/Heart, bowel -> Colon/Rectum, Swedish lunga/hj\u00e4rna/hj\u00e4rta/br\u00f6st.\nA misspelling returns 'did_you_mean_organ'.\narea: 'radiology' (includes 'Radiology/Radiotherapy'), 'pathology', 'radiotherapy' or\n'Radiology/Radiotherapy'.\nstatus: 'Ongoing' or 'Completed' (any case). published_year: year of publication (2024).\nsort: 'size' or 'scans' (largest first), 'published' (newest first); datasets without a\nnumber go last. Without sort, the SCAPIS CT datasets are listed last.\nAny modality or status value present in the catalogue is accepted; summary() lists them.",
+   "input_schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "modality": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "organ": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "area": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "status": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "limit": {
+      "default": 100,
+      "type": "integer"
+     },
+     "sort": {
+      "anyOf": [
+       {
+        "enum": [
+         "size",
+         "scans",
+         "published"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "published_year": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    }
+   }
+  },
+  {
+   "name": "search_datasets",
+   "description": "Free-text search (e.g. 'femur fracture', 'breast whole slide', 'coronary calcium').\n\nMatches short name, title, keywords, organ (plus groups: chest, head, bowel), area,\nauthor and institution names ('Karolinska', 'Link\u00f6ping'), stain / scanner / resolution\n('H&E', 'NanoZoomer'), description and annotation text; case- and accent-insensitive,\ntolerant of plurals and UK/US spelling ('tumour' = 'tumor'). Modality words ('WSI',\n'x-rays', 'MRI', 'CTs') become modality filters; a modality not in the catalogue\n(PET) is flagged in 'note'; 'us' / 'pt' / 'nm' count as modalities only in capitals.\n'total_matching' counts datasets matching every term (non-SCAPIS ranked first). If none\ndo, an unmatched word is retried once with a close spelling ('spelling_corrected'), else\nthe closest partial matches are listed with 'partial_matches' and a 'note'. A DOI / URL\nquery lists that dataset first. For counts or 'all X' questions use list_datasets().",
+   "input_schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "query": {
+      "type": "string"
+     },
+     "limit": {
+      "default": 15,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "query"
+    ]
+   }
+  },
+  {
+   "name": "get_dataset",
+   "description": "Full metadata for one dataset, by short name (AFFAI), DOI (10.23698/aida/affai),\nDOI URL or dataset page URL (a '#fragment' or '?query' is ignored).\n\nReturns description, annotation, counts (scans, annotations, size), modality explained,\norgans, scanner/stain/resolution/age span ('not reported' when empty), authors, contacts,\nall licences with their terms, related papers, how to cite the dataset, and 'access':\nthe access route (rems / email / scapis), instructions and links (REMS 'Apply for access'\nURL or the provider's email address). Unknown IDs return an error with closest matches.",
+   "input_schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "dataset": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "dataset"
+    ]
+   }
+  },
+  {
+   "name": "summary",
+   "description": "Catalogue overview: number of datasets; counts by area, modality (with code meanings),\norgan, status, origin, licence and access route; total scans and annotations as the sum\nof numeric values with coverage ('N of M report a number'), text-only, zero-valued and\nsynthetic counts listed separately; total size. Use it for 'how many ...' questions and to find valid filters.",
+   "input_schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {}
+   }
+  }
+ ],
+ "eval_csv": "eval/aida-datahub.csv",
+ "eval_rows": [
+  {
+   "id": "aida-1",
+   "service": "aida-datahub",
+   "question": "As of 2026-12-01, how many datasets does the AIDA Data Hub list in total, and how many are pathology versus radiology?",
+   "reference_answer": "77 datasets: 11 Pathology, 65 Radiology and 1 labelled 'Radiology/Radiotherapy' (LUND-PROBE), so 66 radiology if that one is counted as radiology.",
+   "source_url": "https://datahub.aida.scilifelab.se/api/1.0/metadata.json",
+   "checked_on": "2026-12-01"
+  },
+  {
+   "id": "aida-2",
+   "service": "aida-datahub",
+   "question": "Find the AIDA Data Hub dataset on atypical femoral fractures. As of 2026-12-01, give its DOI, number of scans, size, licences and how to get access to the images.",
+   "reference_answer": "AFFAI, 'X-ray examinations of atypical femoral fractures', DOI 10.23698/aida/affai. 981 scans (CR, X-ray radiographs; 981 annotations), 3.88 GB. Licences: Controlled access + AIDA BY license. Images are not downloadable directly: email the provider (jorg.schilcher@liu.se, cc chunwan@kth.se and aida-data@nbis.se) from an institutional account to request a data sharing agreement (pre-filled email link on https://datahub.aida.scilifelab.se/10.23698/aida/affai).",
+   "source_url": "https://datahub.aida.scilifelab.se/10.23698/aida/affai",
+   "checked_on": "2026-12-01"
+  },
+  {
+   "id": "aida-3",
+   "service": "aida-datahub",
+   "question": "Which AIDA datasets have whole-slide images of breast tissue (as of 2026-12-01)?",
+   "reference_answer": "Three: BRLN (Axillary lymph nodes in breast cancer cases; 4462 scans, 2.36 TB; note: these are axillary lymph nodes), BRMBR (Breast data from preoperative and surgical cases; 102 scans, 120.26 GB) and DRBR (Breast data from the Visual Sweden project DROID; 361 scans, 500.80 GB). All three use a REMS 'Apply for access' application. MBTST-DM is also Breast but is mammography (MG), not SM.",
+   "source_url": "https://datahub.aida.scilifelab.se/api/1.0/metadata.json",
+   "checked_on": "2026-12-01"
+  },
+  {
+   "id": "aida-4",
+   "service": "aida-datahub",
+   "question": "As of 2026-12-01, how many scans does the AIDA dataset BRGANDI have?",
+   "reference_answer": "There is no single number: numberOfScans is the text '100000 4-channel MR images per generative model'. BRGANDI (DOI 10.23698/aida/synthetic/brgandi) is a synthetic dataset of brain tumour MR images from 5 generative models trained on BraTS, so these are not patients or real scans; it reports 1,000,000 annotations and 71.92 GB.",
+   "source_url": "https://datahub.aida.scilifelab.se/10.23698/aida/synthetic/brgandi",
+   "checked_on": "2026-12-01"
+  },
+  {
+   "id": "aida-5",
+   "service": "aida-datahub",
+   "question": "As of 2026-12-01, what is the total number of scans across all AIDA Data Hub datasets?",
+   "reference_answer": "Only a lower bound can be given: 162,786 scans summed over the 52 of 77 datasets that report a number. 24 datasets (all SCAPIS RE-EXAMINATION-600 CT datasets) do not report a scan count, and BRGANDI reports it as text ('100000 4-channel MR images per generative model'). Total size of all 77 datasets is 68.22 TB.",
+   "source_url": "https://datahub.aida.scilifelab.se/api/1.0/metadata.json",
+   "checked_on": "2026-12-01"
+  }
+ ],
+ "client": "MCP/aida-datahub/aida_datahub_client.py",
+ "hash": "051f4096ebbe3c6791ebd16f531d665543a42a3c95d1048dcaaca853dbb4e941",
+ "skill": {
+  "path": "skills/aida-datahub/SKILL.md",
+  "frontmatter": {
+   "name": "aida-datahub",
+   "description": "Find and describe medical imaging datasets for AI research in Sweden on the AIDA Data Hub (SciLifeLab/NBIS, datahub.aida.scilifelab.se). Use when asked about radiology or pathology training data, whole-slide images (WSI), digital pathology, histology slides, CT, MRI, X-ray or mammography datasets, SCAPIS imaging, a dataset's size, scan count, licence, DOI (10.23698/aida/...), or how to get access to Swedish clinical images for machine learning."
+  },
+  "code_blocks": [
+   {
+    "lang": "bash",
+    "code": "curl -s -A stolt-agent-toolkit/0.1 https://datahub.aida.scilifelab.se/api/1.0/metadata.json | python3 -c '\nimport json, sys\nfor d in json.load(sys.stdin):\n    dc, o = d.get(\"datacite\") or {}, d.get(\"other\") or {}\n    organs = [x.get(\"name\") for x in (o.get(\"organ\") or []) if x]\n    if \"SM\" in (o.get(\"modality\") or []) and \"Breast\" in organs:\n        print(o.get(\"shortName\"), dc.get(\"@id\"), o.get(\"numberOfScans\"), o.get(\"bytes\"),\n              [l.get(\"name\") for l in (dc.get(\"license\") or [])])'\n"
+   }
+  ],
+  "mentioned_tools": [
+   "get_dataset",
+   "list_datasets",
+   "search_datasets",
+   "summary"
+  ]
+ },
+ "learned_at": "2026-12-01T11:39:13Z"
+}
