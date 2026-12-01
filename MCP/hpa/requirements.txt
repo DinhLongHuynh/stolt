@@ -1,0 +1,3 @@
+# Python packages for the Human Protein Atlas MCP server (hpa_client.py itself is standard library only).
+# Run: uv run --with-requirements requirements.txt server.py
+fastmcp>=2.3
