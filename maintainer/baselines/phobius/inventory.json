@@ -1,0 +1,146 @@
+{
+ "service": "phobius",
+ "tools": [
+  {
+   "name": "predict",
+   "description": "Predict transmembrane helices and signal peptides for up to 100 proteins (50,000 residues,\n10,000 per protein). Input: FASTA, or one bare amino-acid sequence.\n\nPer protein: transmembrane_count, helices (start, end, from/to side), signal_peptide\n(cleaved_after), n_terminus side, topology string, a plain-language summary and warnings.\nfeatures=True adds the per-region list (n/h/c signal peptide regions, M, i, o/O);\nplot=True adds an SVG of per-residue posterior probabilities (large).\nThe sequence is cleaned first (U/O/J -> X, '*' and digits removed; DNA is rejected).",
+   "input_schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "sequences": {
+      "type": "string"
+     },
+     "features": {
+      "default": false,
+      "type": "boolean"
+     },
+     "plot": {
+      "default": false,
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "sequences"
+    ]
+   }
+  },
+  {
+   "name": "predict_uniprot",
+   "description": "Predict UniProtKB entries by accession (e.g. ['P07550', 'P00533']) and compare with UniProt's\nown transmembrane and signal peptide annotation, including the evidence behind it\n(experimental, structure, curator inference or sequence analysis = itself a prediction).\nBeta-barrel proteins are flagged: Phobius cannot see them.",
+   "input_schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "accessions": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "plot": {
+      "default": false,
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "accessions"
+    ]
+   }
+  },
+  {
+   "name": "predict_constrained",
+   "description": "Phobius for one protein with known parts fixed, e.g. a glycosylation site that must be\nnon-cytoplasmic or a C-terminus known to be cytoplasmic. Positions and ranges separated by\nspaces ('1 33-40'), 'C' = C-terminus. signal_peptide=True forces an N-terminal signal peptide.\nCompare with the unconstrained prediction: a flipped topology means the original was uncertain.",
+   "input_schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "sequence": {
+      "type": "string"
+     },
+     "membrane": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "cytoplasmic": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "non_cytoplasmic": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "signal_peptide": {
+      "default": false,
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "sequence"
+    ]
+   }
+  },
+  {
+   "name": "predict_homology",
+   "description": "PolyPhobius: homology-supported prediction for one protein, usually more accurate than a\nsingle-sequence prediction. aligned=False: give one sequence and the server finds homologues in\nSwiss-Prot by BLAST. aligned=True: give an aligned FASTA (gaps '-') whose first sequence is the\nquery. Use it when the normal prediction looks uncertain or matters.",
+   "input_schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "sequence": {
+      "type": "string"
+     },
+     "aligned": {
+      "default": false,
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "sequence"
+    ]
+   }
+  }
+ ],
+ "eval_csv": null,
+ "eval_rows": [],
+ "client": "MCP/phobius/phobius_client.py",
+ "hash": "8ff283dce953f0d04b4bd5911f15c0472ba9fff4966c1324a3cb95e5386c00a8",
+ "skill": {
+  "path": "skills/phobius/SKILL.md",
+  "frontmatter": {
+   "name": "phobius",
+   "description": "Predict transmembrane helices, membrane topology (which side the N-terminus and loops face) and N-terminal signal peptides of proteins with Phobius (Stockholm Bioinformatics Centre, phobius.sbc.su.se). Use when asked whether a protein is a membrane protein, how many transmembrane segments it has, its topology or orientation, whether it has a signal peptide and where it is cleaved, or to check UniProt annotations. Works on FASTA sequences or UniProt accessions; up to 100 proteins per call."
+  },
+  "code_blocks": [
+   {
+    "lang": "bash",
+    "code": "curl -s https://rest.uniprot.org/uniprotkb/P00533.fasta > q.fasta\npython3 -c 'import json,sys; print(json.dumps({\"sequence\": open(\"q.fasta\").read()}))' |\ncurl -s https://phobius.sbc.su.se/api/predict -H 'Content-Type: application/json' -d @- |\npython3 -c '\nimport json, sys\nfor p in json.load(sys.stdin)[\"predictions\"]:\n    print(p[\"id\"], p[\"length\"], \"TM:\", p[\"transmembrane_count\"], \"SP:\", p[\"signal_peptide\"],\n          \"cleaved after:\", p[\"cleavage_site\"], p[\"topology\"])'\n"
+   }
+  ],
+  "mentioned_tools": [
+   "predict"
+  ]
+ },
+ "learned_at": "2026-12-01T11:44:10Z"
+}

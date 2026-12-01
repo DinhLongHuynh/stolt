@@ -1,0 +1,350 @@
+{
+ "list-cohorts": {
+  "types": {
+   "$": [
+    "list"
+   ],
+   "$[*]": [
+    "dict"
+   ],
+   "$[*].dataset": [
+    "str"
+   ],
+   "$[*].doi": [
+    "null",
+    "str"
+   ],
+   "$[*].individuals": [
+    "number"
+   ],
+   "$[*].name": [
+    "str"
+   ],
+   "$[*].queryable": [
+    "bool"
+   ],
+   "$[*].release": [
+    "str"
+   ],
+   "$[*].sequencing": [
+    "str"
+   ]
+  },
+  "nonempty": [
+   "$",
+   "$[*]",
+   "$[*].dataset",
+   "$[*].doi",
+   "$[*].name",
+   "$[*].release",
+   "$[*].sequencing"
+  ]
+ },
+ "resolve-tp53": {
+  "types": {
+   "$": [
+    "dict"
+   ],
+   "$.build": [
+    "str"
+   ],
+   "$.cohort": [
+    "str"
+   ],
+   "$.gene_symbol": [
+    "str"
+   ],
+   "$.query": [
+    "str"
+   ],
+   "$.release": [
+    "str"
+   ],
+   "$.type": [
+    "str"
+   ],
+   "$.value": [
+    "str"
+   ]
+  },
+  "nonempty": [
+   "$",
+   "$.build",
+   "$.cohort",
+   "$.gene_symbol",
+   "$.query",
+   "$.release",
+   "$.type",
+   "$.value"
+  ]
+ },
+ "tp53-rs1042522": {
+  "types": {
+   "$": [
+    "dict"
+   ],
+   "$.allele_count": [
+    "number"
+   ],
+   "$.allele_freq": [
+    "number"
+   ],
+   "$.allele_number": [
+    "number"
+   ],
+   "$.build": [
+    "str"
+   ],
+   "$.cohort": [
+    "str"
+   ],
+   "$.cohort_comparison": [
+    "list"
+   ],
+   "$.cohort_comparison[*]": [
+    "dict"
+   ],
+   "$.cohort_comparison[*].af_difference": [
+    "number"
+   ],
+   "$.cohort_comparison[*].cohorts": [
+    "str"
+   ],
+   "$.cohort_comparison[*].note": [
+    "str"
+   ],
+   "$.cohort_comparison[*].p_value": [
+    "number"
+   ],
+   "$.cohort_comparison[*].verdict": [
+    "str"
+   ],
+   "$.cohort_comparison[*].z": [
+    "number"
+   ],
+   "$.consequence": [
+    "str"
+   ],
+   "$.filter": [
+    "str"
+   ],
+   "$.found": [
+    "bool"
+   ],
+   "$.gene": [
+    "str"
+   ],
+   "$.hgvsp": [
+    "str"
+   ],
+   "$.homozygous_individuals": [
+    "number"
+   ],
+   "$.notes": [
+    "list"
+   ],
+   "$.other_cohorts": [
+    "dict"
+   ],
+   "$.other_cohorts.ACpop": [
+    "dict"
+   ],
+   "$.other_cohorts.ACpop.allele_count": [
+    "number"
+   ],
+   "$.other_cohorts.ACpop.allele_freq": [
+    "number"
+   ],
+   "$.other_cohorts.ACpop.allele_number": [
+    "number"
+   ],
+   "$.other_cohorts.ACpop.filter": [
+    "str"
+   ],
+   "$.other_cohorts.ACpop.homozygous_individuals": [
+    "null"
+   ],
+   "$.other_cohorts.ACpop.release": [
+    "str"
+   ],
+   "$.query": [
+    "str"
+   ],
+   "$.release": [
+    "str"
+   ],
+   "$.rsid": [
+    "str"
+   ],
+   "$.variant_id": [
+    "str"
+   ]
+  },
+  "nonempty": [
+   "$",
+   "$.build",
+   "$.cohort",
+   "$.cohort_comparison",
+   "$.cohort_comparison[*]",
+   "$.cohort_comparison[*].cohorts",
+   "$.cohort_comparison[*].note",
+   "$.cohort_comparison[*].verdict",
+   "$.consequence",
+   "$.filter",
+   "$.gene",
+   "$.hgvsp",
+   "$.other_cohorts",
+   "$.other_cohorts.ACpop",
+   "$.other_cohorts.ACpop.filter",
+   "$.other_cohorts.ACpop.release",
+   "$.query",
+   "$.release",
+   "$.rsid",
+   "$.variant_id"
+  ]
+ },
+ "tp53-coding-variants": {
+  "types": {
+   "$": [
+    "dict"
+   ],
+   "$.build": [
+    "str"
+   ],
+   "$.canonical_transcript": [
+    "str"
+   ],
+   "$.cohort": [
+    "str"
+   ],
+   "$.filters_applied": [
+    "dict"
+   ],
+   "$.filters_applied.coding_only": [
+    "bool"
+   ],
+   "$.filters_applied.pass_only": [
+    "bool"
+   ],
+   "$.gene": [
+    "str"
+   ],
+   "$.gene_id": [
+    "str"
+   ],
+   "$.location": [
+    "str"
+   ],
+   "$.release": [
+    "str"
+   ],
+   "$.strand": [
+    "str"
+   ],
+   "$.strand_note": [
+    "str"
+   ],
+   "$.variants": [
+    "list"
+   ],
+   "$.variants[*]": [
+    "dict"
+   ],
+   "$.variants[*].allele_count": [
+    "number"
+   ],
+   "$.variants[*].allele_freq": [
+    "number"
+   ],
+   "$.variants[*].allele_number": [
+    "number"
+   ],
+   "$.variants[*].consequence": [
+    "str"
+   ],
+   "$.variants[*].filter": [
+    "str"
+   ],
+   "$.variants[*].hgvsc": [
+    "str"
+   ],
+   "$.variants[*].hgvsp": [
+    "str"
+   ],
+   "$.variants[*].homozygous_individuals": [
+    "number"
+   ],
+   "$.variants[*].rsid": [
+    "str"
+   ],
+   "$.variants[*].variant_id": [
+    "str"
+   ],
+   "$.variants_matching": [
+    "number"
+   ],
+   "$.variants_non_pass": [
+    "number"
+   ],
+   "$.variants_shown": [
+    "number"
+   ],
+   "$.variants_total": [
+    "number"
+   ]
+  },
+  "nonempty": [
+   "$",
+   "$.build",
+   "$.canonical_transcript",
+   "$.cohort",
+   "$.filters_applied",
+   "$.gene",
+   "$.gene_id",
+   "$.location",
+   "$.release",
+   "$.strand",
+   "$.strand_note",
+   "$.variants",
+   "$.variants[*]",
+   "$.variants[*].consequence",
+   "$.variants[*].filter",
+   "$.variants[*].hgvsc",
+   "$.variants[*].hgvsp",
+   "$.variants[*].rsid",
+   "$.variants[*].variant_id"
+  ]
+ },
+ "tp53-coordinate-liftover": {
+  "types": {
+   "$": [
+    "dict"
+   ],
+   "$.chrom": [
+    "str"
+   ],
+   "$.from": [
+    "str"
+   ],
+   "$.note": [
+    "str"
+   ],
+   "$.pos": [
+    "number"
+   ],
+   "$.strand": [
+    "number"
+   ],
+   "$.to": [
+    "str"
+   ]
+  },
+  "nonempty": [
+   "$",
+   "$.chrom",
+   "$.from",
+   "$.note",
+   "$.to"
+  ]
+ }
+}

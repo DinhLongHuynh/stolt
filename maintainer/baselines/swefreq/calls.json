@@ -1,0 +1,48 @@
+[
+  {
+    "id": "list-cohorts",
+    "tool": "list_datasets",
+    "args": {},
+    "why": "List cohort sizes, releases and queryability without requesting variant data."
+  },
+  {
+    "id": "resolve-tp53",
+    "tool": "search",
+    "args": {
+      "term": "TP53",
+      "dataset": "SweGen"
+    },
+    "why": "Resolve a stable gene symbol and verify its match type and symbol."
+  },
+  {
+    "id": "tp53-rs1042522",
+    "tool": "variant_frequency",
+    "args": {
+      "query": "rs1042522",
+      "dataset": "SweGen"
+    },
+    "why": "Fetch the well-known TP53 variant with allele counts and both cohort frequencies."
+  },
+  {
+    "id": "tp53-coding-variants",
+    "tool": "gene_variants",
+    "args": {
+      "gene": "TP53",
+      "dataset": "SweGen",
+      "coding_only": true,
+      "pass_only": true,
+      "limit": 3
+    },
+    "why": "Exercise the PASS-filtered coding gene listing with a small result limit."
+  },
+  {
+    "id": "tp53-coordinate-liftover",
+    "tool": "liftover",
+    "args": {
+      "chrom": "17",
+      "pos": 7676154,
+      "from_build": "GRCh38"
+    },
+    "why": "Convert the documented TP53 coordinate from GRCh38 to SweFreq's GRCh37 build."
+  }
+]

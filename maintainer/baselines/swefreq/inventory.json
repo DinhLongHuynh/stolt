@@ -1,0 +1,147 @@
+{
+ "service": "swefreq",
+ "tools": [
+  {
+   "name": "list_datasets",
+   "description": "List SweFreq cohorts with size, sequencing technology, current release and\nwhether they can be queried (Genome of Sweden cannot).",
+   "input_schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {}
+   }
+  },
+  {
+   "name": "search",
+   "description": "Resolve a gene symbol, Ensembl ID, rsID or GRCh37 variant (chrom-pos-ref-alt).\n\nReturns the match type (gene / variant / transcript / region / not_found).\nRead the 'warning' field: a 'region' or alias hit is usually not what was asked for.\nACpop has no rsIDs, so search rsIDs in SweGen.",
+   "input_schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "term": {
+      "type": "string"
+     },
+     "dataset": {
+      "default": "SweGen",
+      "enum": [
+       "SweGen",
+       "ACpop"
+      ],
+      "type": "string"
+     }
+    },
+    "required": [
+     "term"
+    ]
+   }
+  },
+  {
+   "name": "variant_frequency",
+   "description": "Allele frequency of one variant, given as an rsID (e.g. rs1042522) or a GRCh37\nvariant (e.g. 17-7579472-G-C).\n\nReturns allele count, allele number, frequency, filter status, gene/protein change,\nthe cohort and data release, and the same variant in the other cohort when present.\nrsIDs work for ACpop too (resolved via SweGen). With no exact match, 'variants_nearby'\nlists what SweFreq has at that position: the same change may sit under another rsID\nor indel spelling (match by HGVS, then query its variant_id).",
+   "input_schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "query": {
+      "type": "string"
+     },
+     "dataset": {
+      "default": "SweGen",
+      "enum": [
+       "SweGen",
+       "ACpop"
+      ],
+      "type": "string"
+     }
+    },
+    "required": [
+     "query"
+    ]
+   }
+  },
+  {
+   "name": "gene_variants",
+   "description": "Variants in a gene (symbol or ENSG ID), highest frequency first.\n\ncoding_only keeps missense, synonymous, LoF and splice variants.\npass_only (default) drops variants that failed QC; the count dropped is reported.\nIncludes the gene's strand: on the minus strand, genomic alleles are the reverse\ncomplement of the c. (coding) alleles.",
+   "input_schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "gene": {
+      "type": "string"
+     },
+     "dataset": {
+      "default": "SweGen",
+      "enum": [
+       "SweGen",
+       "ACpop"
+      ],
+      "type": "string"
+     },
+     "coding_only": {
+      "default": false,
+      "type": "boolean"
+     },
+     "pass_only": {
+      "default": true,
+      "type": "boolean"
+     },
+     "limit": {
+      "default": 25,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "gene"
+    ]
+   }
+  },
+  {
+   "name": "liftover",
+   "description": "Convert one position between GRCh38 and GRCh37 (via Ensembl REST).\n\nUse before querying SweFreq with GRCh38 coordinates. Check the ref allele afterwards.",
+   "input_schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "chrom": {
+      "type": "string"
+     },
+     "pos": {
+      "type": "integer"
+     },
+     "from_build": {
+      "default": "GRCh38",
+      "enum": [
+       "GRCh38",
+       "GRCh37"
+      ],
+      "type": "string"
+     }
+    },
+    "required": [
+     "chrom",
+     "pos"
+    ]
+   }
+  }
+ ],
+ "eval_csv": null,
+ "eval_rows": [],
+ "client": "MCP/swefreq/swefreq_client.py",
+ "hash": "f0d8bdd687e9788be88775032d68d9004f1cd7e34db60933262d1aac57e459a9",
+ "skill": {
+  "path": "skills/swefreq/SKILL.md",
+  "frontmatter": {
+   "name": "swefreq",
+   "description": "Look up how common a genetic variant is in the Swedish population using SweFreq (NBIS/SciLifeLab), covering the SweGen and ACpop cohorts. Use when asked about allele frequencies in Swedes or Scandinavians, Swedish controls or background frequency for a variant, rsID or gene, or a comparison of SweGen with ACpop (northern Sweden, V\u00e4sterbotten)."
+  },
+  "code_blocks": [
+   {
+    "lang": "bash",
+    "code": "curl -s https://swefreq.nbis.se/api/dataset/SweGen/browser/variant/17-7579472-G-C | python3 -c '\nimport json, sys\nv = json.load(sys.stdin)[\"variant\"]\nprint(v[\"variantId\"], v[\"rsid\"], v[\"filter\"], v[\"alleleCount\"], \"/\", v[\"alleleNum\"], v[\"alleleFreq\"])\nfor csq, a in v[\"annotations\"].items():\n    for t in a[\"transcripts\"]:\n        if t[\"canonical\"] == \"YES\": print(a[\"gene\"][\"name\"], csq, t[\"modification\"])\nfor name, d in v[\"popFreq\"][\"datasets\"].items():\n    print(name, d[\"acs\"], \"/\", d[\"ans\"], d[\"freq\"], \"hom_alleles:\", d[\"homs\"])'\n"
+   }
+  ],
+  "mentioned_tools": [
+   "search"
+  ]
+ },
+ "learned_at": "2026-12-01T11:44:33Z"
+}
