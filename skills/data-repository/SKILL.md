@@ -80,7 +80,10 @@ allowed. If calls fail with a proxy error or 403, tell the user; don't guess.
    but several **unquoted** words after a selector match ANY of them: `:author: Emma Lundberg`
    → 14 items (incl. "Emma Torell"); `:author: "Emma Lundberg"` → the 2 right ones. Quote
    multi-word values, except `:title: "…"`, which only matches whole titles (search the words
-   and check titles yourself). `:tag:` is an error (use `:keyword:`).
+   and check titles yourself). `:tag:` is an error (use `:keyword:`). Per field, OR works
+   between quoted values: `:author: "Lundberg" OR :author: "Uhlén"` → 8. A query of fewer
+   than 3 characters (`MS`) → HTTP 422, and a selector alone (`:title:`) → HTTP 500. The MCP
+   tools drop `NOT term` (with a note) and reject these queries; filter exclusions yourself.
 10. **Unpublished items.** Search can return items with `published_date: null` (e.g.
     34735341); their pages are 404. Drop them.
 11. **Be gentle.** Figshare blocks a client for a few minutes after a few hundred quick

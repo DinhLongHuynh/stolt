@@ -1,10 +1,20 @@
 from __future__ import annotations
 import os
 import sys
-from typing import Any, Literal, Optional
+from typing import Annotated, Any, Literal, Optional, Union
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from fastmcp import FastMCP  # noqa: E402
 import data_repository_client as dr  # noqa: E402
+from pydantic import BeforeValidator  # noqa: E402
+
+
+def _not_bool(value: Any) -> Any:
+    if isinstance(value, bool):
+        raise ValueError("id_or_doi must be an item id, DOI or URL, not a boolean")
+    return value
+
+
+IdOrDoi = Annotated[Union[str, int], BeforeValidator(_not_bool)]
 
 SearchField = Literal["title", "description", "author", "keyword", "category"]
 
@@ -32,6 +42,8 @@ def _safe(fn, *args, **kwargs) -> Any:
         return fn(*args, **kwargs)
     except dr.DataRepositoryError as e:
         return {"error": str(e)}
+    except Exception as e:  # never let a tool call crash the server
+        return {"error": f"Unexpected error: {type(e).__name__}: {e}"}
 
 
 @mcp.tool()
@@ -52,9 +64,10 @@ def search_items(
 
     Space-separated words must all match (implicit AND); 'OR' works; quotes make a phrase
     ("single cell"); matching is loose (word stems, so 'proteom' also finds proteomics).
-    'AND' is rewritten and 'NOT' is not honoured. field restricts to one field: title,
-    description, author (full name e.g. 'Emma Lundberg', or surname), keyword (the item's
-    tags) or category; several words are matched as one phrase. Confirm authors with get_item.
+    'AND' is rewritten; 'NOT x' is dropped (with a note), so exclude x yourself. Queries need
+    at least 3 characters. field restricts to one field: title, description, author (full
+    name e.g. 'Emma Lundberg', or surname), keyword (the item's tags) or category; several
+    words are matched as one phrase and 'A OR B' matches either. Confirm authors with get_item.
     item_type (e.g. 'dataset', 'software', 'presentation'; plurals ok) is applied before limit.
     published_date is the date of the latest version, not of first publication.
     Zero hits means no metadata match, not proof that no data exist: try synonyms.
@@ -71,7 +84,7 @@ def recent_items(limit: int = 10, item_type: Optional[str] = None) -> dict:
 
 
 @mcp.tool()
-def get_item(id_or_doi: str | int, description_chars: int = 1500) -> dict:
+def get_item(id_or_doi: IdOrDoi, description_chars: int = 1500) -> dict:
     """Metadata of one item: title, type, DOI, version, licence, authors (ORCID), keywords,
     categories, description (HTML stripped, truncated), citation, funding, embargo and
     metadata-only status, file count, total size and largest file.
@@ -85,7 +98,7 @@ def get_item(id_or_doi: str | int, description_chars: int = 1500) -> dict:
 
 
 @mcp.tool()
-def list_files(id_or_doi: str | int, limit: int = 50, sort: Literal["size", "name"] = "size") -> dict:
+def list_files(id_or_doi: IdOrDoi, limit: int = 50, sort: Literal["size", "name"] = "size") -> dict:
     """Files of one item: name, size (bytes and human-readable), md5 and download link.
     Never downloads anything. Totals and the file count cover ALL files (the list is paginated
     to completion); sort='size' puts the largest first. A DOI ending in .vN lists that version's
@@ -95,7 +108,7 @@ def list_files(id_or_doi: str | int, limit: int = 50, sort: Literal["size", "nam
 
 
 @mcp.tool()
-def list_versions(id_or_doi: str | int) -> dict:
+def list_versions(id_or_doi: IdOrDoi) -> dict:
     """All versions of an item with each version's DOI (.vN), publication date, licence,
     file count and size, plus first_published. Use when asked when an item was first
     published, what changed, or which version to cite."""

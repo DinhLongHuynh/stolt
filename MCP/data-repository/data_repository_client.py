@@ -21,11 +21,14 @@ reads it can cite where a fact came from.
 from __future__ import annotations
 
 import argparse
+import copy
 import html
+import http.client
 import json
 import re
 import socket
 import sys
+import threading
 import time
 import urllib.error
 import urllib.parse
@@ -40,7 +43,8 @@ GROUP_ID = 26201
 DOI_PREFIX = "10.17044/scilifelab."
 SOURCE = "SciLifeLab Data Repository (Figshare, figshare.scilifelab.se)"
 USER_AGENT = "stolt-agent-toolkit/0.1"
-TIMEOUT = 30
+TIMEOUT = 15  # per request
+DEADLINE = 25  # per call, including the one retry
 MAX_PAGE_SIZE = 1000  # Figshare rejects page_size > 1000
 DESCRIPTION_CHARS = 1500
 SEARCH_FIELDS = ("title", "description", "author", "keyword", "category")
@@ -63,6 +67,8 @@ class DataRepositoryError(Exception):
 # --------------------------------------------------------------------------- HTTP
 
 _CACHE: Dict[str, Tuple[float, Any]] = {}
+_LOCKS: Dict[str, threading.Lock] = {}
+_LOCKS_GUARD = threading.Lock()
 CACHE_SECONDS = 600
 
 
@@ -70,35 +76,54 @@ def _request(url: str, body: Optional[Dict[str, Any]] = None, timeout: float = T
     """GET (or POST JSON when body is given). Returns None on 404.
 
     Successful responses (and 404s) are cached in memory for 10 minutes, keyed by method, URL
-    and body, so repeated tool calls don't trip Figshare's rate limit.
-    Retries once on a timeout, connection error or 5xx. Raises DataRepositoryError otherwise.
+    and body, so repeated tool calls don't trip Figshare's rate limit. Concurrent calls for the
+    same key wait for one fetch. Callers get a deep copy, so they cannot alter the cache.
+    Raises DataRepositoryError on failure.
     """
     data = json.dumps(body, sort_keys=True).encode("utf-8") if body is not None else None
     key = f"{'POST' if data else 'GET'} {url} {data.decode('utf-8') if data else ''}"
-    hit = _CACHE.get(key)
-    if hit and time.monotonic() - hit[0] < CACHE_SECONDS:
-        return hit[1]
-    result = _fetch(url, data, timeout)
-    _CACHE[key] = (time.monotonic(), result)
-    return result
+    with _LOCKS_GUARD:
+        lock = _LOCKS.setdefault(key, threading.Lock())
+    with lock:
+        hit = _CACHE.get(key)
+        now = time.monotonic()
+        if hit and now - hit[0] < CACHE_SECONDS:
+            return copy.deepcopy(hit[1])
+        result = _fetch(url, data, timeout)
+        now = time.monotonic()
+        with _LOCKS_GUARD:
+            for k in [k for k, (t, _) in _CACHE.items() if now - t >= CACHE_SECONDS]:
+                del _CACHE[k]
+            _CACHE[key] = (now, result)
+        return copy.deepcopy(result)
 
 
 def _fetch(url: str, data: Optional[bytes], timeout: float) -> Optional[Any]:
+    """One HTTP call, with one retry on a timeout or connection error (and on 5xx for GET only:
+    a search POST that fails with 5xx fails the same way again). Total time <= DEADLINE s."""
     headers = {"User-Agent": USER_AGENT, "Accept": "application/json"}
     if data is not None:
         headers["Content-Type"] = "application/json"
+    start = time.monotonic()
     last: Optional[Exception] = None
     for attempt in range(2):
+        remaining = DEADLINE - (time.monotonic() - start)
+        if attempt and remaining < 3:
+            break
         req = urllib.request.Request(url, data=data, headers=headers, method="POST" if data else "GET")
         try:
-            with urllib.request.urlopen(req, timeout=timeout) as resp:
-                return json.loads(resp.read().decode("utf-8"))
+            with urllib.request.urlopen(req, timeout=min(timeout, remaining)) as resp:
+                raw = resp.read()
+            try:
+                return json.loads(raw.decode("utf-8"))
+            except ValueError as e:
+                raise DataRepositoryError(f"Figshare returned a non-JSON response for {url}.") from e
         except urllib.error.HTTPError as e:
             if e.code == 404:
                 return None
-            if e.code >= 500 and attempt == 0:
+            if e.code >= 500 and data is None and attempt == 0:
                 last = e
-                time.sleep(2)
+                time.sleep(1)
                 continue
             if e.code in (403, 429):
                 raise DataRepositoryError(
@@ -107,15 +132,16 @@ def _fetch(url: str, data: Optional[bytes], timeout: float) -> Optional[Any]:
                     "Wait a minute and make fewer calls; do not retry in a loop."
                 ) from e
             raise DataRepositoryError(f"HTTP {e.code} from {url}: {_error_message(e)}") from e
-        except (urllib.error.URLError, TimeoutError, socket.timeout, ConnectionError) as e:
+        except (urllib.error.URLError, TimeoutError, socket.timeout, ConnectionError,
+                http.client.HTTPException) as e:
             last = e
             if attempt == 0:
-                time.sleep(2)
+                time.sleep(1)
                 continue
     host = urllib.parse.urlparse(url).hostname
     raise DataRepositoryError(
-        f"Could not reach {url} after one retry: {last}. Check that {host} is reachable "
-        "(in a sandbox with an egress allowlist, allow api.figshare.com)."
+        f"Could not get {url} (one retry, {DEADLINE} s limit): {last}. Check that {host} is "
+        "reachable (in a sandbox with an egress allowlist, allow api.figshare.com)."
     )
 
 
@@ -193,14 +219,25 @@ def human_size(n: Optional[int]) -> Optional[str]:
         return None
     size = float(n)
     for unit in ("B", "kB", "MB", "GB"):
-        if size < 1000:
-            return f"{int(size)} B" if unit == "B" else f"{size:.1f} {unit}"
+        if unit == "B":
+            if size < 1000:
+                return f"{int(size)} B"
+        elif round(size, 1) < 1000:
+            return f"{size:.1f} {unit}"
         size /= 1000
     return f"{size:.1f} TB"
 
 
 _DOI_RE = re.compile(r"10\.17044/scilifelab\.(\d+)(?:\.v(\d+))?", re.IGNORECASE)
-_URL_RE = re.compile(r"/(\d{5,})(?:/(\d{1,3}))?/?$")
+_URL_RE = re.compile(r"/articles/(?:[^/]+/)*?(\d{5,})(?:(?:/versions)?/(\d{1,4}))?/?$")
+
+
+def _checked(article_id: int, version: Optional[int]) -> Tuple[int, Optional[int]]:
+    if article_id < 1:
+        raise DataRepositoryError(f"Item id must be a positive number, not {article_id}.")
+    if version is not None and version < 1:
+        raise DataRepositoryError(f"Versions start at 1 (.v1); '.v{version}' does not exist.")
+    return article_id, version
 
 
 def parse_reference(ref: Any) -> Tuple[int, Optional[int]]:
@@ -208,28 +245,35 @@ def parse_reference(ref: Any) -> Tuple[int, Optional[int]]:
 
     Accepts 35038009, '10.17044/scilifelab.35038009', '...35038009.v1',
     'https://doi.org/10.17044/scilifelab.35038009.v1' and
-    'https://figshare.scilifelab.se/articles/dataset/<slug>/35038009[/1]'.
+    '[https://]figshare.scilifelab.se/articles/dataset/<slug>/35038009[/1]'.
     """
-    if isinstance(ref, int) and not isinstance(ref, bool):
-        return ref, None
+    if isinstance(ref, bool):
+        raise DataRepositoryError(f"'{ref}' is not an item id.")
+    if isinstance(ref, int):
+        return _checked(ref, None)
     text = str(ref).strip()
-    if text.isdigit():
-        return int(text), None
+    if re.fullmatch(r"\d+", text, re.ASCII):
+        return _checked(int(text), None)
     m = _DOI_RE.search(text)
     if m:
-        return int(m.group(1)), (int(m.group(2)) if m.group(2) else None)
+        return _checked(int(m.group(1)), int(m.group(2)) if m.group(2) else None)
     if re.search(r"\b10\.\d{4,9}/", text):
         raise DataRepositoryError(
             f"'{text}' is not a SciLifeLab Data Repository DOI (those start with {DOI_PREFIX}). "
             f"This tool only covers SciLifeLab items (Figshare group {GROUP_ID})."
         )
-    if text.startswith("http") and "figshare" in text:
-        m = _URL_RE.search(urllib.parse.urlparse(text).path)
+    if "figshare" in text.lower():
+        url = text if re.match(r"https?://", text, re.I) else "https://" + text
+        m = _URL_RE.search(urllib.parse.urlparse(url).path)
         if m:
-            return int(m.group(1)), (int(m.group(2)) if m.group(2) else None)
+            return _checked(int(m.group(1)), int(m.group(2)) if m.group(2) else None)
+        if "/files/" in url or "ndownloader" in url:
+            raise DataRepositoryError(
+                f"'{text}' is a file link, not an item. Give the item's DOI or /articles/ URL."
+            )
     raise DataRepositoryError(
         f"Could not read an item id from '{text}'. Give a numeric id (e.g. 35038009), a DOI "
-        f"({DOI_PREFIX}<id>[.vN]) or a figshare.scilifelab.se URL."
+        f"({DOI_PREFIX}<id>[.vN]) or a figshare.scilifelab.se/articles/... URL."
     )
 
 
@@ -249,7 +293,8 @@ def normalise_type(item_type: Optional[str]) -> Optional[str]:
     if not item_type or not item_type.strip():
         return None
     t = re.sub(r"[\s_-]+", " ", item_type.strip().lower())
-    for cand in (t, t[:-1] if t.endswith("s") else t):
+    plural = {"theses": "thesis", "media": "media"}
+    for cand in (t, plural.get(t, t), t[:-1] if t.endswith("s") else t):
         if cand in ITEM_TYPES:
             return cand
     raise DataRepositoryError(
@@ -280,10 +325,10 @@ def _clamp(limit: int, hi: int = MAX_PAGE_SIZE) -> int:
 
 def _fetch_item(article_id: int, version: Optional[int]) -> Tuple[Dict[str, Any], str]:
     """Item metadata (pinned version or latest) after the SciLifeLab scope check."""
-    url = f"{API}/articles/{article_id}" + (f"/versions/{version}" if version else "")
+    url = f"{API}/articles/{article_id}" + (f"/versions/{version}" if version is not None else "")
     d = _request(url)
     if d is None:
-        if version:
+        if version is not None:
             vs = _request(f"{API}/articles/{article_id}/versions")
             if vs:
                 have = ", ".join(f"v{v['version']}" for v in vs)
@@ -358,30 +403,33 @@ def overview() -> Dict[str, Any]:
 
 
 def _norm_title(text: str) -> str:
-    return re.sub(r"[\W_]+", " ", strip_html(text).lower()).strip()
+    return " " + re.sub(r"[\W_]+", " ", strip_html(text).lower()).strip() + " "
 
 
-def search(query: str, limit: int = 10, item_type: Optional[str] = None,
-           field: Optional[str] = None) -> Dict[str, Any]:
-    """Search item metadata (title, description, keywords, categories, authors) in group 26201.
+_SELECTOR = re.compile(r"(?:(?<=\s)|^):(\w+):")
 
-    item_type (e.g. 'dataset', 'software', 'presentation'; plurals are fine) is applied before
-    the limit. field ('title', 'description', 'author', 'keyword', 'category') restricts the
-    search; several words are searched as one phrase ('Emma Lundberg', 'ancient DNA').
-    published_date in the results is the date of the item's latest version.
+
+def _prepare_query(query: str, field: Optional[str], notes: List[str]) -> Tuple[str, List[str]]:
+    """Turn the user's query into Figshare's search_for, working around verified quirks.
+
+    Returns the query to send and, for multi-word title phrases, the phrases that titles must
+    contain (Figshare's ':title: "a b"' only matches whole titles).
     """
     q = (query or "").strip()
     if not q:
         raise DataRepositoryError("Empty search query.")
-    item_type = normalise_type(item_type)
-    notes: List[str] = []
+    q = _SELECTOR.sub(lambda m: f":{m.group(1).lower()}:", q)
+    if q.count('"') % 2:
+        i = q.rfind('"')
+        q = (q[:i] + q[i + 1:]).strip()
+        notes.append("Removed an unmatched double quote from the query.")
     if field and field not in SEARCH_FIELDS:
         raise DataRepositoryError(f"field must be one of {SEARCH_FIELDS}, not '{field}'.")
     # A query written as ':author: Emma Lundberg' is treated like field='author'.
-    m = re.fullmatch(r":(\w+):\s*(.+)", q)
-    if not field and m and m.group(1) in SEARCH_FIELDS and not re.search(r"(?:^|\s):\w+:", m.group(2)):
+    m = re.fullmatch(r":(\w+):\s*(.*)", q, re.S)
+    if not field and m and m.group(1) in SEARCH_FIELDS and not _SELECTOR.search(m.group(2)):
         field, q = m.group(1), m.group(2).strip()
-    for sel in re.findall(r"(?:^|\s):(\w+):", q):
+    for sel in _SELECTOR.findall(q):
         if sel not in KNOWN_SELECTORS:
             hint = " Use ':keyword:' for tags." if sel == "tag" else ""
             raise DataRepositoryError(
@@ -394,34 +442,60 @@ def search(query: str, limit: int = 10, item_type: Optional[str] = None,
         notes.append(f"Searched '{q2}' instead of '{q}': Figshare mishandles 'AND', and "
                      "space-separated terms are already combined with AND.")
         q = q2
-    if re.search(r"\bNOT\b", q):
-        notes.append("Figshare does not honour 'NOT' (results still contain the excluded term); "
-                     "filter the results yourself.")
+    excluded = re.findall(r"(?:^|\s)NOT\s+(\"[^\"]*\"|\S+)", q)
+    if excluded or re.search(r"(?:^|\s)NOT(?:\s|$)", q):
+        # Verified: 'cancer NOT plasma' gives 48 hits, more than 'cancer' alone (38).
+        q = " ".join(re.sub(r"(?:^|\s)NOT(?:\s+(\"[^\"]*\"|\S+))?", " ", q).split())
+        notes.append(f"Figshare does not support NOT, so the exclusion ({', '.join(excluded) or 'NOT'}) "
+                     "was dropped: check the results for it yourself.")
+    if not q or re.fullmatch(r"(\s*:\w+:\s*)+", q):
+        raise DataRepositoryError("The query has no search words (only a selector or operators). "
+                                  "Example: ':title: proteomics' or field='author', query='Emma Lundberg'.")
+    text = re.sub(r'(?:^|\s):\w+:|"|\bOR\b', " ", q)
+    if len(re.sub(r"\s+", "", text)) < 3:
+        raise DataRepositoryError(f"Query '{q}' is too short: Figshare needs at least 3 characters.")
 
-    title_phrase = None
+    phrases: List[str] = []
     if field:
-        words = q.strip('"').strip()
-        if " " not in words:
-            q = f":{field}: {words}"
-        elif field == "title":
-            # ':title: "a b"' only matches whole titles, and ':title: a b' matches ANY word.
-            # Search the words as free text, then keep titles containing the phrase.
-            title_phrase, q = _norm_title(words), words
-            notes.append(f"Title phrase search: searched '{words}' in all metadata, then kept items "
-                         "whose title contains that phrase.")
+        terms = [" ".join(t.replace('"', " ").split()) for t in re.split(r"\s+OR\s+", q)]
+        terms = [t for t in terms if t]
+        if field == "title" and any(" " in t for t in terms):
+            # ':title: "a b"' only matches whole titles and ':title: a b' matches ANY word, so
+            # search the words as free text, then keep titles containing a phrase.
+            phrases = [_norm_title(t) for t in terms]
+            q = terms[0] if len(terms) == 1 else " OR ".join(f'"{t}"' if " " in t else t for t in terms)
+            notes.append("Title phrase search: searched the words in all metadata, then kept items "
+                         "whose title contains the phrase.")
         else:
-            # Unquoted words after a selector match ANY word: 'Emma Lundberg' would also find
-            # 'Emma Torell'. Quoted, the phrase is matched (verified for author/keyword/category/description).
-            q = f':{field}: "{words}"'
+            # Unquoted words after a selector match ANY word ('Emma Lundberg' would also find
+            # 'Emma Torell'); quoted, the phrase is matched. Verified for author, keyword,
+            # category and description.
+            q = " OR ".join(f':{field}: "{t}"' for t in terms)
         if field == "author":
             notes.append("Author search matches names in the author list; confirm with get_item.")
+    return q, phrases
+
+
+def search(query: str, limit: int = 10, item_type: Optional[str] = None,
+           field: Optional[str] = None) -> Dict[str, Any]:
+    """Search item metadata (title, description, keywords, categories, authors) in group 26201.
+
+    item_type (e.g. 'dataset', 'software', 'presentation'; plurals are fine) is applied before
+    the limit. field ('title', 'description', 'author', 'keyword', 'category') restricts the
+    search; several words are searched as one phrase ('Emma Lundberg', 'ancient DNA'), and
+    'A OR B' searches either. NOT is not supported by Figshare and is dropped (with a note).
+    published_date in the results is the date of the item's latest version.
+    """
+    item_type = normalise_type(item_type)
+    notes: List[str] = []
+    q, phrases = _prepare_query(query, field, notes)
 
     body = {"search_for": q, "group": GROUP_ID, "page_size": MAX_PAGE_SIZE}
     url = f"{API}/articles/search"
     rows = [a for a in (_request(url, body) or []) if a.get("group_id") == GROUP_ID]
     rows = _drop_unpublished(rows, notes)
-    if title_phrase:
-        rows = [a for a in rows if title_phrase in _norm_title(a.get("title") or "")]
+    if phrases:
+        rows = [a for a in rows if any(p in _norm_title(a.get("title") or "") for p in phrases)]
     matched = _filter_type(rows, item_type)
     limit = _clamp(limit)
 
@@ -455,7 +529,10 @@ def recent(limit: int = 10, item_type: Optional[str] = None) -> Dict[str, Any]:
     limit = _clamp(limit)
     item_type = normalise_type(item_type)
     if item_type:
-        rows, url = _all_group_items(order=True)
+        # Same cached listing as overview(), sorted here.
+        rows, url = _all_group_items()
+        rows = sorted((a for a in rows if a.get("published_date")),
+                      key=lambda a: a["published_date"], reverse=True)
     else:
         url = (f"{API}/articles?group={GROUP_ID}&page_size={limit}&page=1"
                "&order=published_date&order_direction=desc")
@@ -481,7 +558,7 @@ def item(ref: Any, description_chars: int = DESCRIPTION_CHARS) -> Dict[str, Any]
     """
     article_id, version = parse_reference(ref)
     d, url = _fetch_item(article_id, version)
-    if version:
+    if version is not None:
         vlist = _request(f"{API}/articles/{article_id}/versions") or []
         latest = max((v["version"] for v in vlist), default=d.get("version"))
     else:
@@ -550,7 +627,7 @@ def files(ref: Any, limit: int = 50, sort: str = "size") -> Dict[str, Any]:
     """
     article_id, version = parse_reference(ref)
     d, item_url = _fetch_item(article_id, version)
-    if version:
+    if version is not None:
         rows: List[Dict[str, Any]] = d.get("files") or []
         url = item_url
     else:

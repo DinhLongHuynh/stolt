@@ -20,7 +20,8 @@ Everything below was checked against the live API on 2026-12-01.
 - Unknown id or version → HTTP 404 `{"message": "Entity not found: ...", "code": "EntityNotFound"}`.
 - Too many requests in a short time → HTTP 403 with an HTML body (nginx). The block is
   per client and lifts after a few minutes. Seen after ~250 sequential item fetches.
-  The MCP client caches responses in memory for 10 minutes to stay under this.
+  The MCP client caches responses in memory for 10 minutes (one fetch per URL even for
+  parallel calls) to stay under this. It times out after 15 s per attempt, 25 s overall.
 
 ### Search body
 
@@ -60,6 +61,10 @@ Frontiers supplements from groups 11854 / 11929).
 | `:doi: 10.17044/scilifelab.35038009` | 1 | |
 | `:resource_title: metaJAM` | 1 | Linked resource title |
 | `:tag: proteomics` | error | HTTP 400 `unknown selector`; use `:keyword:` |
+| `:author: "Lundberg" OR :author: "Uhlén"` | 8 | OR between field filters works |
+| `:title: metaJAM OR :title: Anthophora` | 3 | |
+| `MS` | error | HTTP 422 `Expected length to be at least 3 characters` |
+| `:title:` (selector only) | error | HTTP 500 |
 | `TP53`, `p53` | 0 | No item mentions it: metadata only, not file contents |
 | `1:2:3` | (hits) | Not a selector: a selector is `:word:` at the start of a token |
 
