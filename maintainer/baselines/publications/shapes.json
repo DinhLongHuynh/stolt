@@ -1,0 +1,549 @@
+{
+ "cryo-em-2024": {
+  "types": {
+   "$": [
+    "dict"
+   ],
+   "$.label": [
+    "str"
+   ],
+   "$.matched_count": [
+    "number"
+   ],
+   "$.note": [
+    "str"
+   ],
+   "$.provenance": [
+    "dict"
+   ],
+   "$.provenance.calls": [
+    "list"
+   ],
+   "$.provenance.calls[*]": [
+    "dict"
+   ],
+   "$.provenance.calls[*].from_cache": [
+    "bool"
+   ],
+   "$.provenance.calls[*].retrieved_at": [
+    "str"
+   ],
+   "$.provenance.calls[*].url": [
+    "str"
+   ],
+   "$.provenance.licence": [
+    "str"
+   ],
+   "$.provenance.scope": [
+    "str"
+   ],
+   "$.provenance.source": [
+    "str"
+   ],
+   "$.publications": [
+    "list"
+   ],
+   "$.publications[*]": [
+    "dict"
+   ],
+   "$.publications[*].authors": [
+    "null"
+   ],
+   "$.publications[*].doi": [
+    "str"
+   ],
+   "$.publications[*].iuid": [
+    "null"
+   ],
+   "$.publications[*].journal": [
+    "str"
+   ],
+   "$.publications[*].labels": [
+    "dict"
+   ],
+   "$.publications[*].labels.Cryo-EM": [
+    "str"
+   ],
+   "$.publications[*].pmid": [
+    "str"
+   ],
+   "$.publications[*].published": [
+    "str"
+   ],
+   "$.publications[*].title": [
+    "str"
+   ],
+   "$.publications[*].url": [
+    "str"
+   ],
+   "$.publications[*].year": [
+    "number"
+   ],
+   "$.returned_count": [
+    "number"
+   ],
+   "$.truncated": [
+    "str"
+   ],
+   "$.year": [
+    "number"
+   ]
+  },
+  "nonempty": [
+   "$",
+   "$.label",
+   "$.note",
+   "$.provenance",
+   "$.provenance.calls",
+   "$.provenance.calls[*]",
+   "$.provenance.calls[*].retrieved_at",
+   "$.provenance.calls[*].url",
+   "$.provenance.licence",
+   "$.provenance.scope",
+   "$.provenance.source",
+   "$.publications",
+   "$.publications[*]",
+   "$.publications[*].doi",
+   "$.publications[*].journal",
+   "$.publications[*].labels",
+   "$.publications[*].labels.Cryo-EM",
+   "$.publications[*].pmid",
+   "$.publications[*].published",
+   "$.publications[*].title",
+   "$.publications[*].url",
+   "$.truncated"
+  ]
+ },
+ "papers-2020": {
+  "types": {
+   "$": [
+    "dict"
+   ],
+   "$.by": [
+    "str"
+   ],
+   "$.caveat": [
+    "str"
+   ],
+   "$.counts": [
+    "list"
+   ],
+   "$.counts[*]": [
+    "dict"
+   ],
+   "$.counts[*].count": [
+    "number"
+   ],
+   "$.counts[*].year": [
+    "number"
+   ],
+   "$.provenance": [
+    "dict"
+   ],
+   "$.provenance.calls": [
+    "list"
+   ],
+   "$.provenance.calls[*]": [
+    "dict"
+   ],
+   "$.provenance.calls[*].from_cache": [
+    "bool"
+   ],
+   "$.provenance.calls[*].retrieved_at": [
+    "str"
+   ],
+   "$.provenance.calls[*].url": [
+    "str"
+   ],
+   "$.provenance.licence": [
+    "str"
+   ],
+   "$.provenance.scope": [
+    "str"
+   ],
+   "$.provenance.source": [
+    "str"
+   ]
+  },
+  "nonempty": [
+   "$",
+   "$.by",
+   "$.caveat",
+   "$.counts",
+   "$.counts[*]",
+   "$.provenance",
+   "$.provenance.calls",
+   "$.provenance.calls[*]",
+   "$.provenance.calls[*].retrieved_at",
+   "$.provenance.calls[*].url",
+   "$.provenance.licence",
+   "$.provenance.scope",
+   "$.provenance.source"
+  ]
+ },
+ "top-labels-2023": {
+  "types": {
+   "$": [
+    "dict"
+   ],
+   "$.by": [
+    "str"
+   ],
+   "$.caveat": [
+    "str"
+   ],
+   "$.counts": [
+    "list"
+   ],
+   "$.counts[*]": [
+    "dict"
+   ],
+   "$.counts[*].count": [
+    "number"
+   ],
+   "$.counts[*].label": [
+    "str"
+   ],
+   "$.distinct_publications": [
+    "number"
+   ],
+   "$.labels_with_publications": [
+    "number"
+   ],
+   "$.provenance": [
+    "dict"
+   ],
+   "$.provenance.calls": [
+    "list"
+   ],
+   "$.provenance.calls[*]": [
+    "dict"
+   ],
+   "$.provenance.calls[*].from_cache": [
+    "bool"
+   ],
+   "$.provenance.calls[*].retrieved_at": [
+    "str"
+   ],
+   "$.provenance.calls[*].url": [
+    "str"
+   ],
+   "$.provenance.licence": [
+    "str"
+   ],
+   "$.provenance.scope": [
+    "str"
+   ],
+   "$.provenance.source": [
+    "str"
+   ],
+   "$.unlabelled": [
+    "number"
+   ],
+   "$.year": [
+    "number"
+   ]
+  },
+  "nonempty": [
+   "$",
+   "$.by",
+   "$.caveat",
+   "$.counts",
+   "$.counts[*]",
+   "$.counts[*].label",
+   "$.provenance",
+   "$.provenance.calls",
+   "$.provenance.calls[*]",
+   "$.provenance.calls[*].retrieved_at",
+   "$.provenance.calls[*].url",
+   "$.provenance.licence",
+   "$.provenance.scope",
+   "$.provenance.source"
+  ]
+ },
+ "nmr-center-2022": {
+  "types": {
+   "$": [
+    "dict"
+   ],
+   "$.label": [
+    "str"
+   ],
+   "$.matched_count": [
+    "number"
+   ],
+   "$.note": [
+    "str"
+   ],
+   "$.provenance": [
+    "dict"
+   ],
+   "$.provenance.calls": [
+    "list"
+   ],
+   "$.provenance.calls[*]": [
+    "dict"
+   ],
+   "$.provenance.calls[*].from_cache": [
+    "bool"
+   ],
+   "$.provenance.calls[*].retrieved_at": [
+    "str"
+   ],
+   "$.provenance.calls[*].url": [
+    "str"
+   ],
+   "$.provenance.licence": [
+    "str"
+   ],
+   "$.provenance.scope": [
+    "str"
+   ],
+   "$.provenance.source": [
+    "str"
+   ],
+   "$.publications": [
+    "list"
+   ],
+   "$.publications[*]": [
+    "dict"
+   ],
+   "$.publications[*].authors": [
+    "null"
+   ],
+   "$.publications[*].doi": [
+    "str"
+   ],
+   "$.publications[*].iuid": [
+    "null"
+   ],
+   "$.publications[*].journal": [
+    "str"
+   ],
+   "$.publications[*].labels": [
+    "dict"
+   ],
+   "$.publications[*].labels.Swedish NMR Centre": [
+    "str"
+   ],
+   "$.publications[*].pmid": [
+    "null",
+    "str"
+   ],
+   "$.publications[*].published": [
+    "str"
+   ],
+   "$.publications[*].title": [
+    "str"
+   ],
+   "$.publications[*].url": [
+    "str"
+   ],
+   "$.publications[*].year": [
+    "number"
+   ],
+   "$.returned_count": [
+    "number"
+   ],
+   "$.truncated": [
+    "str"
+   ],
+   "$.year": [
+    "number"
+   ]
+  },
+  "nonempty": [
+   "$",
+   "$.label",
+   "$.note",
+   "$.provenance",
+   "$.provenance.calls",
+   "$.provenance.calls[*]",
+   "$.provenance.calls[*].retrieved_at",
+   "$.provenance.calls[*].url",
+   "$.provenance.licence",
+   "$.provenance.scope",
+   "$.provenance.source",
+   "$.publications",
+   "$.publications[*]",
+   "$.publications[*].doi",
+   "$.publications[*].journal",
+   "$.publications[*].labels",
+   "$.publications[*].labels.Swedish NMR Centre",
+   "$.publications[*].pmid",
+   "$.publications[*].published",
+   "$.publications[*].title",
+   "$.publications[*].url",
+   "$.truncated"
+  ]
+ },
+ "femsec-doi": {
+  "types": {
+   "$": [
+    "dict"
+   ],
+   "$.found": [
+    "bool"
+   ],
+   "$.identifier": [
+    "str"
+   ],
+   "$.provenance": [
+    "dict"
+   ],
+   "$.provenance.calls": [
+    "list"
+   ],
+   "$.provenance.calls[*]": [
+    "dict"
+   ],
+   "$.provenance.calls[*].from_cache": [
+    "bool"
+   ],
+   "$.provenance.calls[*].retrieved_at": [
+    "str"
+   ],
+   "$.provenance.calls[*].url": [
+    "str"
+   ],
+   "$.provenance.licence": [
+    "str"
+   ],
+   "$.provenance.scope": [
+    "str"
+   ],
+   "$.provenance.source": [
+    "str"
+   ],
+   "$.publication": [
+    "dict"
+   ],
+   "$.publication.abstract": [
+    "str"
+   ],
+   "$.publication.authors": [
+    "dict"
+   ],
+   "$.publication.authors.count": [
+    "number"
+   ],
+   "$.publication.authors.first": [
+    "str"
+   ],
+   "$.publication.authors.last": [
+    "str"
+   ],
+   "$.publication.authors_list": [
+    "list"
+   ],
+   "$.publication.authors_list[*]": [
+    "str"
+   ],
+   "$.publication.doi": [
+    "str"
+   ],
+   "$.publication.iuid": [
+    "str"
+   ],
+   "$.publication.journal": [
+    "str"
+   ],
+   "$.publication.journal_details": [
+    "dict"
+   ],
+   "$.publication.journal_details.issn": [
+    "str"
+   ],
+   "$.publication.journal_details.issue": [
+    "str"
+   ],
+   "$.publication.journal_details.pages": [
+    "null"
+   ],
+   "$.publication.journal_details.title": [
+    "str"
+   ],
+   "$.publication.journal_details.volume": [
+    "str"
+   ],
+   "$.publication.labels": [
+    "dict"
+   ],
+   "$.publication.labels.Cryo-EM": [
+    "str"
+   ],
+   "$.publication.pmid": [
+    "str"
+   ],
+   "$.publication.published": [
+    "str"
+   ],
+   "$.publication.title": [
+    "str"
+   ],
+   "$.publication.type": [
+    "str"
+   ],
+   "$.publication.url": [
+    "str"
+   ],
+   "$.publication.xrefs": [
+    "list"
+   ],
+   "$.publication.xrefs[*]": [
+    "dict"
+   ],
+   "$.publication.xrefs[*].db": [
+    "str"
+   ],
+   "$.publication.xrefs[*].key": [
+    "str"
+   ],
+   "$.publication.year": [
+    "number"
+   ],
+   "$.type": [
+    "str"
+   ]
+  },
+  "nonempty": [
+   "$",
+   "$.identifier",
+   "$.provenance",
+   "$.provenance.calls",
+   "$.provenance.calls[*]",
+   "$.provenance.calls[*].retrieved_at",
+   "$.provenance.calls[*].url",
+   "$.provenance.licence",
+   "$.provenance.scope",
+   "$.provenance.source",
+   "$.publication",
+   "$.publication.abstract",
+   "$.publication.authors",
+   "$.publication.authors.first",
+   "$.publication.authors.last",
+   "$.publication.authors_list",
+   "$.publication.authors_list[*]",
+   "$.publication.doi",
+   "$.publication.iuid",
+   "$.publication.journal",
+   "$.publication.journal_details",
+   "$.publication.journal_details.issn",
+   "$.publication.journal_details.issue",
+   "$.publication.journal_details.title",
+   "$.publication.journal_details.volume",
+   "$.publication.labels",
+   "$.publication.labels.Cryo-EM",
+   "$.publication.pmid",
+   "$.publication.published",
+   "$.publication.title",
+   "$.publication.type",
+   "$.publication.url",
+   "$.publication.xrefs",
+   "$.publication.xrefs[*]",
+   "$.publication.xrefs[*].db",
+   "$.publication.xrefs[*].key",
+   "$.type"
+  ]
+ }
+}
