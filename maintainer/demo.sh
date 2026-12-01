@@ -25,7 +25,8 @@ echo "exit $?"
 step "2. upstream schema drift '$SCHEMA'  -> expect BROKEN"
 "${PY[@]}" -m maintainer.drift -s "$SVC"
 run "${PY[@]}" -m maintainer.check -s "$SVC" --mode replay --drift "$SCHEMA"
-echo "exit $?"
+rc=$?; echo "exit $rc"
+[ "$rc" -eq 2 ] || printf '%swarning: expected BROKEN (exit 2); are baselines/fixtures for %s in place?%s\n' "$R" "$SVC" "$N"
 [ "${1:-}" = "--no-agent" ] && exit 0
 
 step "3. repair $SVC (agent in a throwaway worktree, gate, dry run)"

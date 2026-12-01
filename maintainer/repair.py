@@ -253,7 +253,7 @@ def build_prompt(service: str, target: str, findings: List[Dict[str, Any]], mode
                   "only, and explain WHY in your SUMMARY line."]
     lines += ["- Run the check command before finishing.",
               "- Do not commit, push or open PRs; the maintainer does that.",
-              "- Finish with ONE line: `SUMMARY: <one-line description of the fix>`."]
+              "- Finish with ONE line: `SUMMARY: <imperative one-line description of the change, max 60 chars>`."]
     if prior:
         lines += ["", "Your previous attempt was REJECTED by the gate for these reasons; fix them "
                   "(your previous changes are still in the worktree):"] + [f"- {r}" for r in prior]
