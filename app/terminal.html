@@ -48,6 +48,18 @@
   .status { padding: 8px 14px; background: #1c3337; font-size: 13px; color: #9fb4b7; }
   .cursor { display: inline-block; width: 8px; height: 15px; background: #d8e3e4; vertical-align: -2px; animation: blink 1s steps(1) infinite; }
   @keyframes blink { 50% { opacity: 0; } }
+  /* Toolkit health (maintainer report) */
+  .health { grid-column: 1 / -1; margin-top: 8px; background: var(--panel); border-radius: 12px; padding: 16px 18px; }
+  .health h2 { font-size: 19px; }
+  .health-table { width: 100%; margin-top: 12px; border-collapse: collapse; text-align: left; background: #fff; border-radius: 8px; }
+  .health-table th, .health-table td { padding: 8px 10px; border-bottom: 1px solid var(--tile-line); vertical-align: top; overflow-wrap: anywhere; }
+  .health-table th { color: var(--teal); }
+  .health-table ul { margin: 0; }
+  .health-label { display: inline-block; white-space: nowrap; overflow-wrap: normal; padding: 2px 6px; border-radius: 4px; font-size: 12px; font-weight: 700; }
+  .health-label.green { color: #155734; background: #e1f3e7; }
+  .health-label.stale { color: #725105; background: #fff0c9; }
+  .health-label.broken { color: #882329; background: #ffe4e4; }
+  .health-label.unreachable { color: #354879; background: #e8edfc; }
   .off { grid-column: 1 / -1; background: #fff0c9; border-radius: 10px; padding: 12px 16px; }
   @media (max-width: 860px) { main.wrap { grid-template-columns: 1fr; } }
 </style>
@@ -75,6 +87,14 @@
     <pre id="out"><span class="dim">Pick a command on the left.</span>
 <span class="cursor"></span></pre>
     <div class="status" id="status">idle</div>
+  </section>
+  <section class="health" aria-labelledby="health-title">
+    <h2 id="health-title">Toolkit health</h2>
+    <p id="health-report" class="empty" role="status">Loading maintainer report…</p>
+    <table class="health-table" id="health-table" aria-labelledby="health-title" aria-describedby="health-report" hidden>
+      <thead><tr><th scope="col">Service</th><th scope="col">Status</th><th scope="col">Findings</th></tr></thead>
+      <tbody id="health-services"></tbody>
+    </table>
   </section>
 </main>
 <script>
@@ -104,7 +124,7 @@ function run(btn) {
   t0 = performance.now();
   tick = setInterval(() => $("#status").textContent = `running… ${((performance.now() - t0) / 1000).toFixed(0)} s`, 500);
   const add = html => { const atEnd = out.scrollTop + out.clientHeight >= out.scrollHeight - 30; out.insertAdjacentHTML("beforeend", html + "\n"); if (atEnd) out.scrollTop = out.scrollHeight; };
-  const finish = msg => { clearInterval(tick); running = false; es.close(); btn.classList.remove("running"); document.querySelectorAll(".task").forEach(b => b.disabled = false); $("#status").textContent = msg; };
+  const finish = msg => { clearInterval(tick); running = false; es.close(); btn.classList.remove("running"); document.querySelectorAll(".task").forEach(b => b.disabled = false); $("#status").textContent = msg; loadHealth(); };
   es = new EventSource(`/api/terminal?task=${btn.dataset.task}${svc}`);
   es.onmessage = m => { const e = JSON.parse(m.data); add(e.cmd ? `<span class="cmd">${esc(e.line)}</span>` : paint(e.line)); };
   es.addEventListener("end", m => { const e = JSON.parse(m.data); add(`<span class="dim">[exit ${e.exit} · ${e.seconds} s]</span>`); finish(`done in ${e.seconds} s (exit ${e.exit}${e.exit === 2 ? ": something is BROKEN" : e.exit === 1 ? ": something is STALE" : ""})`); });
@@ -112,6 +132,55 @@ function run(btn) {
   es.onerror = () => { if (running) finish("connection closed"); };
 }
 init();
+function loadHealth() {
+fetch("/api/maintainer", {cache: "no-store"}).then(response => {
+  if (!response.ok) throw new Error("Report request failed");
+  return response.json();
+}).then(report => {
+  const summary = document.getElementById("health-report");
+  if (report.status === "no report yet") {
+    summary.textContent = "No report yet.";
+    return;
+  }
+  if (!report.services || !Array.isArray(report.findings) || !report.mode || !report.checked_at) {
+    throw new Error("Report unavailable");
+  }
+  summary.textContent = `${report.mode} report · Checked ${report.checked_at}`;
+  const rows = document.getElementById("health-services");
+  rows.innerHTML = "";
+  const statuses = new Set(["GREEN", "STALE", "BROKEN", "UNREACHABLE"]);
+  const problems = new Set(["broken", "stale", "unreachable"]);
+  for (const [service, status] of Object.entries(report.services).sort()) {
+    if (!statuses.has(status)) continue;
+    const row = document.createElement("tr");
+    const name = document.createElement("th");
+    name.scope = "row";
+    name.textContent = service;
+    const state = document.createElement("td");
+    const label = document.createElement("span");
+    label.className = `health-label ${status.toLowerCase()}`;
+    label.textContent = status;
+    state.append(label);
+    const notes = document.createElement("td");
+    const findings = report.findings.filter(f => f?.service === service && problems.has(f.status)).slice(0, 2);
+    if (findings.length) {
+      const details = document.createElement("ul");
+      for (const finding of findings) {
+        const item = document.createElement("li");
+        item.textContent = `${finding.layer}/${finding.check}: ${finding.detail}`;
+        details.append(item);
+      }
+      notes.append(details);
+    }
+    row.append(name, state, notes);
+    rows.append(row);
+  }
+  document.getElementById("health-table").hidden = rows.childElementCount === 0;
+}).catch(() => {
+  document.getElementById("health-report").textContent = "Report unavailable.";
+});
+}
+loadHealth();
 </script>
 <script>fetch("/api/catalog").then(r => r.json()).then(d => { const a = document.getElementById("repo-link"); if (d.repo && d.repo.url) { a.href = d.repo.url; a.hidden = false; } }).catch(() => {});</script>
 </body>

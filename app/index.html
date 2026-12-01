@@ -69,18 +69,6 @@
   .panel, .sub { margin-top: 12px; border-top: 1px solid var(--tile-line); padding-top: 12px; }
   .panel > h2 { font-size: 19px; }
 
-  /* Toolkit health (maintainer report) */
-  .health { margin-top: 28px; background: var(--panel); border-radius: 12px; padding: 16px 18px; }
-  .health h2 { font-size: 19px; }
-  .health-table { width: 100%; margin-top: 12px; border-collapse: collapse; text-align: left; background: #fff; border-radius: 8px; }
-  .health-table th, .health-table td { padding: 8px 10px; border-bottom: 1px solid var(--tile-line); vertical-align: top; overflow-wrap: anywhere; }
-  .health-table th { color: var(--teal); }
-  .health-table ul { margin: 0; }
-  .health-label { display: inline-block; white-space: nowrap; overflow-wrap: normal; padding: 2px 6px; border-radius: 4px; font-size: 12px; font-weight: 700; }
-  .health-label.green { color: #155734; background: #e1f3e7; }
-  .health-label.stale { color: #725105; background: #fff0c9; }
-  .health-label.broken { color: #882329; background: #ffe4e4; }
-  .health-label.unreachable { color: #354879; background: #e8edfc; }
   .row { display: flex; gap: 8px; align-items: center; margin: 12px 0 4px; flex-wrap: wrap; }
   .row strong { flex: 1; }
   textarea { width: 100%; min-height: 180px; font: 13px/1.45 ui-monospace, Menlo, monospace; padding: 10px; border: 1px solid var(--tile-line); border-radius: 8px; background: var(--panel); color: var(--ink); resize: vertical; }
@@ -142,14 +130,6 @@
     <h2>Check the local MCP server</h2>
     <button class="btn" type="button" id="run-check">Run Human-GEM check</button>
     <p id="check-result" role="status"></p>
-  </section>
-  <section class="health" aria-labelledby="health-title">
-    <h2 id="health-title">Toolkit health</h2>
-    <p id="health-report" class="empty" role="status">Loading maintainer report…</p>
-    <table class="health-table" id="health-table" aria-labelledby="health-title" aria-describedby="health-report" hidden>
-      <thead><tr><th scope="col">Service</th><th scope="col">Status</th><th scope="col">Findings</th></tr></thead>
-      <tbody id="health-services"></tbody>
-    </table>
   </section>
 </main>
 <script>
@@ -440,52 +420,6 @@ function groupServices(data) {
     description: firstSentence(svc.skill?.description || svc.mcp?.instructions || ""),
   })).sort((a, b) => a.name.localeCompare(b.name));
 }
-
-fetch("/api/maintainer").then(response => {
-  if (!response.ok) throw new Error("Report request failed");
-  return response.json();
-}).then(report => {
-  const summary = document.getElementById("health-report");
-  if (report.status === "no report yet") {
-    summary.textContent = "No report yet.";
-    return;
-  }
-  if (!report.services || !Array.isArray(report.findings) || !report.mode || !report.checked_at) {
-    throw new Error("Report unavailable");
-  }
-  summary.textContent = `${report.mode} report · Checked ${report.checked_at}`;
-  const rows = document.getElementById("health-services");
-  const statuses = new Set(["GREEN", "STALE", "BROKEN", "UNREACHABLE"]);
-  const problems = new Set(["broken", "stale", "unreachable"]);
-  for (const [service, status] of Object.entries(report.services).sort()) {
-    if (!statuses.has(status)) continue;
-    const row = document.createElement("tr");
-    const name = document.createElement("th");
-    name.scope = "row";
-    name.textContent = service;
-    const state = document.createElement("td");
-    const label = document.createElement("span");
-    label.className = `health-label ${status.toLowerCase()}`;
-    label.textContent = status;
-    state.append(label);
-    const notes = document.createElement("td");
-    const findings = report.findings.filter(f => f?.service === service && problems.has(f.status)).slice(0, 2);
-    if (findings.length) {
-      const details = document.createElement("ul");
-      for (const finding of findings) {
-        const item = document.createElement("li");
-        item.textContent = `${finding.layer}/${finding.check}: ${finding.detail}`;
-        details.append(item);
-      }
-      notes.append(details);
-    }
-    row.append(name, state, notes);
-    rows.append(row);
-  }
-  document.getElementById("health-table").hidden = rows.childElementCount === 0;
-}).catch(() => {
-  document.getElementById("health-report").textContent = "Report unavailable.";
-});
 
 fetch("/api/catalog").then(response => {
   if (!response.ok) throw new Error("Catalogue unavailable");

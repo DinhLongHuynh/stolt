@@ -89,7 +89,7 @@ APIs change, and skills and servers break quietly. `agents/maintainer/` checks t
 
 - **check** (deterministic, offline in replay mode): MCP contract, skill code blocks, response shapes, eval answers, built-in probes. Each service gets GREEN, STALE or BROKEN.
 - **learn** and **repair** use `copilot -p`. A repair only counts if the gate passes: no new failures anywhere, and no edits to fixtures or the checker itself. It then opens a draft PR.
-- A GitHub Action runs the check every night, and the app shows the result as a health table.
+- A GitHub Action runs the check every night, and the app shows the result as a health table on the `/terminal` page.
 
 ```bash
 uv run --python 3.12 --with "fastmcp>=4.2.6,<5" python -m agents.maintainer.check --mode replay
