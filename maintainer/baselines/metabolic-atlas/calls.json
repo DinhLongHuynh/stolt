@@ -1,0 +1,16 @@
+[
+  {
+    "id": "list-models",
+    "tool": "list_models",
+    "args": {},
+    "why": "Check the public integrated model collection."
+  },
+  {
+    "id": "human-gem",
+    "tool": "get_model",
+    "args": {
+      "name": "Human-GEM"
+    },
+    "why": "Check the named Human-GEM metadata response."
+  }
+]

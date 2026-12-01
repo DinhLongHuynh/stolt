@@ -1,0 +1,64 @@
+{
+ "service": "metabolic-atlas",
+ "tools": [
+  {
+   "name": "list_models",
+   "description": "List the integrated models and their public metadata.",
+   "input_schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {}
+   }
+  },
+  {
+   "name": "get_model",
+   "description": "Look up one exact integrated model name, such as Human-GEM.",
+   "input_schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "name": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "name"
+    ]
+   }
+  }
+ ],
+ "eval_csv": "eval/metabolic-atlas.csv",
+ "eval_rows": [
+  {
+   "id": "ma-1",
+   "service": "metabolic-atlas",
+   "question": "Which organism does Human-GEM represent, and what model version is listed?",
+   "reference_answer": "The public model record describes a generic Homo sapiens cell. The listed version was 2.1.1 on the check date.",
+   "source_url": "https://metabolicatlas.org/api/v2/repository/integrated_models/Human-GEM",
+   "checked_on": "2026-12-01"
+  }
+ ],
+ "client": null,
+ "hash": "8fe226cd43441621cf35df0f150b619f5afeaaa2783859918243b956ab3cf191",
+ "skill": {
+  "path": "skills/metabolic-atlas/SKILL.md",
+  "frontmatter": {
+   "name": "metabolic-atlas",
+   "description": "Look up public genome-scale metabolic models, metabolites and reactions in Metabolic Atlas, including Human-GEM. Use when a request needs model metadata or curated model components."
+  },
+  "code_blocks": [
+   {
+    "lang": "bash",
+    "code": "curl -fsS --max-time 20 https://metabolicatlas.org/api/v2/repository/integrated_models\ncurl -fsS --max-time 20 https://metabolicatlas.org/api/v2/repository/integrated_models/Human-GEM\n"
+   }
+  ],
+  "mentioned_tools": []
+ },
+ "eval_row_hashes": {
+  "ma-1": "e47dea41489c7c2a"
+ },
+ "eval_assertion_hashes": {
+  "ma-1": "cfc25a3adcd30b06"
+ },
+ "learned_at": "2026-12-01T12:28:39Z"
+}

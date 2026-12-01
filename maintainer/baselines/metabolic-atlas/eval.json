@@ -1,0 +1,14 @@
+[
+  {
+    "id": "ma-1",
+    "tool": "get_model",
+    "args": {
+      "name": "Human-GEM"
+    },
+    "path": "model.version",
+    "op": "eq",
+    "expected": "2.1.1",
+    "tolerance": null,
+    "note": "Check the published release for Human-GEM."
+  }
+]

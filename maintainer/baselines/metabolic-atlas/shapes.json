@@ -1,0 +1,282 @@
+{
+ "list-models": {
+  "types": {
+   "$": [
+    "dict"
+   ],
+   "$.models": [
+    "list"
+   ],
+   "$.models[*]": [
+    "dict"
+   ],
+   "$.models[*].apiName": [
+    "str"
+   ],
+   "$.models[*].apiVersion": [
+    "str"
+   ],
+   "$.models[*].authors": [
+    "list"
+   ],
+   "$.models[*].authors[*]": [
+    "dict"
+   ],
+   "$.models[*].authors[*].email": [
+    "str"
+   ],
+   "$.models[*].authors[*].family_name": [
+    "str"
+   ],
+   "$.models[*].authors[*].given_name": [
+    "str"
+   ],
+   "$.models[*].authors[*].organization": [
+    "str"
+   ],
+   "$.models[*].chat_link": [
+    "str"
+   ],
+   "$.models[*].condition": [
+    "str"
+   ],
+   "$.models[*].date": [
+    "str"
+   ],
+   "$.models[*].description": [
+    "str"
+   ],
+   "$.models[*].full_name": [
+    "str"
+   ],
+   "$.models[*].gene_count": [
+    "number"
+   ],
+   "$.models[*].link": [
+    "str"
+   ],
+   "$.models[*].metabolite_count": [
+    "number"
+   ],
+   "$.models[*].reaction_count": [
+    "number"
+   ],
+   "$.models[*].ref": [
+    "list"
+   ],
+   "$.models[*].ref[*]": [
+    "str"
+   ],
+   "$.models[*].sample": [
+    "dict"
+   ],
+   "$.models[*].sample.cell_line": [
+    "null"
+   ],
+   "$.models[*].sample.cell_type": [
+    "null",
+    "str"
+   ],
+   "$.models[*].sample.organ_system": [
+    "null"
+   ],
+   "$.models[*].sample.organism": [
+    "str"
+   ],
+   "$.models[*].sample.tissue": [
+    "null"
+   ],
+   "$.models[*].short_name": [
+    "str"
+   ],
+   "$.models[*].version": [
+    "str"
+   ],
+   "$.source": [
+    "str"
+   ]
+  },
+  "nonempty": [
+   "$",
+   "$.models",
+   "$.models[*]",
+   "$.models[*].apiName",
+   "$.models[*].apiVersion",
+   "$.models[*].authors",
+   "$.models[*].authors[*]",
+   "$.models[*].authors[*].email",
+   "$.models[*].authors[*].family_name",
+   "$.models[*].authors[*].given_name",
+   "$.models[*].chat_link",
+   "$.models[*].condition",
+   "$.models[*].date",
+   "$.models[*].description",
+   "$.models[*].full_name",
+   "$.models[*].link",
+   "$.models[*].ref",
+   "$.models[*].ref[*]",
+   "$.models[*].sample",
+   "$.models[*].sample.cell_type",
+   "$.models[*].sample.organism",
+   "$.models[*].short_name",
+   "$.models[*].version",
+   "$.source"
+  ],
+  "nonnull": [
+   "$",
+   "$.models",
+   "$.models[*]",
+   "$.models[*].apiName",
+   "$.models[*].apiVersion",
+   "$.models[*].authors",
+   "$.models[*].authors[*]",
+   "$.models[*].authors[*].email",
+   "$.models[*].authors[*].family_name",
+   "$.models[*].authors[*].given_name",
+   "$.models[*].authors[*].organization",
+   "$.models[*].chat_link",
+   "$.models[*].condition",
+   "$.models[*].date",
+   "$.models[*].description",
+   "$.models[*].full_name",
+   "$.models[*].gene_count",
+   "$.models[*].link",
+   "$.models[*].metabolite_count",
+   "$.models[*].reaction_count",
+   "$.models[*].ref",
+   "$.models[*].ref[*]",
+   "$.models[*].sample",
+   "$.models[*].sample.cell_type",
+   "$.models[*].sample.organism",
+   "$.models[*].short_name",
+   "$.models[*].version",
+   "$.source"
+  ]
+ },
+ "human-gem": {
+  "types": {
+   "$": [
+    "dict"
+   ],
+   "$.model": [
+    "dict"
+   ],
+   "$.model.authors": [
+    "list"
+   ],
+   "$.model.authors[*]": [
+    "dict"
+   ],
+   "$.model.authors[*].email": [
+    "str"
+   ],
+   "$.model.authors[*].family_name": [
+    "str"
+   ],
+   "$.model.authors[*].given_name": [
+    "str"
+   ],
+   "$.model.authors[*].organization": [
+    "str"
+   ],
+   "$.model.chat_link": [
+    "str"
+   ],
+   "$.model.condition": [
+    "str"
+   ],
+   "$.model.date": [
+    "str"
+   ],
+   "$.model.description": [
+    "str"
+   ],
+   "$.model.full_name": [
+    "str"
+   ],
+   "$.model.link": [
+    "str"
+   ],
+   "$.model.ref": [
+    "list"
+   ],
+   "$.model.ref[*]": [
+    "str"
+   ],
+   "$.model.sample": [
+    "dict"
+   ],
+   "$.model.sample.cell_line": [
+    "null"
+   ],
+   "$.model.sample.cell_type": [
+    "str"
+   ],
+   "$.model.sample.organ_system": [
+    "null"
+   ],
+   "$.model.sample.organism": [
+    "str"
+   ],
+   "$.model.sample.tissue": [
+    "null"
+   ],
+   "$.model.short_name": [
+    "str"
+   ],
+   "$.model.version": [
+    "str"
+   ],
+   "$.source": [
+    "str"
+   ]
+  },
+  "nonempty": [
+   "$",
+   "$.model",
+   "$.model.authors",
+   "$.model.authors[*]",
+   "$.model.authors[*].email",
+   "$.model.authors[*].family_name",
+   "$.model.authors[*].given_name",
+   "$.model.chat_link",
+   "$.model.condition",
+   "$.model.date",
+   "$.model.description",
+   "$.model.full_name",
+   "$.model.link",
+   "$.model.ref",
+   "$.model.ref[*]",
+   "$.model.sample",
+   "$.model.sample.cell_type",
+   "$.model.sample.organism",
+   "$.model.short_name",
+   "$.model.version",
+   "$.source"
+  ],
+  "nonnull": [
+   "$",
+   "$.model",
+   "$.model.authors",
+   "$.model.authors[*]",
+   "$.model.authors[*].email",
+   "$.model.authors[*].family_name",
+   "$.model.authors[*].given_name",
+   "$.model.authors[*].organization",
+   "$.model.chat_link",
+   "$.model.condition",
+   "$.model.date",
+   "$.model.description",
+   "$.model.full_name",
+   "$.model.link",
+   "$.model.ref",
+   "$.model.ref[*]",
+   "$.model.sample",
+   "$.model.sample.cell_type",
+   "$.model.sample.organism",
+   "$.model.short_name",
+   "$.model.version",
+   "$.source"
+  ]
+ }
+}
