@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>STOLT Terminal | the maintainer agent</title>
+<style>
+  :root { --band: #173a40; --teal: #275b63; --lime: #aec85b; --panel: #f3f6f6; --tile-line: #dfe6e7; --ink: #212a2e; --muted: #4d5a5e; --orange: #d9822b; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.45 "Helvetica Neue", Helvetica, Arial, sans-serif; color: var(--ink); background: #fff; }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 0 24px; }
+  header { background: var(--band); color: #fff; }
+  header .wrap { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding-block: 20px; }
+  header h1 { margin: 0; font-size: clamp(26px, 3.6vw, 38px); line-height: 1.1; }
+  header h1 .hl { color: var(--lime); }
+  header p { margin: 6px 0 0; color: #d5e0e1; max-width: 70ch; font-size: 15px; }
+  .topbar { background: #102b30; border-bottom: 1px solid rgba(255,255,255,.08); }
+  .topbar-in { max-width: 1240px; margin: 0 auto; padding: 8px 24px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .topbar .brand { color: #aec85b; font-weight: 800; letter-spacing: .04em; text-decoration: none; font-size: 17px; }
+  .pagenav { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; }
+  .pagenav a { color: #fff; font-weight: 700; font-size: 15px; text-decoration: none; padding: 6px 12px; border-radius: 8px; white-space: nowrap; }
+  .pagenav a:hover { background: rgba(255,255,255,.12); }
+  .pagenav a[aria-current="page"] { background: #fff; color: #173c42; }
+  main.wrap { padding-block: 18px 40px; display: grid; grid-template-columns: 300px 1fr; gap: 18px; }
+  h2 { font-size: 17px; margin: 0 0 8px; color: var(--teal); }
+  .tasks { display: grid; gap: 8px; align-content: start; }
+  .task { text-align: left; font: inherit; background: #fff; border: 2px solid var(--teal); border-radius: 10px; padding: 9px 12px; cursor: pointer; color: var(--teal); }
+  .task b { display: block; font-size: 15px; }
+  .task small { color: var(--muted); }
+  .task:hover { background: var(--panel); }
+  .task:disabled { opacity: .5; cursor: default; }
+  .task.running { border-color: var(--orange); background: #fff8ef; }
+  select { font: inherit; padding: 6px; border-radius: 8px; border: 1px solid #9aabae; width: 100%; }
+  .loop { margin-top: 12px; font-size: 13px; color: var(--muted); background: var(--panel); border-radius: 10px; padding: 10px 12px; }
+  .loop ol { margin: 4px 0 0; padding-left: 18px; }
+  .term { background: #0f1f22; color: #d8e3e4; border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; min-height: 560px; box-shadow: 0 6px 24px rgba(23,58,64,.25); }
+  .bar { display: flex; align-items: center; gap: 7px; padding: 9px 12px; background: #1c3337; font-size: 13px; color: #9fb4b7; }
+  .bar i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+  .bar .title { flex: 1; text-align: center; }
+  pre { margin: 0; padding: 14px 16px; flex: 1; overflow: auto; font: 13px/1.5 ui-monospace, Menlo, monospace; white-space: pre-wrap; word-break: break-word; max-height: 70vh; }
+  .cmd { color: var(--lime); font-weight: 700; }
+  .GREEN { color: #6fd08c; font-weight: 700; }
+  .STALE { color: #f2c14e; font-weight: 700; }
+  .BROKEN { color: #ff7b72; font-weight: 700; }
+  .ACCEPT { color: #0f1f22; background: #6fd08c; font-weight: 700; padding: 0 4px; border-radius: 3px; }
+  .REJECT { color: #0f1f22; background: #ff7b72; font-weight: 700; padding: 0 4px; border-radius: 3px; }
+  .dim { color: #7f9497; }
+  .status { padding: 8px 14px; background: #1c3337; font-size: 13px; color: #9fb4b7; }
+  .cursor { display: inline-block; width: 8px; height: 15px; background: #d8e3e4; vertical-align: -2px; animation: blink 1s steps(1) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+  /* Toolkit health (maintainer report) */
+  .health { grid-column: 1 / -1; margin-top: 8px; background: var(--panel); border-radius: 12px; padding: 16px 18px; }
+  .health h2 { font-size: 19px; }
+  .health-table { width: 100%; margin-top: 12px; border-collapse: collapse; text-align: left; background: #fff; border-radius: 8px; }
+  .health-table th, .health-table td { padding: 8px 10px; border-bottom: 1px solid var(--tile-line); vertical-align: top; overflow-wrap: anywhere; }
+  .health-table th { color: var(--teal); }
+  .health-table ul { margin: 0; }
+  .health-label { display: inline-block; white-space: nowrap; overflow-wrap: normal; padding: 2px 6px; border-radius: 4px; font-size: 12px; font-weight: 700; }
+  .health-label.green { color: #155734; background: #e1f3e7; }
+  .health-label.stale { color: #725105; background: #fff0c9; }
+  .health-label.broken { color: #882329; background: #ffe4e4; }
+  .health-label.unreachable { color: #354879; background: #e8edfc; }
+  .off { grid-column: 1 / -1; background: #fff0c9; border-radius: 10px; padding: 12px 16px; }
+  @media (max-width: 860px) { main.wrap { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="topbar"><div class="topbar-in"><a class="brand" href="/">STOLT</a><nav class="pagenav"><a href="/">Catalogue</a><a href="/explorer">Explorer</a><a href="/terminal" aria-current="page">Terminal</a><a id="repo-link" hidden>GitHub</a></nav></div></div>
+<header>
+  <div class="wrap">
+    <div>
+      <h1><span class="hl">STOLT</span> Terminal: the maintainer agent</h1>
+      <p>A headless terminal on this machine, driven through an API. It checks every skill and MCP server, and a coding agent repairs what is STALE or BROKEN. A repair only counts if the gate passes.</p>
+    </div>
+  </div>
+</header>
+<main class="wrap">
+  <p class="off" id="off" hidden>The terminal only runs for visitors on this machine (localhost). Start the app locally with <code>python app/server.py</code> and open <code>http://localhost:8080/terminal</code>.</p>
+  <aside>
+    <h2>Commands</h2>
+    <div class="tasks" id="tasks"></div>
+    <div style="margin-top:10px"><label for="svc"><small>Service for repair / live check</small></label><select id="svc"></select></div>
+    <div class="loop"><b>The loop</b><ol><li>Check: deterministic, recorded answers</li><li>Something is STALE or BROKEN</li><li>A coding agent repairs it in a throwaway branch</li><li>Gate: no new failures anywhere, no edits to tests</li><li>Accepted repairs become a draft PR</li></ol></div>
+  </aside>
+  <section class="term">
+    <div class="bar"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i><span class="title" id="title">stolt: maintainer</span></div>
+    <pre id="out"><span class="dim">Pick a command on the left.</span>
+<span class="cursor"></span></pre>
+    <div class="status" id="status">idle</div>
+  </section>
+  <section class="health" aria-labelledby="health-title">
+    <h2 id="health-title">Toolkit health</h2>
+    <p id="health-report" class="empty" role="status">Loading maintainer report…</p>
+    <table class="health-table" id="health-table" aria-labelledby="health-title" aria-describedby="health-report" hidden>
+      <thead><tr><th scope="col">Service</th><th scope="col">Status</th><th scope="col">Findings</th></tr></thead>
+      <tbody id="health-services"></tbody>
+    </table>
+  </section>
+</main>
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const paint = s => esc(s).replace(/\b(GREEN|STALE|BROKEN)\b/g, '<span class="$1">$1</span>').replace(/\b(ACCEPT|REJECT)(ED)?\b/gi, m => `<span class="${m.slice(0, 6).toUpperCase()}">${m}</span>`).replace(/^(\s+└.*)$/, '<span class="dim">$1</span>');
+let es, t0, tick, running = false;
+
+async function init() {
+  const info = await (await fetch("/api/terminal/tasks")).json();
+  $("#off").hidden = info.enabled;
+  $("#svc").innerHTML = info.services.map(s => `<option ${s === "metabolic-atlas" ? "selected" : ""}>${esc(s)}</option>`).join("");
+  $("#tasks").innerHTML = Object.entries(info.tasks).map(([k, t]) => `<button class="task" data-task="${k}" data-svc="${t.service}" ${info.enabled ? "" : "disabled"}><b>${esc(t.label)}</b><small>${esc(t.note)}</small></button>`).join("");
+  document.querySelectorAll(".task").forEach(b => b.onclick = () => run(b));
+  const q = new URLSearchParams(location.search).get("run");
+  if (q && info.enabled) { const b = document.querySelector(`[data-task="${q}"]`); if (b) run(b); }
+}
+
+function run(btn) {
+  if (running) return;
+  running = true;
+  document.querySelectorAll(".task").forEach(b => b.disabled = true);
+  btn.classList.add("running");
+  const out = $("#out"); out.innerHTML = "";
+  const svc = btn.dataset.svc === "true" ? `&service=${encodeURIComponent($("#svc").value)}` : "";
+  $("#title").textContent = `stolt: ${btn.querySelector("b").textContent}`;
+  t0 = performance.now();
+  tick = setInterval(() => $("#status").textContent = `running… ${((performance.now() - t0) / 1000).toFixed(0)} s`, 500);
+  const add = html => { const atEnd = out.scrollTop + out.clientHeight >= out.scrollHeight - 30; out.insertAdjacentHTML("beforeend", html + "\n"); if (atEnd) out.scrollTop = out.scrollHeight; };
+  const finish = msg => { clearInterval(tick); running = false; es.close(); btn.classList.remove("running"); document.querySelectorAll(".task").forEach(b => b.disabled = false); $("#status").textContent = msg; loadHealth(); };
+  es = new EventSource(`/api/terminal?task=${btn.dataset.task}${svc}`);
+  es.onmessage = m => { const e = JSON.parse(m.data); add(e.cmd ? `<span class="cmd">${esc(e.line)}</span>` : paint(e.line)); };
+  es.addEventListener("end", m => { const e = JSON.parse(m.data); add(`<span class="dim">[exit ${e.exit} · ${e.seconds} s]</span>`); finish(`done in ${e.seconds} s (exit ${e.exit}${e.exit === 2 ? ": something is BROKEN" : e.exit === 1 ? ": something is STALE" : ""})`); });
+  es.addEventListener("fail", m => { add(`<span class="BROKEN">${esc(JSON.parse(m.data).error)}</span>`); finish("refused"); });
+  es.onerror = () => { if (running) finish("connection closed"); };
+}
+init();
+function loadHealth() {
+fetch("/api/maintainer", {cache: "no-store"}).then(response => {
+  if (!response.ok) throw new Error("Report request failed");
+  return response.json();
+}).then(report => {
+  const summary = document.getElementById("health-report");
+  if (report.status === "no report yet") {
+    summary.textContent = "No report yet.";
+    return;
+  }
+  if (!report.services || !Array.isArray(report.findings) || !report.mode || !report.checked_at) {
+    throw new Error("Report unavailable");
+  }
+  summary.textContent = `${report.mode} report · Checked ${report.checked_at}`;
+  const rows = document.getElementById("health-services");
+  rows.innerHTML = "";
+  const statuses = new Set(["GREEN", "STALE", "BROKEN", "UNREACHABLE"]);
+  const problems = new Set(["broken", "stale", "unreachable"]);
+  for (const [service, status] of Object.entries(report.services).sort()) {
+    if (!statuses.has(status)) continue;
+    const row = document.createElement("tr");
+    const name = document.createElement("th");
+    name.scope = "row";
+    name.textContent = service;
+    const state = document.createElement("td");
+    const label = document.createElement("span");
+    label.className = `health-label ${status.toLowerCase()}`;
+    label.textContent = status;
+    state.append(label);
+    const notes = document.createElement("td");
+    const findings = report.findings.filter(f => f?.service === service && problems.has(f.status)).slice(0, 2);
+    if (findings.length) {
+      const details = document.createElement("ul");
+      for (const finding of findings) {
+        const item = document.createElement("li");
+        item.textContent = `${finding.layer}/${finding.check}: ${finding.detail}`;
+        details.append(item);
+      }
+      notes.append(details);
+    }
+    row.append(name, state, notes);
+    rows.append(row);
+  }
+  document.getElementById("health-table").hidden = rows.childElementCount === 0;
+}).catch(() => {
+  document.getElementById("health-report").textContent = "Report unavailable.";
+});
+}
+loadHealth();
+</script>
+<script>fetch("/api/catalog").then(r => r.json()).then(d => { const a = document.getElementById("repo-link"); if (d.repo && d.repo.url) { a.href = d.repo.url; a.hidden = false; } }).catch(() => {});</script>
+</body>
+</html>

@@ -11,6 +11,8 @@ WORKDIR /srv/stolt
 COPY app/ app/
 COPY skills/ skills/
 COPY MCP/ MCP/
+COPY agents/__init__.py agents/
+COPY agents/explorer/ agents/explorer/
 
 RUN useradd --system --no-create-home catalog
 USER catalog

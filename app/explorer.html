@@ -1,0 +1,421 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>STOLT Explorer | one gene across SciLifeLab</title>
+<style>
+  :root {
+    --band: #173a40; --teal: #275b63; --teal-dark: #1c454b; --aqua: #5f959e;
+    --lime: #aec85b; --lime-tint: #f2f6e5; --olive: #5e6d2c; --lilac: #c3a4d3; --lilac-tint: #f3ecf7;
+    --panel: #f3f6f6; --tile-line: #dfe6e7; --ink: #212a2e; --muted: #4d5a5e; --orange: #d9822b; --red: #b8433a;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.45 "Helvetica Neue", Helvetica, Arial, sans-serif; color: var(--ink); background: #fff; }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 0 24px; }
+  header { background: var(--band); color: #fff; }
+  header .wrap { display: flex; align-items: center; justify-content: space-between; gap: 18px; flex-wrap: wrap; padding-block: 20px; }
+  header h1 { margin: 0; font-size: clamp(26px, 3.6vw, 38px); line-height: 1.1; }
+  header h1 .hl { color: var(--lime); }
+  header p { margin: 6px 0 0; color: #d5e0e1; max-width: 62ch; font-size: 15px; }
+  .topbar { background: #102b30; border-bottom: 1px solid rgba(255,255,255,.08); }
+  .topbar-in { max-width: 1240px; margin: 0 auto; padding: 8px 24px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .topbar .brand { color: #aec85b; font-weight: 800; letter-spacing: .04em; text-decoration: none; font-size: 17px; }
+  .pagenav { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; }
+  .pagenav a { color: #fff; font-weight: 700; font-size: 15px; text-decoration: none; padding: 6px 12px; border-radius: 8px; white-space: nowrap; }
+  .pagenav a:hover { background: rgba(255,255,255,.12); }
+  .pagenav a[aria-current="page"] { background: #fff; color: #173c42; }
+  form { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  form input[type=text] { width: 120px; font: 700 18px inherit; font-family: inherit; padding: 8px 12px; border-radius: 8px; border: 0; text-transform: uppercase; }
+  form label { color: #d5e0e1; font-size: 14px; }
+  .btn { display: inline-flex; align-items: center; min-height: 40px; font: 700 15px "Helvetica Neue", Helvetica, Arial, sans-serif; padding: 7px 16px; border: 2px solid var(--lime); border-radius: 8px; background: var(--lime); color: var(--band); cursor: pointer; }
+  .btn:disabled { opacity: .6; cursor: default; }
+  main.wrap { padding-block: 18px 48px; }
+  h2 { font-size: 19px; margin: 0; color: var(--teal); }
+  a { color: var(--teal); }
+
+  /* agent trace */
+  .trace { border: 2px solid var(--teal); border-radius: 12px; background: var(--panel); padding: 12px 16px 14px; }
+  .trace-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+  .clock { font: 700 28px ui-monospace, Menlo, monospace; color: var(--teal); }
+  .clock small { font-size: 13px; color: var(--muted); font-weight: 400; }
+  .steps { list-style: none; margin: 10px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(178px, 1fr)); gap: 8px; }
+  .step { background: #fff; border: 1px solid var(--tile-line); border-left: 6px solid var(--tile-line); border-radius: 8px; padding: 7px 10px; font-size: 13px; line-height: 1.3; transition: border-color .3s, background .3s; }
+  .step b { display: block; font-size: 14px; color: var(--teal); }
+  .step code { font: 11px ui-monospace, Menlo, monospace; color: var(--muted); overflow-wrap: anywhere; }
+  .step .st { display: block; margin-top: 3px; font-weight: 700; font-size: 12px; color: var(--muted); }
+  .step.running { border-left-color: var(--orange); background: #fff8ef; }
+  .step.running .st::before { content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 5px; border-radius: 50%; border: 2px solid var(--orange); border-top-color: transparent; animation: spin .8s linear infinite; vertical-align: -1px; }
+  .step.live { border-left-color: #3c9a5f; }
+  .step.live .st { color: #2a7a48; }
+  .step.snapshot { border-left-color: var(--lilac); }
+  .step.snapshot .st { color: #6d4a80; }
+  .step.skipped, .step.missing, .step.timeout { border-left-color: #c9c9c9; opacity: .7; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .legend { font-size: 12px; color: var(--muted); margin-top: 8px; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin: 0 4px 0 10px; vertical-align: -1px; }
+
+  /* briefing */
+  .brief { margin-top: 16px; background: var(--lime-tint); border: 2px dashed #8d9a49; border-radius: 12px; padding: 14px 18px; }
+  .brief h2 { color: var(--olive); }
+  .brief p { font-size: 18px; margin: 6px 0; min-height: 1.4em; }
+  .brief .cite { display: inline-block; font-size: 12px; font-weight: 700; color: var(--teal); background: #fff; border: 1px solid var(--tile-line); border-radius: 5px; padding: 0 5px; margin: 0 2px; }
+  .brief small { color: var(--muted); }
+  .caret { display: inline-block; width: 8px; height: 1.1em; background: var(--olive); vertical-align: -3px; animation: blink 1s steps(1) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  /* cards */
+  .grid { margin-top: 16px; display: grid; grid-template-columns: repeat(12, 1fr); gap: 16px; }
+  .card { grid-column: span 6; background: #fff; border: 1px solid var(--tile-line); border-radius: 12px; padding: 14px 16px 10px; display: flex; flex-direction: column; min-height: 200px; }
+  .card.wide { grid-column: span 12; }
+  .card.third { grid-column: span 4; }
+  .card.two3 { grid-column: span 8; }
+  .card .q { font-size: 13px; color: var(--muted); margin: 0 0 8px; }
+  .card .body { flex: 1; }
+  .card footer { margin-top: 10px; font-size: 12px; color: var(--muted); border-top: 1px solid var(--tile-line); padding-top: 6px; display: flex; flex-wrap: wrap; gap: 6px; }
+  .src { display: inline-block; border-radius: 4px; padding: 1px 6px; background: var(--panel); }
+  .src.live { background: #e1f3e7; color: #155734; }
+  .src.snapshot { background: var(--lilac-tint); color: #6d4a80; }
+  .wait { color: var(--muted); font-size: 14px; padding: 18px 0; }
+  .wait::before { content: ""; display: block; height: 70px; border-radius: 8px; margin-bottom: 8px;
+    background: linear-gradient(90deg, var(--panel) 0%, #e7eded 50%, var(--panel) 100%); background-size: 200% 100%; animation: shimmer 1.2s infinite; }
+  @keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+  .appear { animation: appear .5s ease-out; }
+  @keyframes appear { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+  .idname { font-size: 34px; font-weight: 800; color: var(--teal); line-height: 1; }
+  .iddesc { font-size: 18px; margin: 4px 0 10px; }
+  .chips span { display: inline-block; font-size: 12px; border: 1px solid var(--tile-line); border-radius: 5px; padding: 2px 7px; margin: 0 4px 4px 0; background: var(--panel); }
+  .kv { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; font-size: 14px; margin-top: 6px; }
+  .kv dt { color: var(--muted); }
+  .kv dd { margin: 0; font-weight: 600; }
+
+  .bars { display: grid; grid-template-columns: 130px 1fr 56px; gap: 4px 8px; align-items: center; font-size: 13px; }
+  .bars .bar { height: 14px; border-radius: 3px; background: var(--aqua); transform-origin: left; animation: grow .7s ease-out both; }
+  .bars .bar.top { background: var(--teal); }
+  .bars .v { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
+  @keyframes grow { from { transform: scaleX(0); } }
+
+  svg text { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; }
+  .net-node { cursor: default; }
+  .net-link { animation: fadein .8s ease-out both; }
+  @keyframes fadein { from { opacity: 0; } }
+
+  .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
+  .tiles div { background: var(--panel); border-radius: 8px; padding: 8px 10px; }
+  .tiles b { display: block; font-size: 24px; color: var(--teal); font-variant-numeric: tabular-nums; }
+  .tiles span { font-size: 12px; color: var(--muted); }
+  .heat { display: grid; gap: 2px; font-size: 11px; align-items: center; }
+  .heat .lbl { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 6px; }
+  .heat .c { height: 13px; border-radius: 2px; }
+  .heat .axis { color: var(--muted); }
+  .scale { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); margin-top: 6px; }
+  .scale i { display: inline-block; width: 90px; height: 9px; border-radius: 2px; }
+
+  .list { list-style: none; padding: 0; margin: 0; font-size: 14px; }
+  .list li { padding: 5px 0; border-bottom: 1px solid var(--panel); }
+  .list small { display: block; color: var(--muted); font-size: 12px; }
+  .cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .cols h3 { font-size: 15px; margin: 0 0 4px; color: var(--teal); }
+  .big { font-size: 44px; font-weight: 800; color: var(--teal); line-height: 1; }
+
+  .done { margin-top: 16px; display: flex; flex-wrap: wrap; gap: 10px; }
+  .done div { flex: 1; min-width: 130px; background: var(--band); color: #fff; border-radius: 10px; padding: 10px 14px; }
+  .done b { display: block; font-size: 28px; color: var(--lime); }
+  .done span { font-size: 13px; color: #d5e0e1; }
+  @media (max-width: 900px) { .card, .card.third, .card.two3 { grid-column: span 12; } .cols { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="topbar"><div class="topbar-in"><a class="brand" href="/">STOLT</a><nav class="pagenav"><a href="/">Catalogue</a><a href="/explorer" aria-current="page">Explorer</a><a href="/terminal">Terminal</a><a id="repo-link" hidden>GitHub</a></nav></div></div>
+<header>
+  <div class="wrap">
+    <div>
+      <h1><span class="hl">STOLT</span> Explorer</h1>
+      <p>One gene in, one picture out. The agent plans the tool calls, runs them in parallel across SciLifeLab services over MCP, and writes a briefing that cites every fact.</p>
+    </div>
+    <form id="form">
+      <input type="text" id="gene" value="ACE2" aria-label="Gene symbol" maxlength="15" autocomplete="off" spellcheck="false">
+      <label><input type="checkbox" id="offline"> recorded data</label>
+      <button class="btn" id="go">Explore</button>
+    </form>
+  </div>
+</header>
+<main class="wrap">
+  <section class="trace" aria-live="polite">
+    <div class="trace-head">
+      <h2 id="trace-title">Agent at work</h2>
+      <div class="clock"><span id="clock">0.0</span> s <small id="deadline"></small></div>
+    </div>
+    <ol class="steps" id="steps"><li class="step"><b>Ready</b><span class="st">Type a gene and press Explore</span></li></ol>
+    <div class="legend"><i style="background:var(--orange)"></i>running<i style="background:#3c9a5f"></i>live answer<i style="background:var(--lilac)"></i>recorded answer (service slower than the deadline)</div>
+  </section>
+
+  <section class="brief" id="brief" hidden>
+    <h2>Briefing</h2>
+    <p id="brief-text"></p>
+    <small id="brief-by"></small>
+  </section>
+
+  <div class="grid" id="grid" hidden>
+    <article class="card third" data-card="id">
+      <h2>What is it?</h2><p class="q">Human Protein Atlas</p><div class="body"></div><footer></footer>
+    </article>
+    <article class="card two3" data-card="body">
+      <h2>Where in the body?</h2><p class="q">RNA expression across 51 normal tissues (nTPM), Human Protein Atlas</p><div class="body"></div><footer></footer>
+    </article>
+    <article class="card" data-card="protein">
+      <h2>What does the protein look like?</h2><p class="q">Membrane topology predicted by Phobius (Stockholm University)</p><div class="body"></div><footer></footer>
+    </article>
+    <article class="card" data-card="network">
+      <h2>Who does it work with?</h2><p class="q">Functional association network, FunCoup (SciLifeLab, Stockholm University)</p><div class="body"></div><footer></footer>
+    </article>
+    <article class="card wide" data-card="sweden" hidden>
+      <h2 id="sweden-title">The linked virus in Sweden</h2><p class="q">Swedish Pathogens Portal: ENA data from Sweden and weekly wastewater monitoring</p><div class="body"></div><footer></footer>
+    </article>
+    <article class="card two3" data-card="knowledge">
+      <h2>What has SciLifeLab published?</h2><p class="q">SciLifeLab Data Repository and Publications database</p><div class="body"></div><footer></footer>
+    </article>
+    <article class="card third" data-card="population">
+      <h2>How does it vary in Swedes?</h2><p class="q">SweFreq: SweGen, 1,000 Swedish genomes</p><div class="body"></div><footer></footer>
+    </article>
+  </div>
+  <div class="done" id="done" hidden></div>
+</main>
+<!--STOLT_EVENTS-->
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const num = n => typeof n === "number" ? n.toLocaleString("en-US") : esc(n);
+const CARDS = {   // card -> the steps it is drawn from
+  id: ["gene"], body: ["tissues"], protein: ["topology"], network: ["network"],
+  sweden: ["genomes", "wastewater"], knowledge: ["datasets", "papers", "virus_datasets"], population: ["variants"],
+};
+const NOTES = { ACE2: "The SARS-CoV-2 spike protein binds this outside part" };
+let S, timer, source;
+
+function reset(plan) {
+  S = { gene: plan.gene, steps: plan.steps, r: {}, m: {}, t0: performance.now(), snapTaken: plan.snapshot_taken };
+  $("#steps").innerHTML = plan.steps.map(s => `<li class="step" id="step-${s.id}"><b>${esc(s.why)}</b><code>${esc(s.service)}.${esc(s.tool)}</code><span class="st">waiting</span></li>`).join("");
+  $("#trace-title").textContent = `Agent at work: ${plan.steps.length} tool calls, ${new Set(plan.steps.map(s => s.service)).size} services`;
+  $("#deadline").textContent = plan.offline ? "replaying recorded answers" : `deadline ${plan.deadline} s, then recorded answers`;
+  $("#brief").hidden = true; $("#done").hidden = true; $("#grid").hidden = false;
+  const ids = new Set(plan.steps.map(s => s.id));
+  document.querySelectorAll("[data-card]").forEach(c => {
+    const want = CARDS[c.dataset.card].filter(id => ids.has(id));
+    c.hidden = !want.length;
+    c.querySelector(".body").innerHTML = `<div class="wait">Waiting for ${want.map(id => esc(plan.steps.find(s => s.id === id).service)).join(" + ")}…</div>`;
+    c.querySelector("footer").innerHTML = "";
+  });
+  clearInterval(timer);
+  timer = setInterval(() => $("#clock").textContent = ((performance.now() - S.t0) / 1000).toFixed(1), 100);
+}
+
+function handle(e) {
+  if (e.type === "plan") return reset(e);
+  if (e.type === "start") { const el = $(`#step-${e.id}`); el.className = "step running"; el.querySelector(".st").textContent = "calling…"; return; }
+  if (e.type === "result") {
+    S.r[e.id] = e.data; S.m[e.id] = e;
+    const el = $(`#step-${e.id}`);
+    el.className = `step ${e.source}`;
+    el.querySelector(".st").textContent = e.source === "live" ? `live · ${e.seconds} s` : e.source === "snapshot" ? (e.seconds > 1 ? `too slow: recording used at ${e.seconds} s` : "recorded answer") : e.source;
+    for (const [card, ids] of Object.entries(CARDS)) if (ids.includes(e.id)) draw(card);
+    return;
+  }
+  if (e.type === "summary") return brief(e);
+  if (e.type === "done") {
+    clearInterval(timer); $("#clock").textContent = e.seconds.toFixed(1);
+    $("#done").innerHTML = [[e.seconds + " s", "from question to picture"], [e.calls, "MCP tool calls"], [e.services, "SciLifeLab services"],
+      [e.live, "answered live"], [e.snapshot, "from recordings"]].map(([b, s]) => `<div><b>${b}</b><span>${s}</span></div>`).join("");
+    $("#done").hidden = false; $("#go").disabled = false;
+  }
+}
+
+function footer(card) {
+  const ids = CARDS[card].filter(id => S.m[id]);
+  $(`[data-card=${card}] footer`).innerHTML = ids.map(id => {
+    const m = S.m[id];
+    const when = m.source === "snapshot" ? `recorded ${esc((S.snapTaken || "").slice(0, 16).replace("T", " "))}` : m.source === "live" ? `live ${m.seconds} s` : esc(m.source);
+    return `<span class="src ${m.source}">${esc(m.service)}.${esc(m.tool)} · ${when}</span>`;
+  }).join("");
+}
+
+function draw(card) {
+  const el = $(`[data-card=${card}] .body`);
+  let html;
+  try { html = RENDER[card](S.r); } catch (err) { html = `<div class="wait">Could not draw this (${esc(err.message)}).</div>`; }
+  if (html == null) return;
+  el.innerHTML = `<div class="appear">${html}</div>`;
+  footer(card);
+}
+
+const ok = d => d && typeof d === "object" && !d.error;
+const RENDER = {
+  id(r) {
+    const g = r.gene; if (!ok(g)) return S.m.gene ? `<div class="wait">No Human Protein Atlas entry.</div>` : null;
+    const i = g.identity || {}, sc = (g.rna_single_cell || {})["RNA single cell type specific nCPM"] || {};
+    const syn = [].concat(i["Gene synonym"] || []).slice(0, 4);
+    return `<div class="idname">${esc(i.Gene || S.gene)}</div><div class="iddesc">${esc(i["Gene description"] || "")}</div>
+      <div class="chips">${[].concat(i["Protein class"] || []).slice(0, 4).map(c => `<span>${esc(c)}</span>`).join("")}</div>
+      <dl class="kv"><dt>Chromosome</dt><dd>${esc(i.Chromosome)}</dd><dt>UniProt</dt><dd>${esc([].concat(i.Uniprot || [])[0])}</dd>
+      ${syn.length ? `<dt>Also called</dt><dd>${esc(syn.join(", "))}</dd>` : ""}
+      ${Object.keys(sc).length ? `<dt>Top cell type</dt><dd>${esc(Object.keys(sc)[0])}</dd>` : ""}
+      <dt>Evidence</dt><dd>${esc(i.Evidence)}</dd></dl>`;
+  },
+  body(r) {
+    const t = r.tissues; if (!ok(t) || !t.top) return S.m.tissues ? `<div class="wait">No tissue data.</div>` : null;
+    const top = t.top.slice(0, 12), max = Math.max(...top.map(x => x.value), 1);
+    return `<div class="bars">${top.map((x, i) => `<span>${esc(x.name)}</span><div class="bar ${i < 3 ? "top" : ""}" style="width:${Math.max(1, 100 * x.value / max)}%;animation-delay:${i * 40}ms"></div><span class="v">${x.value}</span>`).join("")}</div>
+      <p class="q" style="margin-top:8px">${esc(t.hpa_classification?.["RNA tissue specificity"] || "")} · ${t.n_below_1_nTPM ?? "?"} of ${t.n_measured ?? "?"} tissues below 1 nTPM</p>`;
+  },
+  protein(r) {
+    const p = r.topology?.predictions?.[0]; if (!p) return S.m.topology ? `<div class="wait">No topology prediction.</div>` : null;
+    return topologySVG(p) + `<p class="q">${esc(p.summary)}</p>`;
+  },
+  network(r) {
+    const n = r.network; if (!ok(n) || !n.genes) return S.m.network ? `<div class="wait">No network.</div>` : null;
+    return networkSVG(n);
+  },
+  sweden(r) {
+    const plan = new Set(S.steps.map(s => s.id)); if (!plan.has("wastewater") && !plan.has("genomes")) return null;
+    if (!S.m.genomes && !S.m.wastewater) return null;
+    const g = r.genomes, w = r.wastewater, parts = [];
+    const name = (g?.pathogen?.query) || (w?.target) || "";
+    $("#sweden-title").textContent = `${S.gene} is the doorway for ${name}: the virus in Sweden`;
+    if (ok(g) && g.counts) parts.push(`<div class="tiles">${[["sequences", "virus sequences"], ["raw_reads", "raw read sets"], ["samples", "samples"]].map(([k, l]) => `<div><b>${num(g.counts[k])}</b><span>${l} from Sweden in ENA</span></div>`).join("")}</div>`);
+    else if (S.m.genomes) parts.push(`<p class="q">Waiting for ENA counts…</p>`);
+    if (ok(w) && w.series) parts.push(heatmap(w));
+    return parts.join("");
+  },
+  knowledge(r) {
+    const col = (title, d, items, fmt) => `<div><h3>${title}${ok(d) ? ` <small>(${num(d.total_matches ?? d.matched_count)})</small>` : ""}</h3>${ok(d) ? `<ul class="list">${(items || []).slice(0, 5).map(fmt).join("") || "<li>None found</li>"}</ul>` : `<div class="wait">…</div>`}</div>`;
+    const ds = x => `<li><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title)}</a><small>${esc(x.type)} · ${esc((x.published_date || "").slice(0, 10))}</small></li>`;
+    const pb = x => `<li><a href="${esc(x.url || (x.doi ? "https://doi.org/" + x.doi : "#"))}" target="_blank" rel="noopener">${esc(x.title)}</a><small>${esc(x.journal)} · ${esc(x.year)}${x.authors?.first ? " · " + esc(x.authors.first) + (x.authors.count > 1 ? " et al." : "") : ""}</small></li>`;
+    const virus = S.steps.find(s => s.id === "virus_datasets");
+    return `<div class="cols">${col(`Datasets on ${esc(S.gene)}`, r.datasets, r.datasets?.items, ds)}${col(`Papers on ${esc(S.gene)}`, r.papers, r.papers?.publications, pb)}${virus ? col(esc(virus.why.replace("SciLifeLab ", "")), r.virus_datasets, r.virus_datasets?.items, ds) : ""}</div>`;
+  },
+  population(r) {
+    const v = r.variants; if (!ok(v)) return S.m.variants ? `<div class="wait">No SweFreq answer.</div>` : null;
+    const rows = (v.variants || []).slice(0, 4);
+    return `<div class="big">${num(v.variants_total)}</div><p>PASS variants in ${esc(v.cohort)} (${esc(v.build)}), gene on chromosome ${esc((v.location || "").split(":")[0])}</p>
+      ${v.variants_total ? `<ul class="list">${rows.map(x => `<li>${esc(x.variant_id || x.id || JSON.stringify(x).slice(0, 60))}<small>${esc(x.consequence || x.major_consequence || "")} ${x.allele_freq != null ? "· AF " + esc(x.allele_freq) : ""}</small></li>`).join("")}</ul>`
+        : `<p class="q">An honest zero: the agent reports what the service says, it does not invent variants.</p>`}`;
+  },
+};
+
+function topologySVG(p) {
+  const W = 560, H = 230, L = p.length, top = 62, bot = 176, mem0 = 100, mem1 = 138, hw = 16;
+  const helices = (p.helices || []).slice().sort((a, b) => a.start - b.start);
+  const sp = p.signal_peptide?.cleaved_after || 0;
+  let side = (p.n_terminus || "").startsWith("non") ? "out" : "in";
+  const segs = []; let pos = sp + 1;
+  for (const h of helices) { segs.push({ a: pos, b: h.start - 1, side }); segs.push({ helix: true, a: h.start, b: h.end }); side = side === "out" ? "in" : "out"; pos = h.end + 1; }
+  segs.push({ a: pos, b: L, side });
+  const free = W - 70 - helices.length * hw - (sp ? 40 : 0);
+  const loops = segs.filter(x => !x.helix && x.b >= x.a), raw = loops.map(x => Math.max(90, x.b - x.a + 1));
+  const scale = free / raw.reduce((a, b) => a + b, 0); loops.forEach((x, i) => x.w = raw[i] * scale);
+  let x = 30, out = "";
+  out += `<rect x="0" y="${mem0}" width="${W}" height="${mem1 - mem0}" fill="#efe4f5"/><line x1="0" x2="${W}" y1="${mem0}" y2="${mem0}" stroke="#c3a4d3" stroke-width="3"/><line x1="0" x2="${W}" y1="${mem1}" y2="${mem1}" stroke="#c3a4d3" stroke-width="3"/>`;
+  out += `<text x="${W - 6}" y="20" text-anchor="end" font-size="12" fill="#4d5a5e">OUTSIDE THE CELL</text><text x="6" y="${mem0 + 23}" font-size="12" fill="#6d4a80">cell membrane</text><text x="6" y="${H - 8}" font-size="12" fill="#4d5a5e">INSIDE THE CELL</text>`;
+  if (sp) { out += `<line x1="${x}" x2="${x + 30}" y1="${top}" y2="${top}" stroke="#b8433a" stroke-width="7" stroke-dasharray="4 3" stroke-linecap="round"/><text x="${x}" y="${top - 12}" font-size="11" fill="#b8433a">signal peptide 1–${sp}</text><text x="${x}" y="${top + 20}" font-size="11" fill="#b8433a">(cut off)</text>`; x += 40; }
+  let prev = null;
+  for (const s of segs) {
+    if (s.helix) {
+      out += `<rect x="${x}" y="${mem0 - 8}" width="${hw}" height="${mem1 - mem0 + 16}" rx="5" fill="#d9822b"><title>helix ${s.a}–${s.b}</title></rect>`;
+      prev = { x: x + hw / 2 }; x += hw; continue;
+    }
+    const n = Math.max(0, s.b - s.a + 1); if (!n) continue;
+    const w = s.w, y = s.side === "out" ? top : bot;
+    if (prev) out += `<line x1="${prev.x}" x2="${prev.x}" y1="${s.side === "out" ? mem0 - 8 : mem1 + 8}" y2="${y}" stroke="#275b63" stroke-width="5"/>`;
+    out += `<path d="M${x} ${y} L${x + w} ${y}" stroke="#275b63" stroke-width="9" stroke-linecap="round" class="net-link"/>`;
+    if (helices.length) {
+      if (s !== segs[segs.length - 1]) out += `<line x1="${x + w}" x2="${x + w + hw / 2}" y1="${y}" y2="${y}" stroke="#275b63" stroke-width="5"/><line x1="${x + w + hw / 2}" x2="${x + w + hw / 2}" y1="${y}" y2="${s.side === "out" ? mem0 - 8 : mem1 + 8}" stroke="#275b63" stroke-width="5"/>`;
+    }
+    const label = `${s.side === "out" ? "outside" : "inside"} · aa ${s.a}–${s.b}`;
+    out += `<text x="${Math.min(W - 75, Math.max(75, x + w / 2))}" y="${s.side === "out" ? y - 14 : y + 24}" text-anchor="middle" font-size="12" font-weight="700" fill="#275b63">${label}</text>`;
+    if (s.side === "out" && w > 200 && NOTES[S.gene]) out += `<text x="${x + w / 2}" y="${y + 24}" text-anchor="middle" font-size="12" fill="#b8433a">▲ ${esc(NOTES[S.gene])}</text>`;
+    x += w; prev = null;
+  }
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Protein membrane topology">${out}</svg>
+    <p class="q">${L} amino acids · ${helices.length} membrane helix${helices.length === 1 ? "" : "es"} <span style="color:#d9822b">■</span>${sp ? ` · signal peptide <span style="color:#b8433a">■</span>` : ""}</p>`;
+}
+
+function networkSVG(n) {
+  const W = 560, H = 330, cx = W / 2, cy = H / 2 + 4, R = 128;
+  const q = n.genes.find(g => g.query) || n.genes[0];
+  const others = n.genes.filter(g => g !== q).sort((a, b) => b.degree - a.degree);
+  const P = { [q.gene]: { x: cx, y: cy } };
+  others.forEach((g, i) => { const a = -Math.PI / 2 + 2 * Math.PI * i / others.length; P[g.gene] = { x: cx + R * 1.45 * Math.cos(a), y: cy + R * Math.sin(a) }; });
+  const known = l => /^known/.test(l.status || "") && !/other class/.test(l.status || "");
+  let links = "", nodes = "";
+  (n.links || []).forEach((l, i) => {
+    const a = P[l.gene_a], b = P[l.gene_b]; if (!a || !b) return;
+    const k = /^known/.test(l.status || "");
+    links += `<line class="net-link" style="animation-delay:${i * 30}ms" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="${k ? "#275b63" : "#5f959e"}" stroke-opacity="${k ? .85 : .55}" stroke-width="${1 + 4 * Math.max(0, (l.ppv - .8) / .2)}" ${k ? "" : 'stroke-dasharray="5 4"'}><title>${esc(l.gene_a)} – ${esc(l.gene_b)}: ${esc(l.link_class)}, ${esc(l.status)}, confidence ${l.ppv}${(l.top_evidence || []).length ? "; evidence: " + l.top_evidence.map(e => e.name).join(", ") : ""}</title></line>`;
+  });
+  for (const g of [q, ...others]) {
+    const p = P[g.gene], isQ = g === q, star = !isQ && NOTES[S.gene] && g.gene === "TMPRSS2";
+    const r = isQ ? 30 : 9 + Math.min(10, g.degree * 1.5);
+    nodes += `<g class="net-node"><title>${esc(g.description || g.gene)}</title><circle cx="${p.x}" cy="${p.y}" r="${r}" fill="${isQ ? "#275b63" : star ? "#d9822b" : "#fff"}" stroke="${isQ ? "#173a40" : star ? "#b05f12" : "#5f959e"}" stroke-width="2.5"/>
+      <text x="${p.x}" y="${isQ ? p.y + 5 : p.y - r - 5}" text-anchor="middle" font-size="${isQ ? 15 : 12}" font-weight="700" fill="${isQ ? "#fff" : "#212a2e"}">${esc(g.gene)}</text></g>`;
+  }
+  const s = n.summary || {};
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Functional association network">${links}${nodes}</svg>
+    <p class="q">${s.genes ?? "?"} genes, ${s.links ?? "?"} links: <b style="color:#275b63">━</b> known <b style="color:#5f959e">┅</b> predicted${NOTES[S.gene] && P.TMPRSS2 ? ` · <b style="color:#d9822b">●</b> TMPRSS2 primes the virus spike for entry` : ""}</p>`;
+}
+
+function heatmap(w) {
+  const weeks = w.weeks || [], key = Object.keys(Object.values(w.series)[0] || {})[0];
+  const rows = Object.entries(w.series).map(([site, t]) => {
+    const by = Object.fromEntries((t[key] || []).map(v => [v.week_of, v.pmmov_normalised]));
+    return { site, vals: weeks.map(d => by[d]) };
+  });
+  const all = rows.flatMap(r => r.vals).filter(v => typeof v === "number").sort((a, b) => a - b);
+  const hi = all[Math.floor(all.length * .95)] || 1;
+  const latest = r => [...r.vals].reverse().find(v => typeof v === "number") ?? -1;
+  rows.sort((a, b) => latest(b) - latest(a));
+  const col = v => typeof v !== "number" ? "#f3f6f6" : `hsl(${75 - 75 * Math.min(1, v / hi)} ${45 + 30 * Math.min(1, v / hi)}% ${88 - 48 * Math.min(1, v / hi)}%)`;
+  const grid = `grid-template-columns: 130px repeat(${weeks.length}, 1fr)`;
+  return `<div class="heat" style="${grid}">${rows.slice(0, 14).map(r => `<span class="lbl">${esc(r.site)}</span>${r.vals.map((v, i) => `<span class="c" style="background:${col(v)}" title="${esc(r.site)} ${weeks[i]}: ${typeof v === "number" ? v.toFixed(2) : "no sample"}"></span>`).join("")}`).join("")}
+    <span></span><span class="axis" style="grid-column: span ${Math.ceil(weeks.length / 2)}">${esc(weeks[0])}</span><span class="axis" style="grid-column: span ${Math.floor(weeks.length / 2)}; text-align:right">${esc(weeks[weeks.length - 1])}</span></div>
+    <div class="scale">virus level in wastewater (normalised to PMMoV) low <i style="background:linear-gradient(90deg, ${col(0)}, ${col(hi / 2)}, ${col(hi)})"></i> high · one row per treatment plant, one column per week · sorted by latest level</div>`;
+}
+
+function brief(e) {
+  const box = $("#brief"), p = $("#brief-text"); box.hidden = false;
+  const html = esc(e.text).replace(/\[([^\]]{2,60})\]/g, '<span class="cite">$1</span>');
+  const plain = e.text; let i = 0;
+  $("#brief-by").textContent = `Written by ${e.by} from the results above; it sees only the facts, not the internet.`;
+  const tick = () => { i += 4; if (i >= plain.length) { p.innerHTML = html; return; } p.innerHTML = esc(plain.slice(0, i)) + '<span class="caret"></span>'; setTimeout(tick, 16); };
+  tick();
+}
+
+function start(gene, offline) {
+  if (source) source.close();
+  $("#go").disabled = true;
+  source = new EventSource(`/api/explore?gene=${encodeURIComponent(gene)}${offline ? "&offline=1" : ""}`);
+  source.onmessage = m => { const e = JSON.parse(m.data); handle(e); if (e.type === "done") source.close(); };
+  source.addEventListener("fail", m => { source.close(); $("#go").disabled = false; alert(JSON.parse(m.data).error); });
+  source.onerror = () => { if (source.readyState === 2) $("#go").disabled = false; };
+}
+
+function replay(events) {   // standalone page: play the recorded run back at its real pace
+  $("#form").hidden = true;
+  const t0 = performance.now(); let k = 0, t = 0;
+  events.forEach(e => {
+    if (e.type === "start") t = Math.max(t, (e.at || 0) * 1000);
+    if (e.type === "result") t = Math.max(t, 300 + (e.seconds || 0) * 1000);
+    if (e.type === "summary") t += 400;
+    if (e.type === "done") t += 300;
+    setTimeout(() => handle(e), e.type === "plan" ? 0 : t);
+  });
+}
+
+$("#form").addEventListener("submit", ev => { ev.preventDefault(); start($("#gene").value.trim(), $("#offline").checked); });
+const qs = new URLSearchParams(location.search);
+if (window.STOLT_EVENTS) replay(window.STOLT_EVENTS);
+else if (qs.get("gene")) { $("#gene").value = qs.get("gene"); $("#offline").checked = qs.get("offline") === "1"; start(qs.get("gene"), qs.get("offline") === "1"); }
+</script>
+<script>fetch("/api/catalog").then(r => r.json()).then(d => { const a = document.getElementById("repo-link"); if (d.repo && d.repo.url) { a.href = d.repo.url; a.hidden = false; } }).catch(() => {});</script>
+</body>
+</html>
